@@ -1,4 +1,6 @@
 # Abode lobby — layered panorama
+
+> Historical v0.3 rig and generated city milestone. The current city painting is the owner’s exact uploaded JPEG; see [City source and registration](CITY-SOURCE.md) and [City visual QA](CITY-QA.md). The previous generated painting is not the active city texture.
 The game opens directly into the cultivation lobby (no landing page). A wide hand-painted Chinese mountain panorama can be explored left and right with touch on mobile, a mouse on desktop, or keyboard navigation. Portrait iOS remains the primary layout, with a landscape desktop layout.
 
 ## Art and scene direction
@@ -16,11 +18,11 @@ The game opens directly into the cultivation lobby (no landing page). A wide han
 5. Test the old hunt/retreat/defeat/crafting/reload journey; no visual changes may modify the saved engine state.
 
 ### Owner's art-reference refinement
-The owner specified that this is a floating cultivation city, not a sect. The owner subsequently supplied a specific visual reference: floating limestone/rock islands separated by white mist, waterfalls cascading from suspended cliffs, a multi-tiered blue-gray-roofed city complex on a central mountain, small pavilions on outer peaks, and restrained grey-jade ink outlines and shading. The generated painting direction was refined to emphasize suspended islands and mist gaps rather than a grounded alpine valley. The supplied reference itself is not included in the public repository; the game uses original generated assets.
+The owner specified that this is a floating cultivation city, not a sect. The owner subsequently supplied a specific visual reference: floating limestone/rock islands separated by white mist, waterfalls cascading from suspended cliffs, a multi-tiered blue-gray-roofed city complex on a central mountain, small pavilions on outer peaks, and restrained grey-jade ink outlines and shading. The generated painting direction was refined to emphasize suspended islands and mist gaps rather than a grounded alpine valley. This describes the v0.3 generated pass. The owner subsequently directed the project to use their exact city artwork in v0.4; it is documented separately.
 
 ## Original generated art assets
 
-All seven textures were generated using built-in ImageGen, visually inspected, and encoded to WebP. The gray-blue mineral palette and floating districts follow the owner’s art direction; no source pixels from the uploaded reference are shipped.
+All seven textures were generated using built-in ImageGen, visually inspected, and encoded to WebP. The gray-blue mineral palette and floating districts follow the owner’s art direction; this table documents the previous generated asset pass, before the owner requested direct inclusion of the city painting.
 
 | Asset | Dimensions | SHA-256 |
 | --- | --- | --- |
@@ -32,7 +34,7 @@ All seven textures were generated using built-in ImageGen, visually inspected, a
 | `public/art/hud/bar.webp` | 960×320 RGB | `1bcb82b7af37df4cc19be2aa6b07042b8063e4d2fe4896e78fbfc092f5f1e81f` |
 | `public/art/hud/icons.webp` | 640×160 RGBA | `b32418f5f70633c79becd4f059302e4878cc4088e46e22731435686da9a7b9a1` |
 
-The main city layer has transparent mist and skyline gaps; the Abode structure, foreground, and plaque each have native alpha. The top and bottom bars use the painted frame strip, while the four dock buttons use equal quarters of the circular medallion raster sheet. No SVG or emoji dock icons.
+The former generated city layer had transparent mist and skyline gaps; the Abode structure, foreground, and plaque each have native alpha. The top and bottom bars use the painted frame strip, while the four dock buttons use equal quarters of the circular medallion raster sheet. No SVG or emoji dock icons.
 
 ## Visual clock and input
 

@@ -1,5 +1,5 @@
-"""Independent v0.3 release browser checks. DIST is a production build, not a dev server."""
-import argparse,functools,json,os,re,tempfile,threading
+"""Independent source-city production browser checks. DIST is a production build, not a dev server."""
+import argparse,functools,hashlib,json,os,re,tempfile,threading
 from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -9,6 +9,7 @@ BASE=args.out_dir or Path(tempfile.mkdtemp(prefix='arkzone-abode-qa-'));BASE.mkd
 class Quiet(SimpleHTTPRequestHandler):
  def log_message(self,*args): pass
 s=ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Quiet,directory=str(args.dist)));threading.Thread(target=s.serve_forever,daemon=True).start();url=f'http://127.0.0.1:{s.server_port}/';log=[]
+CITY_SHA='dc2eef8004eac1a9999ae55221ca796639d47bfc19a548caa88db9758c946ad9'
 def check(condition,*data):
  if not condition:raise AssertionError(data)
 def touch(pg,cdp,x1,x2,y):
@@ -50,10 +51,11 @@ def case(browser,label,w,h,webgl,phase,mobile,notch=None):
    for k,v in notch.items():ss=re.sub(r'env\(safe-area-inset-'+k+r'(?:,\s*[^)]*)?\)',str(v)+'px',ss)
    route.fulfill(response=res,body=ss)
   c.route('**/*.css',css)
- pg=c.new_page();errs=[];req=[];fail=[];seen=[]
+ pg=c.new_page();errs=[];req=[];fail=[];seen=[];city_responses=[]
  pg.on('pageerror',lambda err:errs.append(str(err)))
  pg.on('response',lambda r:req.append((r.url,r.status)) if r.status>=400 else None)
  pg.on('response',lambda r:seen.append(r.url.partition('?')[0]))
+ pg.on('response',lambda r:city_responses.append(r) if r.url.split('?')[0].endswith('/art/abode/city.jpg') else None)
  pg.on('requestfailed',lambda r:fail.append([r.url,r.failure]))
  try:
   if label=='cycle':pg.clock.install(time=1730000000000)
@@ -73,7 +75,18 @@ def case(browser,label,w,h,webgl,phase,mobile,notch=None):
    if notch:
     check(y>=notch['top']-.6 and y+hh<=h-notch['bottom']+.6,'unsafe HUD',role,[x,y,ww,hh],notch)
   g=before['scene'];cdp=c.new_cdp_session(pg);info={'id':label,'viewport':[w,h],'renderer':before['d']['renderer'],'default':before,'layout':met,'assets':sorted(set(media(pg)+seen)),'states':{}}
-  for suffix in ('far.webp','panorama.webp','cave.webp','fore.webp','plaque.webp','icons.webp','bar.webp'):check(any(i.endswith(suffix) for i in info['assets']),'missing art',suffix,info['assets'])
+  for suffix in ('far-match.webp','city.jpg','cave-match.webp','fore-match.webp','plaque.webp','icons.webp','bar.webp'):check(any(i.endswith(suffix) for i in info['assets']),'missing art',suffix,info['assets'])
+  check(city_responses and all(r.ok and hashlib.sha256(r.body()).hexdigest()==CITY_SHA for r in city_responses),'city response bytes must equal the owner-selected original')
+  check(not any(i.endswith('/panorama.webp') or i.endswith('/cave.webp') for i in info['assets']),'old generated city/cave still requested')
+  decoded_city=pg.locator('.abode-panorama').evaluate("e=>[e.currentSrc||e.src,e.naturalWidth,e.naturalHeight]")
+  check(decoded_city[0].endswith('/art/abode/city.jpg') and decoded_city[1:]==[1536,658] and before['d'].get('citySource')=='city.jpg','wrong actual city texture',decoded_city)
+  info['source_city_sha256']=CITY_SHA
+  for name in ['cave','plaque']:
+   check(before['ls'][name]['w']>4,'missing auxiliary world attachment',name)
+  registered=before['ls']['panorama'];cv=before['ls']['cave']
+  foot=[(cv['x']+.5*cv['w']-registered['x'])*1536/registered['w'],(cv['y']+(280/289)*cv['h']-registered['y'])*658/registered['h']]
+  check(abs(foot[0]-1062)<.25 and abs(foot[1]-302)<.25,'wrong source platform',foot)
+  info['source_platform_foot']=foot
   pre='after-'+str(w)+'x'+str(h)
   if label in ('phone','desktop'):capture(pg,pre)
   else:capture(pg,label+'-'+str(w)+'x'+str(h))
@@ -103,7 +116,14 @@ def case(browser,label,w,h,webgl,phase,mobile,notch=None):
     # Real touch previously verified; keyboard sweep makes wide-world edge QA faster.
     pan=pg.locator('#landscape');pan.focus()
     for direction in ['ArrowRight','ArrowLeft']:
-     for _ in range(45):pg.keyboard.press(direction)
+     if label=='phone':
+      for _ in range(16):
+       probe=snap(pg)['d'];bound=float(probe['panMax' if direction=='ArrowRight' else 'panMin'])
+       if abs(float(probe['pan'])-bound)<.75:break
+       aa,bb=(w*.82,w*.18) if direction=='ArrowRight' else (w*.18,w*.82)
+       touch(pg,cdp,aa,bb,y)
+     else:
+      for _ in range(45):pg.keyboard.press(direction)
      pg.wait_for_timeout(850);edge=snap(pg);d=edge['d'];lo=float(d['panMin']);hi=float(d['panMax']);pp=float(d['pan']);check(min(abs(pp-lo),abs(pp-hi))<1.5,'no clamp reached',d)
      for _ in range(3):pg.keyboard.press(direction)
      pg.wait_for_timeout(450);same=snap(pg);check(abs(pp-float(same['d']['pan']))<1,'unclamped',d,same['d'])
@@ -125,7 +145,16 @@ def case(browser,label,w,h,webgl,phase,mobile,notch=None):
   # Gameplay actions remain reachable; panel contents may scroll but not the document.
   if label in ('phone','desktop','small','notch','fallback'):
    if label=='phone':
-    pg.locator('#landscape').focus();pg.keyboard.press('Home');pg.wait_for_timeout(350);tap=snap(pg)['ls']['plaque']
+    # A city-first arrival is intentional: travel to the structure, then open it.
+    pg.locator('#landscape').focus();pg.keyboard.press('Home');pg.wait_for_timeout(350)
+    for _ in range(8):
+     ss=snap(pg);tap=ss['ls']['plaque'];center=tap['x']+tap['w']/2
+     if w*.15<=center<=w*.85:break
+     direction=1 if center>w/2 else -1
+     distance=min(w*.52,abs(center-w/2))
+     touch(pg,cdp,w/2+direction*distance/2,w/2-direction*distance/2,g['y']+g['h']*.38)
+    check(w*.15<=center<=w*.85,'user could not swipe to Abode',tap)
+    capture(pg,'abode-revealed');info['states']['abode_revealed']=ss
     pg.touchscreen.tap(tap['x']+tap['w']/2,tap['y']+tap['h']/2);pg.wait_for_function("document.querySelector('#panel-toggle').getAttribute('aria-expanded')==='true'",timeout=2000)
     pg.locator('#panel-toggle').click()
    for tab in ['retreat','workshop','hunt','satchel']:

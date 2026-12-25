@@ -1,20 +1,37 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {sceneGeometry,skyAt,solarPhase,withinAbode,RIG} from '../src/abode-rig.mjs';
-const eps=(a,b,e=1e-7)=>assert.ok(Math.abs(a-b)<e,`${a} ≠ ${b}`);
-const shapes={far:3,panorama:3,cave:1.4,plaque:.23,fore:2.4};
-const sizes=[[320,500],[390,710],[430,820],[844,335],[1440,720],[2000,470]];
+import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {sceneGeometry,celestialRect,skyAt,solarPhase,withinAbode,RIG,CITY} from '../src/abode-rig.mjs';
+const eps=(a,b,e=1e-6)=>assert.ok(Math.abs(a-b)<e,`${a} ≠ ${b}`);
+const shapes={far:1923/818,panorama:1536/658,cave:618/289,plaque:415/1750,fore:2172/724};
+const sizes=[[320,500],[390,735],[430,820],[844,335],[1366,650],[2000,470]];
 for(const [w,h] of sizes){
- test(`Abode ${w}×${h}: the same pan delta carries terrain, doorway and sign while near and far planes separate`,()=>{
+ test(`Abode ${w}×${h}: original scroll edges, platform registration, plaque mount and independent detailed planes`,()=>{
   const a=sceneGeometry(w,h,0,shapes),b=sceneGeometry(w,h,a.reach,shapes),c=a.layers.cave,p=a.layers.plaque;
-  assert.ok(p.x>0&&p.x+p.w<w&&p.y>0&&p.y+p.h<h,'starting plaque wholly in view');
-  const palace=a.layers.panorama.x+a.layers.panorama.w*.44;assert.ok(palace>0&&palace<w,'starting central palace in view');
+  assert.ok(p.y>=0&&p.y+p.h<=h,'plaque vertically in view');
+  const visit=sceneGeometry(w,h,p.x+p.w/2-w/2,shapes),vpl=visit.layers.plaque,vc=visit.layers.cave;assert.ok(vpl.x>=0&&vpl.x+vpl.w<=w&&vc.x>=0&&vc.x+vc.w<=w,'shift camera to visit complete Abode');
+  const csize=Math.max(56,Math.min(145,a.layers.panorama.w*88/1536));const sun=celestialRect(a.layers.panorama,skyAt(.5).sun,csize);assert.ok(sun.x+sun.w/2>=0&&sun.x+sun.w/2<=w&&sun.y+sun.h*.34>=0&&sun.y+sun.h*.66<h,'full solar disk above source and within level');
+  const palace=a.layers.panorama.x+a.layers.panorama.w*CITY.gateX/CITY.w;assert.ok(Math.abs(palace-w/2)<w*.03,'arrival centers the main city gate');
   assert.ok(withinAbode(p.x+p.w/2,p.y+p.h/2,a));assert.ok(withinAbode(c.x+c.w*.5,c.y+c.h*.7,a));assert.equal(withinAbode(-100,-100,a),false);
   for(const id of ['cave','plaque','panorama'])eps(b.layers[id].x-a.layers[id].x,-b.pan);
   eps(b.layers.far.x-a.layers.far.x,-b.pan*RIG.far.factor);eps(b.layers.fore.x-a.layers.fore.x,-b.pan*RIG.fore.factor);
-  for(const requested of [-Infinity,-20000,0,20000,Infinity]){const v=sceneGeometry(w,h,requested,shapes);assert.ok(Math.abs(v.pan)<=v.reach);const f=v.layers.far;assert.ok(f.x<=0&&f.y<=0&&f.x+f.w>=w&&f.y+f.h>=h,'far sky fills viewport');const fg=v.layers.fore;assert.ok(fg.x<0&&fg.x+fg.w>w,'both cut edges of foreground remain offscreen');const m=v.layers.panorama;assert.ok(m.x<=0&&m.x+m.w>=w,'middle plate spans screen');if(requested===Infinity)eps(m.x+m.w,w+2);if(requested===-Infinity)eps(m.x,-2);}
+  for(const requested of [-Infinity,-20000,0,20000,Infinity]){
+    const v=sceneGeometry(w,h,requested,shapes);assert.ok(Math.abs(v.pan)<=v.reach);const f=v.layers.far;assert.ok(f.x<=0&&f.y<=0&&f.x+f.w>=w&&f.y+f.h>=h,'backplate fills viewport');
+    const fg=v.layers.fore;assert.ok(fg.x<0&&fg.x+fg.w>w,'support foreground cut edges are outside frame');eps(fg.y+fg.h,h);
+    const m=v.layers.panorama;assert.ok(m.x<=.001&&m.x+m.w>=w-.001&&m.y<=.001&&m.y+m.h>=h-.001,'original unfeathered city fills the entire viewport');eps(m.w/m.h,CITY.w/CITY.h);
+    if(requested===Infinity)eps(m.x+m.w,w);if(requested===-Infinity)eps(m.x,0);
+    const cave=v.layers.cave,sign=v.layers.plaque;
+    eps((cave.x+cave.w*.5-m.x)*CITY.w/m.w,1062);eps((cave.y+cave.h*280/289-m.y)*CITY.h/m.h,302);
+    eps(cave.w*CITY.w/m.w,70);eps(cave.w/cave.h,618/289);
+    assert.ok((cave.x+cave.w-m.x)*CITY.w/m.w<=1097.01,'east post and flag stay outside shelter cutout');
+    eps(sign.x+sign.w/2,cave.x+cave.w*RIG.cave.mountX);eps(sign.y+sign.h,cave.y+cave.h*RIG.cave.mountY);
+  }
  });
 }
+test('city asset is the exact user file; not a regenerated panorama',()=>{
+ const input=readFileSync(new URL('../public/art/abode/city.jpg',import.meta.url));assert.equal(input.length,283587);assert.equal(createHash('sha256').update(input).digest('hex'),'dc2eef8004eac1a9999ae55221ca796639d47bfc19a548caa88db9758c946ad9');
+});
 test('local solar time: midnight, dawn, noon, dusk and seamless wrap',()=>{
  eps(solarPhase(new Date(2026,11,25,12)),.5);eps(solarPhase(new Date(2026,11,25,6)),.25);
  for(const [t,s,m] of [[0,0,1],[.5,1,0]]){const a=skyAt(t);eps(a.sun.opacity,s);eps(a.moon.opacity,m);eps(a.daylight,s);assert.ok(a.sun.x>=0&&a.sun.x<=1);}

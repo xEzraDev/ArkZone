@@ -1,10 +1,11 @@
-import {sceneGeometry, skyAt, solarPhase, withinAbode, clamp} from './abode-rig.mjs';
+import {sceneGeometry, celestialRect, skyAt, solarPhase, withinAbode, clamp} from './abode-rig.mjs';
 
 const artBase=new URL('art/abode/',new URL(import.meta.env.BASE_URL,document.baseURI));
 const surface='position:absolute;inset:0;overflow:hidden;pointer-events:none;';
 const layerStyle='position:absolute;left:0;top:0;display:block;max-width:none;user-select:none;pointer-events:none;transform-origin:0 0;';
-const slots=['far','sun','moon','panorama','mist','cave','plaque','fore'];
-const assets=['far','panorama','cave','plaque','fore'];
+const slots=['far','panorama','sun','moon','mist','cave','plaque','fore'];
+const artFiles={far:'far-match.webp',panorama:'city.jpg',cave:'cave-match.webp',plaque:'plaque.webp',fore:'fore-match.webp'};
+const assets=Object.keys(artFiles);
 function el(tag,cls,css){const node=document.createElement(tag);node.className=cls;node.style.cssText=css;return node;}
 function canvas(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c;}
 function disk(kind){
@@ -19,22 +20,15 @@ function mistBrush(){const c=canvas(400,100),g=c.getContext('2d');
   for(let i=0;i<9;i++){const x=35+i*43,y=48+Math.sin(i*1.38)*10;g.save();g.translate(x,y);g.scale(2.7,.64);const gr=g.createRadialGradient(0,0,0,0,0,35);gr.addColorStop(0,'rgba(241,240,218,.32)');gr.addColorStop(1,'rgba(235,241,219,0)');g.fillStyle=gr;g.fillRect(-35,-35,70,70);g.restore();}return c;}
 async function loadPaint(id){
   const image=new Image();image.decoding='async';image.draggable=false;image.alt='';
-  const done=new Promise((res,rej)=>{image.onload=res;image.onerror=()=>rej(Error(`Missing ${id}.webp`))});image.src=new URL(id+'.webp',artBase).href;await done;
-  if(id==='plaque'||id==='panorama'){
+  const file=artFiles[id];const done=new Promise((res,rej)=>{image.onload=res;image.onerror=()=>rej(Error(`Missing ${file}`))});image.src=new URL(file,artBase).href;await done;
+  // Only the sign receives lettering. Return the uploaded JPEG itself for both
+  // scene renderers: no canvas redraw, isolation mask, filter, or edge feather.
+  if(id==='plaque'){
     const c=canvas(image.naturalWidth,image.naturalHeight),g=c.getContext('2d');g.drawImage(image,0,0);
-    if(id==='panorama'){
-      // Preserve generated cliff/roof alpha. Only the outermost paper edges
-      // are softened where portrait framing shows the entire middle plate.
-      const feather=g.createLinearGradient(0,0,0,c.height);
-      for(const [p,a] of [[0,0],[.035,1],[.965,1],[1,0]])feather.addColorStop(p,`rgba(255,255,255,${a})`);
-      g.globalCompositeOperation='destination-in';g.fillStyle=feather;g.fillRect(0,0,c.width,c.height);g.globalCompositeOperation='source-over';
-    }else{
-      // Text is fired into the sign's source texture, not a viewport label.
-      const text='ABODE',sy=c.height*.17,step=c.height*.164;
-      g.textBaseline='middle';g.textAlign='center';g.font=`bold ${Math.round(Math.min(c.width*.75,c.height*.158))}px Georgia,serif`;
-      g.fillStyle='#fff1ce';g.shadowColor='rgba(34,24,15,.85)';g.shadowBlur=Math.max(1,c.width*.012);
-      for(let i=0;i<text.length;i++)g.fillText(text[i],c.width*.5,sy+step*i);
-    }
+    const sy=c.height*.17,step=c.height*.164;
+    g.textBaseline='middle';g.textAlign='center';g.font=`bold ${Math.round(Math.min(c.width*.75,c.height*.158))}px Georgia,serif`;
+    g.fillStyle='#fff1ce';g.shadowColor='rgba(34,24,15,.85)';g.shadowBlur=Math.max(1,c.width*.012);
+    for(let i=0;i<5;i++)g.fillText('ABODE'[i],c.width*.5,sy+step*i);
     return c;
   }
   return image;
@@ -52,7 +46,7 @@ export function mountLandscape(host){
   host.prepend(paint);host.append(effects);paint.setAttribute('aria-hidden','true');effects.setAttribute('aria-hidden','true');
   const original={touch:host.style.touchAction,cursor:host.style.cursor,tab:host.getAttribute('tabindex'),aria:host.getAttribute('aria-hidden')};
   host.removeAttribute('aria-hidden');if(!host.hasAttribute('tabindex'))host.tabIndex=0;
-  host.style.touchAction='none';host.style.cursor='grab';host.style.overscrollBehaviorX='none';host.dataset.renderer='paint';
+  host.style.touchAction='none';host.style.cursor='grab';host.style.overscrollBehaviorX='none';host.dataset.renderer='paint';host.dataset.citySource=artFiles.panorama;
   const imgs={sun:disk('sun'),moon:disk('moon'),mist:mistBrush()},aspects={},nodes={},mats={},meshes={},textures=[];
   let renderer,scene,camera,quad,caveGroup,webglLost=false,or,oi,inView=true,disposed=false,ready=false,raf=0,timer=0,last=0,previousView='';
   let w=1,h=1,pan=0,velocity=0,drag=null,geometry=null,motionTime=0,previousTrack='';
@@ -64,11 +58,13 @@ export function mountLandscape(host){
     if(id==='cave'||id==='plaque'){if(!group.isConnected)paint.append(group);group.append(n);}else paint.append(n);}
   function geometryUpdate(now){
     const v=sceneGeometry(w,h,pan,aspects,motionTime);pan=v.pan;geometry=v;const b=v.layers.cave,s=v.layers.plaque;
-    const sky=skyAt(phase(now)),t=motionTime,cs=clamp(Math.min(w,h)*.27,70,205);
-    for(const id of ['sun','moon']){const star=sky[id];v.layers[id]={x:w*star.x-pan*.055-cs/2,y:h*star.y-cs/2,w:cs,h:cs};}
-    const mx=Math.sin(t*.063)*w*.029, my=Math.sin(t*.14)*h*.005;
-    v.layers.mist={x:w*.18-w*.90*.5-pan*.65+mx,y:h*.49+my,w:w*.90,h:h*.13};
-    const opacity={sun:sky.sun.opacity,moon:sky.moon.opacity,mist:.29+.15*(1-sky.daylight),fore:1};
+    const sky=skyAt(phase(now)),t=motionTime,city=v.layers.panorama,cs=clamp(city.w*88/1536,56,145);
+    for(const id of ['sun','moon'])v.layers[id]=celestialRect(city,sky[id],cs);
+    const mx=Math.sin(t*.063)*w*.018,my=Math.sin(t*.14)*h*.003;
+    // A few fine clouds over an already empty mist river in the source. Never
+    // wash the whole painting just to simulate atmospheric movement.
+    v.layers.mist={x:w*.46-w*.42-pan*.65+mx,y:city.y+city.h*.82+my,w:w*.84,h:h*.09};
+    const opacity={sun:sky.sun.opacity,moon:sky.moon.opacity,mist:.115+.09*(1-sky.daylight),fore:.72};
     const key=w+','+h;if(renderer&&key!==previousView){renderer.setSize(w,h,false);camera.right=w;camera.top=h;camera.updateProjectionMatrix();previousView=key;}
     place(group,b);if(caveGroup)caveGroup.position.set(b.x,h-b.y,0);
     for(const [i,id] of slots.entries()){
@@ -126,10 +122,10 @@ export function mountLandscape(host){
     renderer.outputColorSpace=T.SRGBColorSpace;renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.75));renderer.domElement.style.cssText=surface+'width:100%;height:100%;visibility:hidden;';renderer.domElement.setAttribute('aria-hidden','true');host.insertBefore(renderer.domElement,effects);
     on(renderer.domElement,'webglcontextlost',e=>{e.preventDefault();webglLost=true;fallback();wake()});on(renderer.domElement,'webglcontextrestored',()=>{webglLost=false;previousView='';wake()});
     scene=new T.Scene();camera=new T.OrthographicCamera(0,1,1,0,.1,10);camera.position.z=2;quad=new T.PlaneGeometry(1,1);caveGroup=new T.Group();scene.add(caveGroup);
-    for(const id of slots){const tex=new T.Texture(imgs[id]);tex.colorSpace=T.SRGBColorSpace;tex.generateMipmaps=false;tex.minFilter=T.LinearFilter;tex.magFilter=T.LinearFilter;tex.needsUpdate=true;textures.push(tex);
+    for(const id of slots){const tex=new T.Texture(imgs[id]);tex.colorSpace=T.SRGBColorSpace;tex.generateMipmaps=id==='cave'||id==='plaque'||id==='fore';tex.minFilter=tex.generateMipmaps?T.LinearMipmapLinearFilter:T.LinearFilter;tex.magFilter=T.LinearFilter;tex.needsUpdate=true;textures.push(tex);
       const mat=mats[id]=new T.MeshBasicMaterial({map:tex,transparent:true,depthTest:false,depthWrite:false,toneMapped:false});const m=meshes[id]=new T.Mesh(quad,mat);(id==='cave'||id==='plaque'?caveGroup:scene).add(m);}
     previousView='';wake();
   }).catch(()=>{if(!disposed){webglLost=true;fallback();}});
   return ()=>{disposed=true;cancel();or?.disconnect();oi?.disconnect();listeners.splice(0).forEach(fn=>fn());textures.forEach(t=>t.dispose());Object.values(mats).forEach(m=>m.dispose());quad?.dispose();renderer?.dispose();renderer?.domElement.remove();paint.remove();effects.remove();host.style.touchAction=original.touch;host.style.cursor=original.cursor;
-    original.tab===null?host.removeAttribute('tabindex'):host.setAttribute('tabindex',original.tab);if(original.aria!==null)host.setAttribute('aria-hidden',original.aria);for(const k of ['renderer','sceneAssets','pan','panMin','panMax','caveX','caveY','plaqueX','plaqueY','phase'])delete host.dataset[k];};
+    original.tab===null?host.removeAttribute('tabindex'):host.setAttribute('tabindex',original.tab);if(original.aria!==null)host.setAttribute('aria-hidden',original.aria);for(const k of ['renderer','sceneAssets','citySource','pan','panMin','panMax','caveX','caveY','plaqueX','plaqueY','phase'])delete host.dataset[k];};
 }

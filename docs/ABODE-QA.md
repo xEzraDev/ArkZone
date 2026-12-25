@@ -1,4 +1,6 @@
-# Abode lobby: independent release QA
+# Abode lobby: v0.3 historical release QA
+
+This report describes the previous generated-panorama build only. For the release that uses the owner’s actual city painting see [Source City QA](CITY-QA.md).
 
 The lobby was tested from the built HTML entry point, not a component mockup. Comparisons use matched 390 × 844 portrait and 1366 × 768 landscape Chromium captures of the preceding and current playable builds. Neither the supplied reference nor screenshots of it are part of the game.
 
