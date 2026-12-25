@@ -2,55 +2,57 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#f1eee5">
-  <title>ArkZone · Mountain Retreat</title>
-  <meta name="description" content="ArkZone’s single-player idle cultivation engine. Cultivate qi, practice sword mastery and venture into the wilds.">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#182722">
+  <title>ArkZone · Cultivator's Retreat</title>
   <link rel="stylesheet" href="./src/ui.css">
 </head>
 <body>
 <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
-  <symbol id="i-seal" viewBox="0 0 40 40"><path d="M20 3 36 12v16L20 37 4 28V12Z M20 9v22 M9 24l8-12 8 15 4-7 3 5 M10 29l8 3"/></symbol>
-  <symbol id="i-retreat" viewBox="0 0 24 24"><path d="m2 19 7-11 6 11m-4-7 3-5 8 12H2m6-8 2 2 1-1"/><circle cx="18" cy="5" r="2"/></symbol>
-  <symbol id="i-hunt" viewBox="0 0 24 24"><path d="m5 19 4-4m-3-2 5 5m-2-4L18 4l2-1-1 5-8 8M3 21l2-2"/></symbol>
-  <symbol id="i-workshop" viewBox="0 0 24 24"><path d="M8 5h8m-6 0v5l-5 7a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-7V5m-6 10c3-2 5 1 8-1"/><path d="m6 3 1 1m11 6 1-1"/></symbol>
-  <symbol id="i-satchel" viewBox="0 0 24 24"><path d="m8 4 2 5c-4 3-6 6-5 9 1 3 13 3 14 0 1-3-1-6-5-9l2-5-4 1Z M9 9h6m-3 4v4"/></symbol>
-  <symbol id="i-leaf" viewBox="0 0 24 24"><path d="M4 20C1 8 12 8 19 4c3 12-3 16-11 13m-4 3L15 9"/></symbol>
+  <symbol id="i-seal" viewBox="0 0 48 48"><path d="m24 3 17 10v22L24 45 7 35V13Z m0 5 13 7v17l-13 8-13-8V15Z"/><path d="M14 29c5-2 6-9 10-14 3 7 5 13 10 14 M13 33q8-1 12-6 4 5 10 6m-17-9 4 1 3-5"/></symbol>
+  <symbol id="i-retreat" viewBox="0 0 32 32"><path d="M3 26 13 8l6 10 3-5 7 13H3Zm6-9 3 2 2-4 3 2m2 3 3-1 2 3"/><circle cx="23" cy="7" r="2.7"/></symbol>
+  <symbol id="i-hunt" viewBox="0 0 32 32"><path d="m5 27 6-6m-4-4 8 8m-6-6L24 5l5-2-2 6-15 14M3 29l2-2m4-7 2 2m2-4L24 8"/></symbol>
+  <symbol id="i-workshop" viewBox="0 0 32 32"><path d="M11 7h10m-8 0v5l-6 8c-2 4 0 6 3 6h12c3 0 5-2 3-6l-6-8V7m-9 11c4-2 8 2 12-1m-10 9-2 3m10-3 2 3M9 13l-4 1 2 5m16-6 4 1-2 5M15 4c-1-2 1-2 1-3"/></symbol>
+  <symbol id="i-satchel" viewBox="0 0 32 32"><path d="m10 5 3 7c-6 4-9 10-7 14 2 4 18 4 20 0 2-4-1-10-7-14l3-7-6 2Zm2 7h8m-7 3h6m-3 4v6m-3-3h6"/></symbol>
+  <symbol id="i-qi" viewBox="0 0 24 24"><path d="M12 3c.4 4.6 7.3 7.9 7.3 12.1a7.3 7.3 0 1 1-14.6 0c0-2.1.9-4.1 2.7-6.4.3 2 .7 3.7 1.9 5C9 9.4 10.4 6.8 12 3Z"/><path d="M11 20c-2.5-1.4-1.2-4.3 1.8-6.7 0 2.4 2 3.2 2 4.7 0 1.2-1 2-2 2.1"/></symbol>
+  <symbol id="i-hp" viewBox="0 0 24 24"><path d="M12 21S2 15.1 2 8.6C2 3.2 8.4 2.2 12 7c3.6-4.8 10-3.8 10 1.6C22 15.1 12 21 12 21Z"/><path d="M5.5 12h3.2l1.4-3.4 2.3 6.4 1.7-3h4.4"/></symbol>
+  <symbol id="i-corner" viewBox="0 0 24 24"><path d="M2 22V2h20M6 18V6h12M2 12h9V2"/></symbol>
 </svg>
-<header class="topbar"><div class="shell brandrow">
-  <div class="identity"><span class="brandseal"><svg><use href="#i-seal"/></svg></span><span class="wordmark">ArkZone</span><span class="branddivider"></span><span class="edition">Cultivation chronicle</span></div>
-  <span class="edition-number" aria-label="Engine prototype 01"><i></i> Engine 01</span>
-</div></header>
-<main class="shell spread" id="ark-app">
-  <noscript>This prototype needs JavaScript for its local simulation.</noscript>
-  <section class="illustration" aria-labelledby="location">
-    <div class="landscape" id="landscape" aria-hidden="true">
-      <span class="fallback-sun"></span><span class="fallback-ridge far"></span><span class="fallback-ridge near"></span>
+<main id="ark-app" class="game-shell" aria-label="ArkZone cultivation game">
+  <noscript>Enable JavaScript to play ArkZone.</noscript>
+  <header class="player-rail" aria-label="Player status">
+    <div class="player-id">
+      <span class="sigil" aria-hidden="true"><svg><use href="#i-seal"/></svg></span>
+      <div class="player-info"><span class="player-title">Wandering Cultivator</span><strong id="record-realm" class="realm-tag">Mortal</strong></div>
     </div>
-    <div class="atmosphere"></div>
-    <div class="land-content"><div class="plate"><i></i> Field atlas <b>/</b> 01</div>
-      <div class="land-legend"><p class="folio">THE EASTERN RANGE</p><h1 id="location">The Quiet Reach</h1>
-      <p id="scene-caption">A mountain retreat for the first steps of cultivation.</p></div>
+    <div class="resources">
+      <div class="resource"><svg class="qi-icon" aria-hidden="true"><use href="#i-qi"/></svg><div><span>Qi</span><strong id="hud-qi">0</strong></div></div>
+      <div class="resource"><svg class="hp-icon" aria-hidden="true"><use href="#i-hp"/></svg><div><span>Vitality</span><strong id="record-hp">100 / 100</strong></div></div>
     </div>
+  </header>
+  <section class="world-area" aria-labelledby="location">
+    <div class="landscape" id="landscape" aria-hidden="true"></div>
+    <div class="world-shade" aria-hidden="true"></div>
+    <div class="location-plaque"><span class="plaque-notch" aria-hidden="true"></span><h1 id="location">The Quiet Reach</h1><span class="plaque-notch" aria-hidden="true"></span></div>
+    <p class="sr-only" id="scene-caption"></p>
+    <div class="mastery-tag" aria-label="Sword mastery"><svg aria-hidden="true"><use href="#i-hunt"/></svg><strong id="record-mastery">Third Rate Swordsman I</strong></div>
   </section>
-  <section class="journal" aria-label="Cultivator journal">
-    <header class="journal-head"><div><p class="eyebrow">Cultivator’s journal</p><h2 id="section-title">Retreat</h2></div><span id="activity-chip" class="activity-chip"></span></header>
-    <nav class="tabs" aria-label="Journal sections">
-      <button type="button" data-tab="retreat" aria-current="page"><svg><use href="#i-retreat"/></svg>Retreat</button>
-      <button type="button" data-tab="hunt"><svg><use href="#i-hunt"/></svg>Hunt</button>
-      <button type="button" data-tab="workshop"><svg><use href="#i-workshop"/></svg>Workshop</button>
-      <button type="button" data-tab="satchel"><svg><use href="#i-satchel"/></svg>Satchel</button>
-    </nav>
-    <div id="journal-page"></div>
-    <p id="action-note" role="status" class="action-note"></p>
-    <p id="save-warning" role="status" class="notice" hidden></p>
-    <p id="offline-note" class="fineprint" hidden></p>
+  <section class="command" aria-labelledby="section-title">
+    <header class="command-head"><div class="head-ink"><span class="seal-square" aria-hidden="true">修</span><h2 id="section-title">Retreat</h2></div><span id="activity-chip" class="activity-chip"></span></header>
+    <div class="command-scroll">
+      <div id="journal-page"></div>
+      <p id="action-note" role="status" class="action-note"></p>
+      <p id="save-warning" role="status" class="notice" hidden></p>
+      <p id="offline-note" class="fineprint" hidden></p>
+    </div>
+    <span class="panel-end" aria-hidden="true"></span>
   </section>
-  <aside class="record" aria-label="Cultivator record">
-    <div class="record-head"><h2>Character record</h2><span class="folio">FIELD NOTES / 01</span></div>
-    <div class="records"><div><p class="metric-label">Realm</p><strong id="record-realm"></strong></div><div><p class="metric-label">Vitality</p><strong id="record-hp"></strong></div><div><p class="metric-label">Sword mastery</p><strong id="record-mastery"></strong></div></div>
-  </aside>
+  <nav class="command-dock" aria-label="Game actions">
+    <button type="button" data-tab="retreat" aria-current="page"><svg aria-hidden="true"><use href="#i-retreat"/></svg><span>Retreat</span></button>
+    <button type="button" data-tab="hunt"><svg aria-hidden="true"><use href="#i-hunt"/></svg><span>Hunt</span></button>
+    <button type="button" data-tab="workshop"><svg aria-hidden="true"><use href="#i-workshop"/></svg><span>Workshop</span></button>
+    <button type="button" data-tab="satchel"><svg aria-hidden="true"><use href="#i-satchel"/></svg><span>Satchel</span></button>
+  </nav>
 </main>
-<footer class="shell colophon"><span>ArkZone <b>/</b> Cultivation engine</span><span>Single player · Local save</span></footer>
 <script type="module" src="./src/main.mjs"></script>
 </body></html>

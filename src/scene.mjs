@@ -1,74 +1,154 @@
-// An original paper diorama. It never owns the game clock or any player state.
-// If WebGL is unavailable (or the module cannot load), the CSS landscape remains.
+// The painted game field is presentation only. Both render paths consume the
+// same decoded WebPs, crop rectangle and ground anchor. No CDN or game clock.
+const ART_BASE = new URL(import.meta.env.BASE_URL, document.baseURI);
+const url = name => new URL('art/' + name + '.webp', ART_BASE).href;
+const clamp = (n,lo,hi) => Math.min(hi,Math.max(lo,n));
+const cssNum = (style,prop,fallback) => {
+  const n = parseFloat(style.getPropertyValue(prop)); return Number.isFinite(n) ? n : fallback;
+};
+const fill = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:hidden;';
+
+function picture(kind) {
+  const img = new Image();
+  img.alt=''; img.draggable=false; img.decoding='async';
+  img.className='scene-'+kind;
+  img.style.cssText='position:absolute;display:block;max-width:none;pointer-events:none;user-select:none;';
+  img.src=url(kind);
+  // Cached image success and 404 both settle without an unhandled rejection.
+  const ready = typeof img.decode === 'function' ? img.decode() : new Promise((res,rej)=>{
+    if(img.complete) img.naturalWidth ? res() : rej(new Error('Image failed'));
+    else {img.addEventListener('load',res,{once:true});img.addEventListener('error',rej,{once:true});}
+  });
+  return {img,ready:ready.then(()=>img,()=>{img.hidden=true;img.style.display='none';return null;})};
+}
+
 export function mountLandscape(host) {
-  if (!host) return () => {};
-  let closed = false, dispose = () => {};
-  import('three').then(THREE => {
-    if (closed) return;
-    let renderer;
-    try { renderer = new THREE.WebGLRenderer({alpha:true, antialias:true, powerPreference:'low-power'}); } catch { return; }
-    const scene = new THREE.Scene(), camera = new THREE.OrthographicCamera(-100,100,50,-50,.1,200);
-    camera.position.z=60; renderer.setPixelRatio(Math.min(1.5,globalThis.devicePixelRatio||1));
-    renderer.setClearColor(0,0); host.appendChild(renderer.domElement);
+  if (!host) return ()=>{};
+  const layer=document.createElement('div');
+  layer.className='scene-painted-fallback';layer.style.cssText=fill;
+  layer.setAttribute('aria-hidden','true');
+  const bg=picture('realm'), body=picture('cultivator');
+  const shadow=document.createElement('div');
+  shadow.className='scene-contact';shadow.style.cssText='position:absolute;pointer-events:none;border-radius:50%;background:radial-gradient(ellipse,rgba(36,43,36,.23),rgba(40,49,40,.08) 44%,transparent 70%);';
+  shadow.hidden=true;
+  layer.append(bg.img,shadow,body.img);
+  host.prepend(layer);
+  host.dataset.renderer='paint';
+  let closed=false, lost=false, shown=!document.hidden, inView=true, raf=0,timer=0;
+  let px=0,py=0,dx=0,dy=0,paint=null,scene=null,renderer=null,camera=null;
+  let bgmesh=null,shadowmesh=null,figure=null,geo=null;
+  const materials=[],textures=[];
+  const motion=window.matchMedia('(prefers-reduced-motion: reduce)');
+  const pointer = e=>{
+    if(e.pointerType==='touch'||motion.matches)return;
+    const r=host.getBoundingClientRect();
+    if(r.width>0&&r.height>0){px=clamp((e.clientX-r.left)/r.width-.5,-.5,.5);py=clamp((e.clientY-r.top)/r.height-.5,-.5,.5);}
+  };
+  const leave=()=>{px=0;py=0;};
+  const box=(el,x,y,w,h)=>{
+    el.style.left=x+'px';el.style.top=y+'px';el.style.width=w+'px';el.style.height=h+'px';
+  };
+  function layout(){
+    const w=host.clientWidth,h=host.clientHeight;
+    if(w<1||h<1){paint=null;return;}
+    const style=getComputedStyle(host);
+    const aspectBg=bg.img.naturalWidth/(bg.img.naturalHeight||1)||16/9;
+    const aspectBody=body.img.naturalWidth/(body.img.naturalHeight||1)||.9;
+    // 2% overscan prevents exposed edges even at maximum layer drift.
+    const bh=Math.max(h,w/aspectBg)*1.025,bw=bh*aspectBg;
+    const bx=(w-bw)*clamp(cssNum(style,'--scene-world-x',50)/100,0,1);
+    const by=(h-bh)*clamp(cssNum(style,'--scene-world-y',57)/100,0,1);
+    const fh=Math.min(h*clamp(cssNum(style,'--scene-character-height',67)/100,.30,.90),
+      w*.78/aspectBody);
+    const fw=fh*aspectBody;
+    const cx=clamp(w*cssNum(style,'--scene-character-x',50)/100,fw/2,w-fw/2);
+    const foot=clamp(h*cssNum(style,'--scene-character-bottom',92)/100,fh,h);
+    const sw=fw*.72,sh=Math.max(5,fh*.06);
+    box(bg.img,bx,by,bw,bh);box(body.img,cx-fw/2,foot-fh,fw,fh);
+    box(shadow,cx-sw/2,foot-sh*.67,sw,sh);
+    shadow.hidden=!body.img.naturalWidth;
+    paint={w,h,bw,bh,bx,by,fw,fh,cx,foot,sw,sh};
+    if(renderer&&!lost){
+      camera.left=0;camera.right=w;camera.top=h;camera.bottom=0;camera.updateProjectionMatrix();
+      renderer.setPixelRatio(Math.min(1.75,window.devicePixelRatio||1,2500/Math.max(w,h)));
+      renderer.setSize(w,h,false);
+    }
+    restart();
+  }
+  function stop(){clearTimeout(timer);cancelAnimationFrame(raf);timer=raf=0;}
+  function draw(t){
+    if(closed||lost||!renderer||!paint||!inView||!shown)return;
+    const {w,h,bw,bh,bx,by,fw,fh,cx,foot,sw,sh}=paint;
+    const still=motion.matches;
+    dx=still?0:dx+(px-dx)*.2;dy=still?0:dy+(py-dy)*.2;
+    const sway=still?0:Math.sin(t/12500);
+    const breath=still?0:(1-Math.cos(t/1850))*.5;
+    // The figure moves as one sheet, without stretching its face or clothing.
+    const scale=1+breath*.003,fx=dx*w*.006+sway*.25;
+    bgmesh.scale.set(bw,bh,1);bgmesh.position.set(bx+bw/2-dx*w*.005,h-by-bh/2+dy*h*.004,-2);
+    shadowmesh.scale.set(sw,sh,1);shadowmesh.position.set(cx+fx,h-foot+sh*.17,-1);
+    figure.scale.set(fw*scale,fh*scale,1);figure.position.set(cx+fx,h-foot+fh*scale/2+breath*.4,0);
+    renderer.render(scene,camera);
+    if(host.dataset.renderer!=='three'){
+      layer.style.visibility='hidden';renderer.domElement.style.visibility='visible';host.dataset.renderer='three';
+    }
+  }
+  function frame(t){
+    if(closed||lost||!shown||!inView||!renderer)return;
+    draw(t);
+    if(!motion.matches)timer=setTimeout(()=>{raf=requestAnimationFrame(frame);},65);
+  }
+  function restart(){stop();if(!closed&&!lost&&shown&&inView&&renderer&&paint){raf=requestAnimationFrame(frame);}}
+  function visibility(){shown=!document.hidden;restart();}
+  function onLost(e){e.preventDefault();lost=true;stop();layer.style.visibility='visible';
+    if(renderer)renderer.domElement.style.visibility='hidden';host.dataset.renderer='paint';}
+  function onRestored(){if(closed)return;lost=false;layout();}
+  // Resize or orientation changes update both compositions, even without WebGL.
+  const ro=typeof ResizeObserver==='function'?new ResizeObserver(layout):null;ro?.observe(host);
+  const io=typeof IntersectionObserver==='function'?new IntersectionObserver(rows=>{inView=rows[0]?.isIntersecting!==false;restart();}):null;io?.observe(host);
+  if(!ro)window.addEventListener('resize',layout);
+  document.addEventListener('visibilitychange',visibility);motion.addEventListener?.('change',restart);
+  host.addEventListener('pointermove',pointer,{passive:true});host.addEventListener('pointerleave',leave,{passive:true});
+  bg.ready.then(()=>{if(!closed)layout()});body.ready.then(()=>{if(!closed)layout()});
+  layout();
+  Promise.all([bg.ready,body.ready]).then(async ([back,person])=>{
+    if(closed||!back||!person)return;
+    const THREE=await import('three');
+    if(closed)return;
+    try {renderer=new THREE.WebGLRenderer({antialias:false,alpha:false,powerPreference:'low-power'});}catch{return;}
+    renderer.outputColorSpace=THREE.SRGBColorSpace;
+    renderer.domElement.style.cssText=fill+'display:block;visibility:hidden;';
     renderer.domElement.setAttribute('aria-hidden','true');
-    const meshes=[], layers=[];
-    function shape(pts,tint,z,group=scene,transparent=1) {
-      const s=new THREE.Shape();
-      pts.forEach(([x,y],i)=>i?s.lineTo(x,y):s.moveTo(x,y));s.closePath();
-      const m=new THREE.Mesh(new THREE.ShapeGeometry(s),new THREE.MeshBasicMaterial({color:tint,depthWrite:transparent===1,transparent:transparent<1,opacity:transparent,side:THREE.DoubleSide}));
-      m.position.z=z;meshes.push(m);group.add(m);return m;
+    renderer.domElement.addEventListener('webglcontextlost',onLost);
+    renderer.domElement.addEventListener('webglcontextrestored',onRestored);
+    host.appendChild(renderer.domElement);
+    scene=new THREE.Scene();camera=new THREE.OrthographicCamera(0,1,1,0,.1,20);camera.position.z=5;
+    geo=new THREE.PlaneGeometry(1,1);
+    function plane(image,isTransparent){
+      const t=new THREE.Texture(image);t.colorSpace=THREE.SRGBColorSpace;t.needsUpdate=true;textures.push(t);
+      const mat=new THREE.MeshBasicMaterial({map:t,transparent:isTransparent,depthWrite:!isTransparent,toneMapped:false});
+      materials.push(mat);const p=new THREE.Mesh(geo,mat);scene.add(p);return p;
     }
-    function disc(x,y,r,color,z,opacity=1) {
-      const m=new THREE.Mesh(new THREE.CircleGeometry(r,64),new THREE.MeshBasicMaterial({color,transparent:opacity<1,opacity,depthWrite:opacity===1}));m.position.set(x,y,z);scene.add(m);meshes.push(m);return m;
+    bgmesh=plane(back,false);
+    const shade=new THREE.ShaderMaterial({transparent:true,depthWrite:false,depthTest:false,
+      vertexShader:'varying vec2 vUv; void main(){vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
+      fragmentShader:'varying vec2 vUv; void main(){float r=length((vUv-.5)*2.0); float a=(1.0-smoothstep(0.0,1.0,r))*.23; gl_FragColor=vec4(.14,.17,.14,a);}'});
+    materials.push(shade);shadowmesh=new THREE.Mesh(geo,shade);shadowmesh.renderOrder=1;scene.add(shadowmesh);
+    figure=plane(person,true);figure.renderOrder=2;
+    layout();
+  }).catch(()=>{
+    if(!closed){stop();lost=true;layer.style.visibility='visible';if(renderer)renderer.domElement.style.visibility='hidden';host.dataset.renderer='paint';}
+  });
+  return ()=>{
+    closed=true;stop();ro?.disconnect();io?.disconnect();
+    if(!ro)window.removeEventListener('resize',layout);
+    document.removeEventListener('visibilitychange',visibility);motion.removeEventListener?.('change',restart);
+    host.removeEventListener('pointermove',pointer);host.removeEventListener('pointerleave',leave);
+    if(renderer){
+      renderer.domElement.removeEventListener('webglcontextlost',onLost);
+      renderer.domElement.removeEventListener('webglcontextrestored',onRestored);
+      textures.forEach(t=>t.dispose());materials.forEach(m=>m.dispose());geo?.dispose();renderer.dispose();renderer.domElement.remove();
     }
-    const halo=disc(24,20,13,'#f7dda0',-8,.24),sun=disc(24,20,9.5,'#f5dfb0',-7);
-    const ridge=(x,j)=>[12,3,-7,-17][j]+Math.sin(x*[.051,.06,.04,.069][j]+j)*[6,7,7,5][j]+Math.sin(x*.107+j*.75)*[3,4,3,2][j]+(Math.sin(x*.3+j*1.5)*.5+Math.sin(x*.91)*.22);
-    ['#9eafa0','#7f998c','#5e8075','#355e53'].forEach((col,j)=>{
-      const g=new THREE.Group();scene.add(g);layers.push(g);
-      const top=[];for(let x=-240;x<=240;x+=.8)top.push([x,ridge(x,j)]);
-      const z=-4+j*2;shape([[-240,-65],...top,[240,-65]],col,z,g);
-      // Faces break the silhouette into overlapping planes, as if cut from paper.
-      for(let origin=-190;origin<200;origin+=18+j*3){
-        const y=ridge(origin,j), shade=['#bac3af','#a4b2a2','#829e8a','#577d67'][j];
-        shape([[origin,y-.2],[origin+2,ridge(origin+2,j)-.45],[origin+5,y-3.5],[origin+4.5,y-6],[origin+9,y-10],[origin+3,y-8]],shade,z+.12,g,.45);
-      }
-    });
-    const ledge=new THREE.Group();scene.add(ledge);layers.push(ledge);
-    const bluff=[[13,-26],[24,-14],[34,-10],[47,-6],[51,-6],[54,-3],[60,-3],[63,-5],[72,-6],[85,-1],[112,-4],[240,-6],[240,-60],[11,-60]];
-    shape(bluff,'#254b40',6,ledge);
-    const pavilion=new THREE.Group();ledge.add(pavilion);pavilion.position.set(56,-2.8,0);
-    const dark='#203e35',shade='#4a6250',tile='#304a40';
-    shape([[-5.7,-1.1],[5.5,-1.1],[5,.1],[-5,.1]],dark,7,pavilion);
-    for(const x of [-3.7,-1.8,1.8,3.7])shape([[x,0],[x+.45,0],[x+.45,3.8],[x,3.8]],dark,7,pavilion);
-    shape([[-5.6,4.6],[-5.1,3.9],[-2.7,3.55],[0,3.5],[2.7,3.55],[5.1,3.9],[5.6,4.6],[3.7,4.35],[.4,6.0],[-.4,6.0],[-3.7,4.35]],tile,7.2,pavilion);
-    shape([[-1.15,5.8],[-.18,7.0],[0,7.7],[.2,7.0],[1.15,5.8]],shade,7.3,pavilion);
-    function pine(x,y,sz){
-      const g=new THREE.Group();g.position.set(x,y,0);g.scale.setScalar(sz);ledge.add(g);
-      shape([[-.32,0],[-.12,5.5],[.2,5.4],[.35,0]],dark,7.9,g);
-      for(let i=0;i<3;i++){const r=2.35-i*.48,o=i*1.08;shape([[-r,o+1],[-r*.55,o+1.55],[-r*.3,o+1.51],[0,o+3.25],[r*.36,o+1.73],[r,o+.92],[r*.46,o+1.03],[0,o+1.2]],dark,8+i*.02,g);}
-    }
-    pine(46,-6,1.4);pine(49,-6,.74);pine(64,-5,1.1);pine(66,-5,.8);pine(70,-6,.9);
-    const pts=[];for(let i=0;i<18;i++){const x=-90+i*11.3,y=3+Math.sin(i*19.3)*18;pts.push(x,y,4);}
-    const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));
-    const motes=new THREE.Points(geo,new THREE.PointsMaterial({color:'#ffe6a4',size:.26,transparent:true,opacity:.56,depthWrite:false}));scene.add(motes);meshes.push(motes);
-    let frame=0,visible=true,last=0;const mq=matchMedia('(prefers-reduced-motion: reduce)');
-    function draw(t=0){
-      frame=0;if(closed||!visible||document.hidden)return;
-      const swing=mq.matches?0:Math.sin(t/17000);
-      layers.forEach((l,i)=>l.position.x=swing*i*.2);
-      motes.position.y=mq.matches?0:Math.sin(t/4800)*.6;
-      renderer.render(scene,camera);
-    }
-    function schedule(t){if(closed||!visible||document.hidden||mq.matches){frame=0;return;}if(t-last>=65){draw(t);last=t;}frame=requestAnimationFrame(schedule);}
-    function start(){cancelAnimationFrame(frame);draw(performance.now());if(!closed&&!document.hidden&&visible&&!mq.matches)frame=requestAnimationFrame(schedule);}
-    function resize(){const w=Math.round(host.clientWidth),h=Math.round(host.clientHeight);if(!w||!h)return;const span=100*w/h;camera.left=-span/2;camera.right=span/2;camera.updateProjectionMatrix();renderer.setSize(w,h,false);sun.position.x=halo.position.x=span*.215;ledge.position.x=span*.245-56;start();}
-    const ro=new ResizeObserver(resize);ro.observe(host);
-    const io=typeof IntersectionObserver==='function'?new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;start();}):null;io?.observe(host);
-    document.addEventListener('visibilitychange',start);mq.addEventListener?.('change',start);
-    function lost(e){e.preventDefault(); cancelAnimationFrame(frame); renderer.domElement.hidden=true;delete host.dataset.renderer;visible=false;}
-    renderer.domElement.addEventListener('webglcontextlost',lost);
-    host.dataset.renderer='three';resize();
-    dispose=()=>{cancelAnimationFrame(frame);ro.disconnect();io?.disconnect();document.removeEventListener('visibilitychange',start);mq.removeEventListener?.('change',start);renderer.domElement.removeEventListener('webglcontextlost',lost);meshes.forEach(o=>{o.geometry.dispose();o.material.dispose()});renderer.dispose();renderer.domElement.remove();delete host.dataset.renderer;};
-  }).catch(()=>{ /* Static landscape preserves the same composition. */ });
-  return ()=>{closed=true;dispose();};
+    layer.remove();delete host.dataset.renderer;
+  };
 }

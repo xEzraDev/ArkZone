@@ -1,7 +1,7 @@
 # ArkZone
 An original, open-source idle cultivation RPG. A player accumulates Qi while idle, advances through realms, hunts monsters in continuous real-time auto-combat, gathers herbs, brews medicine, and forges gear. Inspired by the genres of Tale of Immortal and Overmortal; no franchise assets, content, or code are included.
 
-**Stage:** Engine foundation 0.1.0. Prototype numbers and interface are not final art or game balance.
+**Stage:** Engine foundation 0.1.0 + playable ink-wash HUD revision. Prototype balance and content are subject to revision.
 
 - Three.js 2.5D presentation with an accessible text-first interface.
 - Desktop landscape and mobile portrait; iOS-first safe-area-aware layout.
@@ -21,8 +21,10 @@ To make a production bundle: `npm run build`; then `npm run preview`.
 
 ## Documentation
 - [Game and engine design](docs/ENGINE.md)
+- [Art direction and asset provenance](docs/ART-DIRECTION.md)
 - [Save semantics](docs/SAVES.md)
 - [QA and regression plan](docs/QA-PLAN.md)
+- [Visual revision QA](docs/VISUAL-QA.md)
 
 ## License
 The original source and documentation are released under the [MIT license](LICENSE). Third-party dependencies retain their own licenses; any future art/asset packs must have their own documented provenance.
