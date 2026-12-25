@@ -69,11 +69,15 @@ function getView(s,warning,offlineSeconds){
 export function createSessionEngine({now=()=>Date.now()}={}){
   const progression=createProgression(),listeners=new Set();
   let started=false,disposed=false,lastTick=now();
-  const snapshot=()=>({
-    hasCultivated:started,activity:started?'cultivate':'lobby',
-    qi:progression.qi,realm:getRealm(progression),mastery:getMastery(progression),
-    hp:100,maxHp:100,offlineSeconds:0,warning:''
-  });
+  const ready=realm=>started&&!realm.isFinal&&progression.qi>=realm.requiredQi;
+  const snapshot=()=>{
+    const realm=getRealm(progression);
+    return {
+      hasCultivated:started,canBreakthrough:ready(realm),activity:started?'cultivate':'lobby',
+      qi:progression.qi,realm,mastery:getMastery(progression),
+      hp:100,maxHp:100,offlineSeconds:0,warning:''
+    };
+  };
   const emit=()=>{const v=snapshot();for(const f of listeners)f(v);};
   function tick(at=now(),notify=true){
     if(disposed||!Number.isFinite(at)||at<lastTick)return;
@@ -87,9 +91,23 @@ export function createSessionEngine({now=()=>Date.now()}={}){
     }else lastTick=at; // idle time is never credit
   }
   function action(kind){
-    if(disposed||started||kind!=='cultivate')return false;
-    tick(now(),false);
-    started=true;emit();return true;
+    if(disposed)return false;
+    if(kind==='cultivate'&&!started){
+      tick(now(),false);
+      started=true;emit();return true;
+    }
+    if(kind!=='breakthrough'||!started)return false;
+    const at=now();
+    tick(at,false);
+    if(!ready(getRealm(progression)))return false;
+    // Credit the remainder of this frame at the old rate, never at the new one.
+    // The next quarter-second of passive income starts at the moment of promotion.
+    if(Number.isFinite(at)&&at>lastTick){
+      tickCultivation(progression,(at-lastTick)/1000);
+      lastTick=at;
+    }
+    if(!breakthrough(progression))return false;
+    emit();return true;
   }
   return {getView:snapshot,action,tick,
     subscribe(fn){

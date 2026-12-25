@@ -1,0 +1,12 @@
+/* This page is a fixed-viewport game. Landscape movement comes from Pointer Events,
+   not from native horizontal scrolling. Do not suppress keyboard focus indicators. */
+html, body { overscroll-behavior: none; overflow: hidden; }
+#ark-app, #ark-app * {
+  touch-action: none;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+#ark-app { overscroll-behavior: none; }
+#ark-app img, #ark-app canvas { -webkit-user-drag: none; }

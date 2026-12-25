@@ -1,7 +1,7 @@
 # ArkZone
 An original, open-source idle cultivation RPG. A player accumulates Qi while idle, advances through realms, hunts monsters in continuous real-time auto-combat, gathers herbs, brews medicine, and forges gear. Inspired by the genres of Tale of Immortal and Overmortal; no franchise assets, content, or code are included.
 
-**Stage:** Current playtest: original floating-city landscape and Abode interior, with one-time **Cultivate** and session-only Qi progression. Economy, combat, realm breakthrough, mastery and saves are future-facing engine modules, not exposed in this playable UI. Prototype balance and content are subject to revision.
+**Stage:** Current playtest: original floating-city landscape and Abode interior, with one-time **Cultivate**, threshold-gated **Breakthrough**, and session-only Qi progression. Economy, combat, mastery and saves are future-facing engine modules, not exposed in this playable UI. Prototype balance and content are subject to revision.
 
 - Three.js 2.5D presentation with an accessible text-first interface.
 - Desktop landscape and mobile portrait; iOS-first safe-area-aware layout.
@@ -27,6 +27,8 @@ To make a production bundle: `npm run build`; then `npm run preview`.
 - [Current city QA](docs/CITY-QA.md)
 - [Abode interior and current art direction](docs/ABODE-INTERIOR.md)
 - [Current interior QA](docs/INTERIOR-QA.md)
+- [Cultivation HUD and input design](docs/CULTIVATION-HUD.md)
+- [Cultivation HUD and gesture QA](docs/CULTIVATION-QA.md)
 - [Floating city visual QA](docs/ABODE-QA.md)
 - [Save semantics](docs/SAVES.md)
 - [QA and regression plan](docs/QA-PLAN.md)

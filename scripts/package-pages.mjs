@@ -18,7 +18,9 @@ const art = [
   'art/interior/cave-portrait.webp',
   'art/interior/meditator.webp',
   'art/interior/panel.webp',
-  'art/interior/back.webp'
+  'art/interior/back.webp',
+  'art/interior/cultivate-button.webp',
+  'art/interior/breakthrough-button.webp'
 ];
 const manifest = 'pages-build.json';
 const safeAsset = /^assets\/[a-zA-Z0-9_.-]+-[A-Za-z0-9_-]{8}\.(?:js|css)$/;

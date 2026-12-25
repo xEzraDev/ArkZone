@@ -1,6 +1,6 @@
 # ArkZone — Engine overview
 
-> The current playable milestone exposes only the city, Abode interior and a one-time Cultivate action. The engine modules below are retained for later design; player persistence and other activities are not active in the session-only playtest. See [current scope](ABODE-INTERIOR.md).
+> The current playable milestone exposes only the city, Abode interior and a one-time Cultivate action and manual Qi-threshold Breakthrough. The engine modules below are retained for later design; player persistence and other activities are not active in the session-only playtest. See [current scope](ABODE-INTERIOR.md).
 
 ## Product direction (confirmed)
 An idle, text-first cultivation RPG with lightweight 2.5D visual presentation. Both PC (landscape) and phones (portrait), prioritizing iOS screen fit. Single-player initially. Original fantasy world and original assets; Tale of Immortal and Overmortal serve as genre references rather than copied content. Start with system functionality, then polished art and content.

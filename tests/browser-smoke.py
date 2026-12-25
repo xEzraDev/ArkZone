@@ -1,4 +1,5 @@
-"""Current release smoke test: user-facing journey without WebGL at two viewport sizes.
+"""Current release smoke test: session-only city → cave → breakthrough → city → reload, without WebGL at two phone sizes.
+Includes 59/60 and 299/300 Qi gates, generated button art, touch bounds and no saves.
 Full visual / Three.js / time-of-day / touch suite: tests/abode-browser.py.
 """
 from pathlib import Path

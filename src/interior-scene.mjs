@@ -2,17 +2,21 @@
 // screen. Preview and WebGL share one cover transform and the sprite's foot.
 const base=new URL('art/interior/',new URL(import.meta.env.BASE_URL,document.baseURI));
 const ART={
-  wide:{file:'cave.webp',w:1672,h:941,x:.496,y:.733,figure:.188},
-  tall:{file:'cave-portrait.webp',w:941,h:1672,x:.50,y:.700,figure:.415}
+  wide:{file:'cave.webp',w:1672,h:941,x:.496,y:.733,daisEnd:.85,figure:.188},
+  tall:{file:'cave-portrait.webp',w:941,h:1672,x:.50,y:.700,daisEnd:.774,figure:.415}
 };
 const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
-export function interiorGeometry(w,h) {
+export function interiorGeometry(w,h,floorNeeded=0) {
   const a=w/h<1?ART.tall:ART.wide;
-  const scale=Math.max(w/a.w,h/a.h),bw=a.w*scale,bh=a.h*scale;
-  const bx=clamp(w*.5-bw*a.x,w-bw,0),by=clamp(h*.7-bh*a.y,h-bh,0);
+  // Reframe only if the controls cannot fit on the original foreground.
+  // daisEnd is the front lip of the painted platform in source coordinates.
+  const floor=Math.min(floorNeeded,h*.46);
+  const scale=Math.max(w/a.w,h/a.h,floor/((1-a.daisEnd)*a.h)),bw=a.w*scale,bh=a.h*scale;
+  const bx=clamp(w*.5-bw*a.x,w-bw,0);
+  const by=clamp(Math.min(h*.7-bh*a.y,h-floor-bh*a.daisEnd),h-bh,0);
   const x=bx+a.x*bw,y=by+a.y*bh;
-  const cw=Math.min(bw*a.figure,h*.53*(530/580)),ch=cw*580/530;
-  return {file:a.file,room:{x:bx,y:by,w:bw,h:bh},seat:{x,y},figure:{x:x-cw*.5,y:y-ch*.995,w:cw,h:ch},
+  const cw=Math.min(bw*a.figure,h*.53*(530/580),Math.max(1,y-h*.025)*(530/580)),ch=cw*580/530;
+  return {file:a.file,daisBottom:by+bh*a.daisEnd,room:{x:bx,y:by,w:bw,h:bh},seat:{x,y},figure:{x:x-cw*.5,y:y-ch*.995,w:cw,h:ch},
     shadow:{x:x-cw*.51,y:y-ch*.025,w:cw*1.02,h:ch*.065}};
 }
 function load(file,name) {
@@ -26,12 +30,12 @@ function shadowCanvas(){
   r.addColorStop(0,'rgba(43,44,31,.30)');r.addColorStop(.52,'rgba(44,40,30,.14)');r.addColorStop(1,'rgba(44,40,30,0)');
   g.fillStyle=r;g.fillRect(0,0,128,128);return c;
 }
-export function mountInterior(host) {
+export function mountInterior(host,{hud=null}={}) {
   const reduce=matchMedia('(prefers-reduced-motion: reduce)'),cache=new Map(),texes=new Map(),meshes=[],mats=[];
   const paint=document.createElement('div'),shadow=document.createElement('div');
   paint.className='interior-paint';shadow.className='interior-shadow';paint.append(shadow);host.append(paint);
   host.dataset.renderer='paint';host.dataset.sceneAssets='loading';
-  let active=false,disposed=false,g,w=0,h=0,figure,background,wanted='',rev=0;
+  let active=false,disposed=false,g,w=0,h=0,stackH=-1,figure,background,wanted='',rev=0;
   let T,renderer,scene,cam,quad,contextLost=false,gpuAttempted=false,frameId=0,last=0,age=0;
   let modelReady=false,needsRender=true;
   const picture=(file,cls)=>{if(!cache.has(file))cache.set(file,load(file,cls));return cache.get(file)};
@@ -69,8 +73,13 @@ export function mountInterior(host) {
   async function layout() {
     if(!active||disposed)return;
     const W=host.clientWidth,H=host.clientHeight;if(!W||!H)return;
-    if(W===w&&H===h&&g&&wanted===g.file&&modelReady){needsRender=true;wake();return}
-    w=W;h=H;g=interiorGeometry(w,h);gpuSize();
+    const stack=hud?.offsetHeight??0;
+    if(W===w&&H===h&&stack===stackH&&g&&wanted===g.file&&modelReady){needsRender=true;wake();return}
+    w=W;h=H;stackH=stack;g=interiorGeometry(w,h,hud?stack+12:0);gpuSize();
+    if(hud) {
+      hud.style.setProperty('--stack-height',stack+'px');
+      hud.style.setProperty('--dais-bottom',g.daisBottom+'px');
+    }
     const newFile=g.file;
     if(newFile!==wanted||!modelReady){
       wanted=newFile;const current=++rev;
@@ -107,7 +116,7 @@ export function mountInterior(host) {
   function visibility(){stop();if(!document.hidden){needsRender=true;wake()}}
   function motionChange(){needsRender=true;wake()}
   const ro=typeof ResizeObserver==='function'?new ResizeObserver(layout):null;
-  if(ro)ro.observe(host);else window.addEventListener('resize',layout);
+  if(ro){ro.observe(host);if(hud)ro.observe(hud)}else window.addEventListener('resize',layout);
   reduce.addEventListener('change',motionChange);document.addEventListener('visibilitychange',visibility);
   return {
     setActive(yes){active=yes;stop();if(yes){layout();needsRender=true;wake()}},

@@ -17,7 +17,7 @@ Developers and players use the same `main` branch; no `gh-pages` branch is requi
    Subsequent pushes with changed published files deploy automatically.
 5. Wait for the Pages deployment to succeed, then open the URL above. Verify that
    it shows the floating city and not the repository README. On iPhone, try
-   portrait swiping, tapping the world-anchored Abode plaque, entering its interior, starting Cultivate once, and returning to the city. Refresh must reset progression in this milestone.
+   portrait swiping, tapping the world-anchored Abode plaque, entering its interior, starting Cultivate once, breakthrough when the required Qi is reached, and returning to the city. Refresh must reset progression in this milestone.
 
 `docs/pages-build.json` records the byte count and SHA-256 of each shipped file.
 The release includes the complete [Three.js MIT license](third-party/three-LICENSE.txt)

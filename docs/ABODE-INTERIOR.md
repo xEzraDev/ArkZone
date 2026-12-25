@@ -3,12 +3,12 @@
 ## Owner's direction
 The default screen is the exact uploaded floating-city painting. It offers world swiping and the Abode interaction, not an extra menu. The fixed top status strip and bottom ornamental frame remain. No floating cultivation drawer, visible "Swipe to explore" prompt, Retreat / Hunt / Workshop / Satchel buttons, or other gameplay panels are exposed in the city.
 
-Tap the **ABODE** plaque/cave in world space to enter the dwelling. The interior is a separate game scene with an original painted stone cave and a cultivator meditating on a dais. The generated panel contains the Cultivate action and a generated raster Back icon. Back returns to the city without resetting its camera or interrupting cultivation.
+Tap the **ABODE** plaque/cave in world space to enter the dwelling. The interior is a separate game scene with an original painted stone cave and a cultivator meditating on a dais. The centered generated panel contains the Qi bar, per-second gain, and conditional actions. The generated Back icon sits independently below the top rail on the left; there is no visible Abode title. Back returns to the city without resetting its camera or interrupting cultivation.
 
 ## One-time action, no player saves
 - Fresh page session starts in the city with zero Qi and no cultivation running.
 - On the first entry to the cave, a new player can press **Cultivate** once. It starts idle Qi accumulation; the action is not repeated on re-entering the cave in that session.
-- Read-only cultivation status and progress remain visible inside the cave. Other game features and realm breakthrough controls are intentionally not exposed at this milestone.
+- The Qi bar and per-second rate remain visible inside the cave. Breakthrough appears only when the current realm's required Qi is reached after cultivation starts. It spends the required Qi, carries any excess, advances the realm and rate, and disappears until the next threshold. Other game features remain unexposed.
 - Player state is held only in memory. There is no player save, restore, localStorage or sessionStorage access, offline reward claim, or automatic progression across reloads. A refresh is a new player. Core economy/combat/mastery/save modules may remain tested for later development, but are not exposed or called by the session-only playtest.
 
 ## Standing ArkZone art direction

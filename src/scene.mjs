@@ -96,7 +96,7 @@ export function mountLandscape(host){
   }
   function resize(){const old=geometry?(pan<0?-geometry.min:geometry.max):1;const frac=pan/old;w=Math.max(1,host.clientWidth);h=Math.max(1,host.clientHeight);geometry=sceneGeometry(w,h,0,aspects);pan=clamp(frac,-1,1)*(frac<0?-geometry.min:geometry.max);previousView='';wake();}
   function down(e){if(drag||e.isPrimary===false||(e.pointerType==='mouse'&&e.button!==0))return;
-    velocity=0;drag={id:e.pointerId,ox:e.clientX,oy:e.clientY,x:e.clientX,t:e.timeStamp,moved:false};host.style.cursor='grabbing';try{host.setPointerCapture(e.pointerId)}catch{}wake();}
+    velocity=0;drag={id:e.pointerId,pointerType:e.pointerType,ox:e.clientX,oy:e.clientY,x:e.clientX,t:e.timeStamp,moved:false};host.style.cursor='grabbing';try{host.setPointerCapture(e.pointerId)}catch{}wake();}
   function move(e){if(!drag||e.pointerId!==drag.id)return;const d=e.clientX-drag.x,dt=clamp(e.timeStamp-drag.t,4,85);
     drag.moved=drag.moved||Math.abs(e.clientX-drag.ox)>4||Math.abs(e.clientY-drag.oy)>5;
     if(!drag.moved)return;pan=clamp(pan-d,geometry.min,geometry.max);velocity=reduced.matches?0:clamp(velocity*.35-(d/dt)*.65,-1.4,1.4);
@@ -109,7 +109,13 @@ export function mountLandscape(host){
   function key(e){if(e.altKey||e.ctrlKey||e.metaKey)return;const step=Math.max(45,w*.19);if(e.key==='ArrowLeft')pan-=step;else if(e.key==='ArrowRight')pan+=step;else if(e.key==='Home')pan=0;else if(e.key==='Enter'){if(geometry&&Math.abs(geometry.layers.plaque.x+geometry.layers.plaque.w/2-w/2)<w/2)enter('keyboard');}else return;e.preventDefault();velocity=0;pan=clamp(pan,geometry.min,geometry.max);wake();}
   on(host,'abode:visibility',e=>{suspended=e.detail?.active===false;last=0;if(suspended){velocity=0;cancel()}else wake()});
   on(host,'pointerdown',down);on(host,'pointermove',move,{passive:false});for(const evt of ['pointerup','pointercancel','lostpointercapture'])on(host,evt,up);on(host,'keydown',key);
-  on(host,'dragstart',e=>e.preventDefault());on(host,'touchstart',e=>{if(e.touches.length===1&&(e.touches[0].clientX<20||e.touches[0].clientX>window.innerWidth-20))e.preventDefault()},{passive:false});
+  // A second finger turns this contact into a pinch, not a pan or a cave tap.
+  // Listen on the whole game: the second finger may land on a HUD rail.
+  on(host.closest('#ark-app')||host,'pointerdown',e=>{
+    if(e.pointerType!=='touch'||e.isPrimary!==false)return;
+    velocity=0;
+    if(drag?.pointerType==='touch')up({type:'pointercancel',pointerId:drag.id});
+  },true);
   on(reduced,'change',()=>{if(reduced.matches)velocity=0;wake()});on(document,'visibilitychange',()=>{last=0;if(document.hidden)cancel();else wake()});
   if(typeof ResizeObserver==='function'){or=new ResizeObserver(resize);or.observe(host);}else on(window,'resize',resize);
   if(typeof IntersectionObserver==='function'){oi=new IntersectionObserver(entries=>{inView=entries[0].isIntersecting;if(!inView)cancel();else {last=0;wake()} });oi.observe(host);}

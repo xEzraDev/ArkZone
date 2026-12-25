@@ -8,22 +8,25 @@ const art = name => 'url("' + new URL('art/'+name, new URL(import.meta.env.BASE_
 export function mountUI(engine) {
   const el=id=>document.getElementById(id), root=el('ark-app'), city=el('city-lobby'), landscape=el('landscape');
   const interior=el('abode-interior'), stage=el('interior-landscape'), back=el('back-to-city');
-  const cultivate=interior.querySelector('[data-action=cultivate]'), progress=el('qi-progress'), meter=el('cultivation-meter');
+  const cultivate=interior.querySelector('[data-action=cultivate]'), ascend=interior.querySelector('[data-action=breakthrough]'), progress=el('qi-progress');
   root.style.setProperty('--hud-brush',art('hud/bar.webp'));
   const destroyCity=mountLandscape(landscape);
-  let room=null, atHome=false;
+  let room=null, atHome=false, wasReady=false;
   const text=(id,value)=>{const node=el(id); if(node.textContent!==value) node.textContent=value};
   function render(v) {
     root.dataset.activity=v.activity;
     text('record-realm',v.realm.name);text('record-mastery',v.mastery.title);
     text('hud-qi',number(v.qi));text('record-hp',number(v.hp)+' / '+number(v.maxHp));
-    const started=v.hasCultivated===true;
-    cultivate.hidden=started;meter.hidden=!started;
-    const target=Math.max(1,v.realm.requiredQi||1), amount=Math.max(0,v.qi||0);
-    progress.max=target;progress.value=Math.min(amount,target);
-    const caption=number(amount)+' / '+number(target);
-    text('qi-progress-text',caption);progress.setAttribute('aria-valuetext',caption+' Qi');
-    root.dataset.cultivated=String(started);
+    const started=v.hasCultivated===true, ready=v.canBreakthrough===true;
+    cultivate.hidden=started;ascend.hidden=!ready;
+    const final=v.realm.isFinal, target=v.realm.requiredQi, amount=Math.max(0,v.qi||0);
+    progress.max=final?1:target;progress.value=final?1:Math.min(amount,target);
+    const caption=final?number(amount)+' Qi · Peak realm':number(amount)+' / '+number(target);
+    text('qi-progress-text',caption);
+    progress.setAttribute('aria-valuetext',final?caption:number(amount)+' of '+number(target)+' Qi');
+    text('qi-rate','+'+number(v.realm.qiPerSecond)+'/s Qi');
+    if(atHome&&ready&&!wasReady)text('cultivation-notice','Your Qi is full. Breakthrough is ready.');
+    wasReady=ready;root.dataset.cultivated=String(started);
   }
   function enter(event) {
     if(atHome)return;
@@ -31,11 +34,13 @@ export function mountUI(engine) {
     if(!room) {
       interior.style.setProperty('--panel-art',art('interior/panel.webp'));
       interior.style.setProperty('--back-art',art('interior/back.webp'));
-      room=mountInterior(stage);
+      for (const name of ['cultivate','breakthrough']) interior.style.setProperty('--'+name+'-art',art('interior/'+name+'-button.webp'));
+      room=mountInterior(stage,{hud:el('cultivation-panel')});
     }
     room.setActive(true);
     landscape.dispatchEvent(new CustomEvent('abode:visibility',{detail:{active:false}}));
-    (event.detail?.source==='keyboard'?back:el('abode-title')).focus({preventScroll:true});city.inert=true;city.setAttribute('aria-hidden','true');
+    (event.detail?.source==='keyboard'?back:interior).focus({preventScroll:true});
+    city.inert=true;city.setAttribute('aria-hidden','true');
   }
   function leave() {
     if(!atHome)return;atHome=false;
@@ -51,13 +56,23 @@ export function mountUI(engine) {
       back.focus({preventScroll:true});
     }
   }
-  function key(event) {if(atHome&&event.key==='Escape'){event.preventDefault();leave()}}
+  function breakthrough(event) {
+    if(!atHome||event.detail>1||!engine.getView().canBreakthrough)return;
+    if(engine.action('breakthrough')) {
+      text('cultivation-notice','Breakthrough successful. You reached '+engine.getView().realm.name+'.');
+      if(ascend.hidden)back.focus({preventScroll:true});
+    }
+  }
+  function key(event) {
+    if(atHome&&event.key==='Escape'){event.preventDefault();leave()}
+    if(event.repeat&&event.target===ascend&&['Enter',' '].includes(event.key))event.preventDefault();
+  }
   landscape.addEventListener('abode:enter',enter);back.addEventListener('click',leave);cultivate.addEventListener('click',initiate);
-  root.addEventListener('keydown',key);
+  ascend.addEventListener('click',breakthrough);root.addEventListener('keydown',key);
   const unsubscribe=engine.subscribe(render);
   return ()=>{
     landscape.removeEventListener('abode:enter',enter);back.removeEventListener('click',leave);
-    cultivate.removeEventListener('click',initiate);root.removeEventListener('keydown',key);
+    cultivate.removeEventListener('click',initiate);ascend.removeEventListener('click',breakthrough);root.removeEventListener('keydown',key);
     unsubscribe();room?.dispose();destroyCity();
   };
 }
