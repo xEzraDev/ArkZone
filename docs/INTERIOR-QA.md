@@ -31,7 +31,7 @@ Use a writable local evidence folder on Windows instead of `/tmp/arkzone-qa`. Se
 - The suite forbids access to localStorage, sessionStorage, IndexedDB, Cache Storage, and document cookies. In-memory Qi must grow through navigation and reset on reload; a separately tested engine action cannot start more than once. Stored/offline progress is intentionally not seen.
 - These tests use actual Chromium browser input at iPhone-sized viewports, not physical iOS Safari. A local test of the packaged Pages path is not a claim that public deployment completed.
 
-## Observed release results
+## Historical release results (before the current cultivation HUD and supplied portrait painting)
 
 - Packaged JS `index-Baz6IB5L.js`, CSS `index-C2VqUk6r.css`: all 16 release files matched manifest sizes and SHA-256 values (1,891,960 bytes total). All five cave assets matched their source files byte for byte; obsolete bundle `index-D-TtsEt9.js` was absent.
 - **49/49 Node tests and 9/9 production browser scenarios passed.** Scenarios: 390×844 phone, 1366×768 desktop, 430×932 phone, midnight, no-WebGL 390×844, no-WebGL 320×568, simulated 47px top/34px bottom insets, advancing sky cycle, and recovery after real WebGL context loss. Across all nine: zero uncaught exceptions, failed requests, off-origin requests, or out-of-subpath requests.

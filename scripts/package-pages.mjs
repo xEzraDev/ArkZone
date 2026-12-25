@@ -3,25 +3,12 @@ import { copyFile, mkdir, readFile, readdir, unlink, writeFile } from 'node:fs/p
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { REQUIRED_ART as art } from '../src/asset-loading.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const build = path.join(root, 'dist');
 const site = path.join(root, 'docs');
-const art = [
-  'art/abode/city.jpg',
-  'art/abode/far-match.webp',
-  'art/abode/cave-match.webp',
-  'art/abode/fore-match.webp',
-  'art/abode/plaque.webp',
-  'art/hud/bar.webp',
-  'art/interior/cave.webp',
-  'art/interior/cave-portrait.webp',
-  'art/interior/meditator.webp',
-  'art/interior/panel.webp',
-  'art/interior/back.webp',
-  'art/interior/cultivate-button.webp',
-  'art/interior/breakthrough-button.webp'
-];
+
 const manifest = 'pages-build.json';
 const safeAsset = /^assets\/[a-zA-Z0-9_.-]+-[A-Za-z0-9_-]{8}\.(?:js|css)$/;
 const assets = (await readdir(path.join(build, 'assets'), { withFileTypes: true }))

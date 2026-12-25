@@ -26,7 +26,11 @@ To make a production bundle: `npm run build`; then `npm run preview`.
 - [Current city source and registration](docs/CITY-SOURCE.md)
 - [Current city QA](docs/CITY-QA.md)
 - [Abode interior and current art direction](docs/ABODE-INTERIOR.md)
-- [Current interior QA](docs/INTERIOR-QA.md)
+- [Supplied portrait cave artwork QA](docs/CAVE-SOURCE-QA.md)
+- [Earlier interior QA](docs/INTERIOR-QA.md)
+- [Current asset loading, transparent artwork and Qi effects](docs/ART-LOADING-QI.md)
+- [Asset-loading and VFX regression QA](docs/LOADING-AND-ALPHA-QA.md)
+- [Asset-loader implementation](docs/ASSET-LOADING.md)
 - [Cultivation HUD and input design](docs/CULTIVATION-HUD.md)
 - [Cultivation HUD and gesture QA](docs/CULTIVATION-QA.md)
 - [Floating city visual QA](docs/ABODE-QA.md)
@@ -35,4 +39,4 @@ To make a production bundle: `npm run build`; then `npm run preview`.
 - [Visual revision QA](docs/VISUAL-QA.md)
 
 ## License
-The original software source and documentation are released under the [MIT license](LICENSE). Third-party dependencies retain their own licenses. The city image supplied by the owner is included for this project as requested; no separate public reuse license for that image is asserted here. See [asset provenance](docs/CITY-SOURCE.md).
+The original software source and documentation are released under the [MIT license](LICENSE). Third-party dependencies retain their own licenses. The city and portrait cave images supplied by the owner are included for this project as requested; no separate public reuse license for these images is asserted here. See [asset provenance](docs/CITY-SOURCE.md).

@@ -6,10 +6,21 @@
   <meta name="theme-color" content="#192d2a">
   <title>ArkZone · Quiet Reach</title>
   <link rel="stylesheet" href="./src/ui.css">
+  <link rel="stylesheet" href="./src/asset-loading.css">
 </head>
 <body>
-<main id="ark-app" class="game-shell" aria-label="ArkZone cultivation game" data-view="city">
-  <noscript>Enable JavaScript to play ArkZone.</noscript>
+<section id="asset-loader" data-state="loading" aria-labelledby="load-name" aria-describedby="asset-load-note">
+  <div class="load-card">
+    <span class="load-seal" aria-hidden="true" lang="zh">静</span>
+    <p class="load-kicker">ArkZone</p>
+    <h1 class="load-name" id="load-name">Quiet Reach</h1>
+    <div class="load-rule"><progress id="asset-load-progress" aria-label="Artwork loaded" value="0" max="1"></progress><span id="asset-load-count" aria-hidden="true">…</span></div>
+    <p id="asset-load-note" role="status">Preparing the city…</p>
+    <button id="asset-load-retry" type="button" hidden>Retry loading</button>
+    <noscript>Enable JavaScript to enter the city.</noscript>
+  </div>
+</section>
+<main inert aria-busy="true" id="ark-app" class="game-shell" aria-label="ArkZone cultivation game" data-view="city">
   <header class="player-rail" aria-label="Player status">
     <div class="player-id">
       <span class="sigil" aria-hidden="true" lang="zh">修</span>

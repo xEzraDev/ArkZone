@@ -16,6 +16,8 @@ class Quiet(SimpleHTTPRequestHandler):
   return super().do_GET()
 s=ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Quiet,directory=str(args.dist)));threading.Thread(target=s.serve_forever,daemon=True).start();url=f'http://127.0.0.1:{s.server_port}/ArkZone/';log=[]
 CITY_SHA='dc2eef8004eac1a9999ae55221ca796639d47bfc19a548caa88db9758c946ad9'
+PORTRAIT_CAVE_SHA='f0b22a9c2c546034ddc3dc3bc11142dd25aa9e53411de4781c4e8e41950b52c7'
+WIDE_CAVE_SHA='53bb2750c91ab7a667847493a454bbdb7f595eb96987e013716d5b66414a14c5'
 def check(condition,*data):
  if not condition:raise AssertionError(data)
 def touch(pg,cdp,x1,x2,y):
@@ -48,6 +50,9 @@ def media(pg):
  return pg.evaluate("""()=>Array.from(performance.getEntriesByType('resource')).map(s=>new URL(s.name).pathname)""")
 def bounds(loc):
  return loc.evaluate("e=>{let r=e.getBoundingClientRect();return [r.x,r.y,r.width,r.height]}")
+
+def boot_ready(pg):
+ pg.wait_for_function("document.querySelector('#asset-loader')?.hidden && document.querySelector('#asset-loader').dataset.state==='ready' && !document.querySelector('#ark-app').inert && document.querySelector('#ark-app').getAttribute('aria-busy')==='false'",timeout=30000)
 
 def layout(pg,w,h,notch):
  rail=pg.locator('.player-rail');dock=pg.locator('.bottom-rail')
@@ -93,7 +98,10 @@ def cultivation_layout(pg,w,h,notch,action=None):
  center=lambda r:r[0]+r[2]/2
  assert abs(center(char)-center(bar))<=9 and abs(center(bar)-center(rate))<=3,('Qi controls off-center',char,bar,rate)
  assert char[1]+char[3]<=bar[1]+1 and bar[1]+bar[3]<=rate[1]+1,('wrong Qi stack order',char,bar,rate)
- info={'back':backbox,'rail':top,'figure':char,'bar':bar,'rate':rate}
+ paint=pg.locator('.qi-gauge').evaluate("""g=>{let bg=(el,pseudo=null)=>[getComputedStyle(el,pseudo).backgroundColor,getComputedStyle(el,pseudo).backgroundImage];return {frame:bg(g,'::after'),container:bg(document.querySelector('#cultivation-meter')),gauge:bg(g),track:bg(document.querySelector('#qi-progress')),panel:bg(document.querySelector('#cultivation-panel'))}}""")
+ assert 'qi-frame.webp' in paint['frame'][1],('missing frame in actual paint',paint)
+ for key in ['panel','container','gauge','track']:assert paint[key]==['rgba(0, 0, 0, 0)','none'],('unexpected baked gauge backdrop',key,paint)
+ info={'back':backbox,'rail':top,'figure':char,'bar':bar,'rate':rate,'gaugePaint':paint}
  if action:
   button=pg.locator(f'[data-action="{action}"]');button_size(button,w,h,notch);box=bounds(button)
   assert abs(center(bar)-center(box))<=3 and rate[1]+rate[3]<=box[1]+1,('action is not centered below rate',bar,rate,box)
@@ -159,7 +167,24 @@ def first_paint(pg,dist):
  assert figure_error<12 and absent>figure_error+5,('missing painted meditator',figure_error,absent)
  return {'backgroundMeanRGBError':round(bg_error,3),'characterMeanRGBError':round(figure_error,3),'characterAbsentMeanRGBError':round(absent,3)}
 
-def journey(pg,cdp,w,h,mobile,notch,webgl,label):
+def cave_registration(pg,portrait):
+ room=pg.locator('.interior-background');char=pg.locator('.interior-meditator')
+ art=room.evaluate("e=>[e.currentSrc.split('/').pop(),e.naturalWidth,e.naturalHeight]")
+ if portrait:
+  expected=['cave-portrait.jpg',864,1536];source_seat=[434,1070];dais_base=1190
+ else:
+  expected=['cave.webp',1672,941];source_seat=[1672*.496,941*.733];dais_base=941*.85
+ assert art==expected,('wrong decoded interior art',art,expected)
+ x,y,w,h=bounds(room);cx,cy,cw,ch=bounds(char);sx,sy=art[1:]
+ seat=[(cx+cw*.5-x)*sx/w,(cy+ch*.995-y)*sy/h]
+ check(max(abs(a-b) for a,b in zip(source_seat,seat))<.35,'meditator lost its painted seat',seat,source_seat,art)
+ # UI remains in the clear foreground, below the painted lip, not on the dais.
+ projected_base=y+h*dais_base/sy
+ bar=bounds(pg.locator('#qi-progress'))
+ check(bar[1]>=projected_base-1,'Qi bar moved onto painted dais',bar,projected_base)
+ return {'file':art[0],'decodedSize':[sx,sy],'sourceSeat':seat,'projectedDaisBase':projected_base,'barY':bar[1]}
+
+def journey(pg,cdp,w,h,mobile,notch,webgl,label,cave_responses):
  pg.locator('#landscape').focus();pg.keyboard.press('Home');pg.wait_for_timeout(250)
  start=snap(pg);g=start['scene'];y=g['y']+g['h']*.38
  def current():return pg.locator('#ark-app').get_attribute('data-view')
@@ -215,7 +240,8 @@ def journey(pg,cdp,w,h,mobile,notch,webgl,label):
  assert x>=hx-1 and y>=hy-1 and x+cw<=hx+hw+1 and y+ch<=hy+hh+1,('clipped meditator',charbox,hostbox)
  assert x+cw<=px or px+pw<=x or y+ch<=py+1 or py+ph<=y,('panel covers meditator',charbox,panelbox)
  art_name=room.evaluate('e=>e.currentSrc.split("/").pop()')
- assert art_name==('cave-portrait.webp' if h>w else 'cave.webp'),(art_name,w,h)
+ assert art_name==('cave-portrait.jpg' if h>w else 'cave.webp'),(art_name,w,h)
+ registration=cave_registration(pg,h>w)
  # Reduced motion must leave the seated figure planted and internally still.
  steady=lambda:char.evaluate('e=>getComputedStyle(e).transform')
  initial=steady();pg.wait_for_timeout(140);assert steady()==initial
@@ -224,11 +250,12 @@ def journey(pg,cdp,w,h,mobile,notch,webgl,label):
   # iOS orientation changes while inside must select the matching plate without losing the session.
   pg.set_viewport_size({'width':844,'height':390})
   pg.wait_for_function("document.querySelector('#interior-landscape').dataset.painting==='cave.webp'")
-  pg.wait_for_timeout(170);cultivation_layout(pg,844,390,None,'cultivate')
+  pg.wait_for_timeout(170);cultivation_layout(pg,844,390,None,'cultivate');cave_registration(pg,False)
   assert pg.evaluate("document.documentElement.scrollWidth===844 && document.documentElement.scrollHeight===390")
   pg.set_viewport_size({'width':w,'height':h})
-  pg.wait_for_function("document.querySelector('#interior-landscape').dataset.painting==='cave-portrait.webp'")
+  pg.wait_for_function("document.querySelector('#interior-landscape').dataset.painting==='cave-portrait.jpg'")
   assert qi()==0 and current()=='abode'
+  pg.wait_for_timeout(170);cave_registration(pg,True)
  if label in ('phone','desktop'):
   # Real tap-and-hold / desktop mouse drag over the Qi label should not select text.
   x0,y0,w0,h0=bounds(pg.locator('#qi-rate'));yc=y0+h0*.5;cx=x0+w0*.5
@@ -273,7 +300,20 @@ def journey(pg,cdp,w,h,mobile,notch,webgl,label):
   advance(15000);assert not bt.is_visible() and not activate.is_visible() and qi()==960
   assert 'peak' in pg.locator('#qi-progress-text').inner_text().lower()
   final_verified=True
- storage();pg.reload(wait_until='networkidle')
+ # The browser may discard resource response bodies on reload; verify the
+ # actual bytes while their original document is still active.
+ checks={}
+ for response in cave_responses:
+  name=response.url.split('?')[0].rsplit('/',1)[-1]
+  check(name in ('cave-portrait.jpg','cave.webp'),'obsolete portrait texture requested',name)
+  if name in checks:continue
+  hsh=hashlib.sha256(response.body()).hexdigest()
+  expected=PORTRAIT_CAVE_SHA if name=='cave-portrait.jpg' else WIDE_CAVE_SHA
+  check(response.ok and hsh==expected,'altered cave bytes',name,hsh,expected)
+  checks[name]=hsh
+ check(('cave-portrait.jpg' if h>w else 'cave.webp') in checks,'no verified original cave image',checks)
+ if label=='phone':check(len(checks)==2,'rotating did not load both real art plates',checks)
+ storage();pg.reload(wait_until='networkidle');boot_ready(pg)
  pg.wait_for_function("document.querySelector('#landscape').dataset.sceneAssets==='ready'")
  assert current()=='city' and qi()==0,'reload kept progression'
  fresh=show_plaque();enter(fresh);assert activate.is_visible() and activate.is_enabled()
@@ -283,7 +323,7 @@ def journey(pg,cdp,w,h,mobile,notch,webgl,label):
   check(back.evaluate('e=>document.activeElement===e'),'back lost entry focus')
   pg.keyboard.press('Escape');assert current()=='city'
   check(pg.locator('#landscape').evaluate('e=>document.activeElement===e'),'focus did not return to city')
- return {'terminalRealmVerified':final_verified,'idleLayout':idle_layout,'readyLayout':ready_layout,'breakthroughStates':[{'realm':'Mortal','Qi':[0,1,59,60],'rate':1},{'realm':'Breath Gathering','Qi':[0,299,300],'rate':2}],'sessionQi':[0,first,second,0],'returnedPan':float(returned['d']['pan']),'beforeEnterPan':old_pan,'meditator':csrc,'figureBox':charbox,'panelBox':panelbox,'interiorRenderer':expected_renderer,'interiorPlate':art_name,'firstReadyFallbackPixels':pixel,'storageAttempts':0}
+ return {'caveHashes':checks,'caveRegistration':registration,'terminalRealmVerified':final_verified,'idleLayout':idle_layout,'readyLayout':ready_layout,'breakthroughStates':[{'realm':'Mortal','Qi':[0,1,59,60],'rate':1},{'realm':'Breath Gathering','Qi':[0,299,300],'rate':2}],'sessionQi':[0,first,second,0],'returnedPan':float(returned['d']['pan']),'beforeEnterPan':old_pan,'meditator':csrc,'figureBox':charbox,'panelBox':panelbox,'interiorRenderer':expected_renderer,'interiorPlate':art_name,'firstReadyFallbackPixels':pixel,'storageAttempts':0}
 
 def case(browser,label,w,h,webgl,phase,mobile,notch=None):
  c=browser.new_context(viewport={'width':w,'height':h},device_scale_factor=1,is_mobile=mobile,has_touch=mobile,reduced_motion=('no-preference' if label=='cycle' else 'reduce'))
@@ -295,15 +335,17 @@ def case(browser,label,w,h,webgl,phase,mobile,notch=None):
    for k,v in notch.items():ss=re.sub(r'env\(safe-area-inset-'+k+r'(?:,\s*[^)]*)?\)',str(v)+'px',ss)
    route.fulfill(response=res,body=ss)
   c.route('**/*.css',css)
- pg=c.new_page();errs=[];req=[];fail=[];seen=[];city_responses=[]
+ pg=c.new_page();errs=[];req=[];fail=[];seen=[];city_responses=[];cave_responses=[]
  pg.on('pageerror',lambda err:errs.append(str(err)))
  pg.on('response',lambda r:req.append((r.url,r.status)) if r.status>=400 else None)
  pg.on('response',lambda r:seen.append(r.url.partition('?')[0]))
  pg.on('response',lambda r:city_responses.append(r) if r.url.split('?')[0].endswith('/art/abode/city.jpg') else None)
+ pg.on('response',lambda r:cave_responses.append(r) if '/art/interior/' in r.url and r.url.split('?')[0].rsplit('/',1)[-1] in ('cave-portrait.jpg','cave.webp','cave-portrait.webp') else None)
  pg.on('requestfailed',lambda r:fail.append([r.url,r.failure]))
  try:
   if label=='cycle':pg.clock.install(time=1730000000000)
   pg.goto(url+('?sceneCycle=180' if label=='cycle' else '?scenePhase='+str(phase)),wait_until='networkidle')
+  boot_ready(pg)
   pg.wait_for_function("document.querySelector('#landscape').dataset.renderer==='"+("three" if webgl else "paint")+"' && document.querySelector('.abode-plaque')?.getBoundingClientRect().width>1",timeout=25000)
   pg.wait_for_timeout(250)
   before=snap(pg);met=layout(pg,w,h,notch)
@@ -313,7 +355,7 @@ def case(browser,label,w,h,webgl,phase,mobile,notch=None):
   if label in ('phone','desktop','fallback'):info['inputGuards']=input_guard(pg,cdp,mobile)
   for suffix in ('far-match.webp','city.jpg','cave-match.webp','fore-match.webp','plaque.webp','bar.webp'):check(any(i.endswith(suffix) for i in info['assets']),'missing art',suffix,info['assets'])
   check(city_responses and all(r.ok and hashlib.sha256(r.body()).hexdigest()==CITY_SHA for r in city_responses),'city response bytes must equal the owner-selected original')
-  check(not any(i.endswith('/panorama.webp') or i.endswith('/cave.webp') for i in info['assets']),'old generated city/cave still requested')
+  check(not any(i.endswith('/panorama.webp') or i.endswith('/art/abode/cave.webp') for i in info['assets']),'old generated city/cave still requested')
   decoded_city=pg.locator('.abode-panorama').evaluate("e=>[e.currentSrc||e.src,e.naturalWidth,e.naturalHeight]")
   check(decoded_city[0].endswith('/art/abode/city.jpg') and decoded_city[1:]==[1536,658] and before['d'].get('citySource')=='city.jpg','wrong actual city texture',decoded_city)
   info['source_city_sha256']=CITY_SHA
@@ -379,12 +421,13 @@ def case(browser,label,w,h,webgl,phase,mobile,notch=None):
    start=float(before['d']['phase']);pg.clock.fast_forward(11000);pg.wait_for_timeout(150);later=snap(pg);advance=(float(later['d']['phase'])-start)%1;info['advance']=advance
    check(.045<advance<.1,'accelerated sun clock failed',start,later)
   if label in ('phone','desktop','small','large','notch','fallback','compact'):
-   info['journey']=journey(pg,cdp,w,h,mobile,notch,webgl,label)
+   info['journey']=journey(pg,cdp,w,h,mobile,notch,webgl,label,cave_responses)
   check(not pg.evaluate('window.__qaStorageAttempts'),'storage access even without cultivation')
   check(all(u.startswith(url) for u in seen),'request outside tested Pages subdirectory',seen,url)
   if 'journey' in info:
-   for suffix in ['meditator.webp','cave-portrait.webp' if h>w else 'cave.webp','panel.webp','back.webp','cultivate-button.webp','breakthrough-button.webp']:
+   for suffix in ['meditator.webp','cave-portrait.jpg' if h>w else 'cave.webp','qi-frame.webp','back.webp','cultivate-button.webp','breakthrough-button.webp']:
     check(any(u.endswith('/'+suffix) for u in seen),'not loaded real artwork',suffix,seen)
+   check(not any(u.endswith('/panel.webp') or u.endswith('/cave-portrait.webp') for u in seen),'obsolete portrait requested')
    info['journey']['interiorAssetRequests']=sorted({u.split('/ArkZone/')[-1] for u in seen if '/art/interior/' in u})
   check(not errs and not req and not [r for r in fail if r[1]!='net::ERR_ABORTED'],'runtime or network errors',errs,req,fail)
   info['errors']=errs;info['failed_requests']=fail;log.append(info);print('PASS',label,'renderer',before['d']['renderer'],flush=True)

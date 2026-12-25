@@ -1,9 +1,11 @@
+import {preparedArt,decodeImage} from './asset-loading.mjs';
 // The dais is registered to two different paintings, not a fixed point on the
 // screen. Preview and WebGL share one cover transform and the sprite's foot.
 const base=new URL('art/interior/',new URL(import.meta.env.BASE_URL,document.baseURI));
 const ART={
   wide:{file:'cave.webp',w:1672,h:941,x:.496,y:.733,daisEnd:.85,figure:.188},
-  tall:{file:'cave-portrait.webp',w:941,h:1672,x:.50,y:.700,daisEnd:.774,figure:.415}
+  // Owner-supplied portrait painting, measured directly in native source pixels.
+  tall:{file:'cave-portrait.jpg',w:864,h:1536,x:434/864,y:1070/1536,daisEnd:1190/1536,figure:.415}
 };
 const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
 export function interiorGeometry(w,h,floorNeeded=0) {
@@ -19,10 +21,11 @@ export function interiorGeometry(w,h,floorNeeded=0) {
   return {file:a.file,daisBottom:by+bh*a.daisEnd,room:{x:bx,y:by,w:bw,h:bh},seat:{x,y},figure:{x:x-cw*.5,y:y-ch*.995,w:cw,h:ch},
     shadow:{x:x-cw*.51,y:y-ch*.025,w:cw*1.02,h:ch*.065}};
 }
-function load(file,name) {
-  const img=new Image();img.className=name;img.alt='';img.draggable=false;img.decoding='sync';
-  const ready=new Promise((ok,no)=>{img.onload=()=>{if(typeof img.decode==='function') img.decode().then(()=>ok(img),()=>img.naturalWidth?ok(img):no(Error('Could not decode '+file)));else ok(img)};img.onerror=()=>no(Error('Could not load '+file))});
-  img.src=new URL(file,base).href;return ready;
+async function load(file,name) {
+  const url=new URL(file,base).href;
+  const img=preparedArt(url) ?? await decodeImage(url);
+  img.className=name;
+  return img;
 }
 function pos(el,r){const st=el.style;st.left=r.x+'px';st.top=r.y+'px';st.width=r.w+'px';st.height=r.h+'px';}
 function shadowCanvas(){

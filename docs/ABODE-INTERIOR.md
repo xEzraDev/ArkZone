@@ -3,7 +3,7 @@
 ## Owner's direction
 The default screen is the exact uploaded floating-city painting. It offers world swiping and the Abode interaction, not an extra menu. The fixed top status strip and bottom ornamental frame remain. No floating cultivation drawer, visible "Swipe to explore" prompt, Retreat / Hunt / Workshop / Satchel buttons, or other gameplay panels are exposed in the city.
 
-Tap the **ABODE** plaque/cave in world space to enter the dwelling. The interior is a separate game scene with an original painted stone cave and a cultivator meditating on a dais. The centered generated panel contains the Qi bar, per-second gain, and conditional actions. The generated Back icon sits independently below the top rail on the left; there is no visible Abode title. Back returns to the city without resetting its camera or interrupting cultivation.
+Tap the **ABODE** plaque/cave in world space to enter the dwelling. The interior is a separate game scene with the owner-supplied portrait cave artwork on phones, the matching landscape painting on desktop, and a cultivator meditating on a dais. The centered transparent Qi frame and live text display Qi, per-second gain, and conditional actions; see [current art polish](ART-LOADING-QI.md). The generated Back icon sits independently below the top rail on the left; there is no visible Abode title. Back returns to the city without resetting its camera or interrupting cultivation.
 
 ## One-time action, no player saves
 - Fresh page session starts in the city with zero Qi and no cultivation running.
@@ -17,14 +17,14 @@ Tap the **ABODE** plaque/cave in world space to enter the dwelling. The interior
 ## Technical boundaries
 The city source JPEG, matching cave exterior, parented world plaque and pan geometry are retained. The interior's art and character render on separate layers; the presentation has no control over the simulation clock. Desktop landscape and iOS portrait use responsive framing. Local testing can emulate iPhone dimensions and gestures, but physical iPhone Safari is a separate acceptance step.
 
-## Generated interior art
+## Interior artwork
 
-Each asset below was generated with the actual city background as a visual reference and inspected prior to integration. Wide and portrait backgrounds depict the same limestone grotto, lantern, pine-framed opening and meditation dais. The transparent meditator preserves its seated ground anchor. Panel and back arrow are generated raster UI art.
+The portrait cave was directly supplied by the owner on December 25 and is used as the original, byte-exact JPEG, without recoloring or redrawing. The earlier generated portrait is superseded. Other assets were generated with the actual city background as the visual reference. Wide and portrait backgrounds depict a limestone grotto, lantern, pine-framed opening and meditation dais. The transparent meditator preserves its seated ground anchor. The back arrow is generated raster UI art; the earlier panel was superseded by a transparent Qi frame. The Back icon was alpha-cleaned.
 
 | Asset | Size | SHA-256 |
 | --- | --- | --- |
-| `back.webp` | 144×144 RGBA | `58090508dedd3f4470870a6e56beb466747b9783ad5d87eae5e682a1dcc68e64` |
-| `cave-portrait.webp` | 941×1672 RGB | `b80d9939e4888aab1d0a3de58e583043dfba05ad832794a62596cd1eacde36ae` |
+| `back.webp` | 144×144 RGBA | `083d4f3987d83a11b358a5b38a5231875321c99ca56c15ac04a1a78a78906b48` |
+| `cave-portrait.jpg` | 864×1536 RGB | `f0b22a9c2c546034ddc3dc3bc11142dd25aa9e53411de4781c4e8e41950b52c7` |
 | `cave.webp` | 1672×941 RGB | `53bb2750c91ab7a667847493a454bbdb7f595eb96987e013716d5b66414a14c5` |
 | `meditator.webp` | 530×580 RGBA | `b570eea30c11ae306e5d45ecbdc964f8a86bb1c360abd38756b79277d7bc3f7e` |
-| `panel.webp` | 720×240 RGBA | `d5c30c311d14079c7a2cba41be2c3c7b6d76b39c5610049f17f7f45266c9619b` |
+| `qi-frame.webp` | 720×90 RGBA | `6622d2bc17aa91323626ccc3b298cc2f690ad90e0479b8ee603b9bce73e6b38d` |

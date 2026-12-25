@@ -40,17 +40,27 @@ button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:tran
 .back-button{position:absolute;z-index:3;top:clamp(4px,1.25vmin,12px);left:max(6px,calc(var(--safe-l) + 6px));
  width:46px;height:46px;padding:0;display:grid;place-items:center;border:0;background:transparent}
 .back-button span{display:block;width:40px;height:40px;background:var(--back-art) center/contain no-repeat;
- filter:drop-shadow(0 0 1px #fff6dc) drop-shadow(0 1px 3px #f0e4c8)}
-#cultivation-meter{width:100%;padding:7px 19px 5px;display:grid;justify-items:center;gap:2px;
- background:var(--panel-art) center/100% 100% no-repeat;filter:drop-shadow(0 1px 2px #322d2840)}
-.qi-gauge{position:relative;width:100%;height:17px;isolation:isolate;display:grid;place-items:center}
-#qi-progress{position:absolute;inset:0;width:100%;height:100%;display:block;appearance:none;-webkit-appearance:none;
- overflow:hidden;border-radius:2px;border:1px solid #83714f;background:#3d473d;color:#56806b}
-#qi-progress::-webkit-progress-bar{background:#3d473d}
-#qi-progress::-webkit-progress-value{background:linear-gradient(90deg,#496c58,#6e8a6f);box-shadow:inset 0 1px 0 #c7d2a999}
-#qi-progress::-moz-progress-bar{background:linear-gradient(90deg,#496c58,#6e8a6f);box-shadow:inset 0 1px 0 #c7d2a999}
-#qi-progress-text{position:relative;color:#fff9e8;font:600 11px/1 var(--sans);font-variant-numeric:tabular-nums;text-shadow:0 1px 2px #1b2923;white-space:nowrap}
-#qi-rate{font:600 13px/1.13 var(--serif);color:#2e4438;font-variant-numeric:tabular-nums;text-align:center}
+ --ink-edge:drop-shadow(0 1px 0 #ffefd5aa) drop-shadow(0 -1px 0 #f7e6c266);
+ filter:var(--ink-edge)}
+/* Negative space is the actual cave painting. Only the earned reservoir and the
+   exported cutout frame paint pixels; no panel, paper plate or empty track. */
+#cultivation-meter{width:100%;padding:0 3px 2px;display:grid;justify-items:center;gap:2px;background:none}
+.qi-gauge{position:relative;width:100%;height:28px;isolation:isolate;display:grid;place-items:center}
+.qi-gauge::after{content:'';position:absolute;inset:0;z-index:2;pointer-events:none;background:var(--qi-frame-art) center/100% 100% no-repeat}
+#qi-progress{position:absolute;left:9.8%;top:24%;width:80.4%;height:53.5%;display:block;
+ appearance:none;-webkit-appearance:none;overflow:hidden;border:0;border-radius:45% / 18%;
+ padding:0;background:transparent;box-shadow:none;color:#638e78}
+#qi-progress::-webkit-progress-bar{background:transparent;box-shadow:none;border:0}
+#qi-progress::-webkit-progress-value{background:linear-gradient(180deg,#a9c6a7 0%,#74a38d 25%,#507d6b 58%,#315b50 100%);border-radius:inherit;box-shadow:inset -2px 0 2px #e5d4a4b0}
+#qi-progress::-moz-progress-bar{background:linear-gradient(180deg,#a9c6a7 0%,#74a38d 25%,#507d6b 58%,#315b50 100%);border-radius:inherit;box-shadow:inset -2px 0 2px #e5d4a4b0}
+#qi-progress-text,#qi-rate{color:#1e342c;text-shadow:0 0 2px #fff7df,0 1px 2px #faf1d7;
+ -webkit-text-stroke:2.2px #f7efd8;paint-order:stroke fill;font-variant-numeric:tabular-nums;white-space:nowrap}
+#qi-progress-text{position:relative;z-index:4;font:700 12px/1 var(--sans)}
+#qi-rate{font:650 14px/1.14 var(--serif);text-align:center}
+.qi-gain-vfx{position:absolute;pointer-events:none;left:0;top:-36px;width:100%;height:calc(100% + 40px);
+ z-index:3;visibility:hidden}
+@media(forced-colors:active){#qi-progress,#qi-progress-text,#qi-rate{forced-color-adjust:auto;-webkit-text-stroke:0;text-shadow:none}
+ #qi-progress{appearance:auto}#qi-progress-text,#qi-rate{color:CanvasText}}
 .action-row{display:flex;align-items:center;justify-content:center;min-height:48px;width:100%}
 .action-seal{border:0;height:48px;min-height:44px;width:min(155px,100%);padding:0 13px;display:grid;place-items:center;
  background-color:transparent;background-position:center;background-repeat:no-repeat;background-size:100% 100%;
@@ -58,7 +68,7 @@ button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:tran
  filter:drop-shadow(0 1px 1px #33291e4d)}
 .cultivate-button{background-image:var(--cultivate-art)}.breakthrough-button{background-image:var(--breakthrough-art)}
 .action-seal:active,.back-button:active span{transform:translateY(1px)}
-@media(hover:hover){.action-seal:hover,.back-button:hover span{filter:brightness(1.12) drop-shadow(0 1px 2px #33291e4d)}}
+@media(hover:hover){.action-seal:hover{filter:brightness(1.12) drop-shadow(0 1px 2px #33291e4d)}.back-button:hover span{filter:var(--ink-edge) brightness(1.08)}}
 @media(forced-colors:active){.action-seal,.back-button{border:1px solid ButtonText}.action-seal{background:ButtonFace;color:ButtonText;text-shadow:none}}
 
 @media(orientation:portrait){
@@ -74,7 +84,7 @@ button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:tran
  .player-rail{padding-block:calc(3px + var(--safe-t)) 4px}.sigil{width:25px;height:28px;font-size:16px}.player-title{font-size:15px}.rank-line{font-size:9px}.resource>strong{font-size:13px}
  .bottom-rail{min-height:calc(17px + var(--safe-b))}
  #cultivation-panel{width:202px;gap:0}
- #cultivation-meter{padding:5px 14px 3px;gap:1px}.qi-gauge{height:15px}#qi-rate{font-size:11px}
+ #cultivation-meter{padding:0 2px 1px;gap:0}.qi-gauge{height:23px}#qi-progress-text{font-size:11px}#qi-rate{font-size:12px}
  .action-row,.action-seal{height:44px;min-height:44px}.action-seal{width:144px;font-size:15px}
  .back-button,.back-button span{width:44px;height:44px}.back-button span{background-size:34px 34px}
 }

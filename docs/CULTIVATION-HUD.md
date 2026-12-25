@@ -1,4 +1,6 @@
 # Cultivation HUD and input behavior
+
+> Previous HUD design and art history. See [current startup and Qi polish](ART-LOADING-QI.md) for the transparent frame, new buttons and gain effects.
 The city remains the default lobby and preserves the exact uploaded painting, bounded horizontal world pan, and Abode entry. The upper-left Back icon inside the cave is positioned below the top status rail; the former visible "Abode" label is removed.
 
 Inside the cave, the centered group below the meditating character follows the owner's layout:

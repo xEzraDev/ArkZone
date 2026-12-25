@@ -1,5 +1,6 @@
 import {mountLandscape} from './scene.mjs';
 import {mountInterior} from './interior-scene.mjs';
+import {mountQiGainVfx} from './qi-gain-vfx.mjs';
 
 const n = new Intl.NumberFormat('en', {maximumFractionDigits:0});
 const number = value => n.format(Math.max(0,Math.floor(value||0)));
@@ -9,6 +10,7 @@ export function mountUI(engine) {
   const el=id=>document.getElementById(id), root=el('ark-app'), city=el('city-lobby'), landscape=el('landscape');
   const interior=el('abode-interior'), stage=el('interior-landscape'), back=el('back-to-city');
   const cultivate=interior.querySelector('[data-action=cultivate]'), ascend=interior.querySelector('[data-action=breakthrough]'), progress=el('qi-progress');
+  const gain=mountQiGainVfx(progress.parentElement,progress);
   root.style.setProperty('--hud-brush',art('hud/bar.webp'));
   const destroyCity=mountLandscape(landscape);
   let room=null, atHome=false, wasReady=false;
@@ -26,24 +28,25 @@ export function mountUI(engine) {
     progress.setAttribute('aria-valuetext',final?caption:number(amount)+' of '+number(target)+' Qi');
     text('qi-rate','+'+number(v.realm.qiPerSecond)+'/s Qi');
     if(atHome&&ready&&!wasReady)text('cultivation-notice','Your Qi is full. Breakthrough is ready.');
+    gain.observe(v,atHome);
     wasReady=ready;root.dataset.cultivated=String(started);
   }
   function enter(event) {
     if(atHome)return;
     atHome=true;root.dataset.view='abode';interior.hidden=false;
     if(!room) {
-      interior.style.setProperty('--panel-art',art('interior/panel.webp'));
+      interior.style.setProperty('--qi-frame-art',art('interior/qi-frame.webp'));
       interior.style.setProperty('--back-art',art('interior/back.webp'));
       for (const name of ['cultivate','breakthrough']) interior.style.setProperty('--'+name+'-art',art('interior/'+name+'-button.webp'));
       room=mountInterior(stage,{hud:el('cultivation-panel')});
     }
-    room.setActive(true);
+    room.setActive(true);gain.observe(engine.getView(),true);
     landscape.dispatchEvent(new CustomEvent('abode:visibility',{detail:{active:false}}));
     (event.detail?.source==='keyboard'?back:interior).focus({preventScroll:true});
     city.inert=true;city.setAttribute('aria-hidden','true');
   }
   function leave() {
-    if(!atHome)return;atHome=false;
+    if(!atHome)return;atHome=false;gain.reset();
     room?.setActive(false);root.dataset.view='city';
     city.inert=false;city.removeAttribute('aria-hidden');
     landscape.dispatchEvent(new CustomEvent('abode:visibility',{detail:{active:true}}));
@@ -73,6 +76,6 @@ export function mountUI(engine) {
   return ()=>{
     landscape.removeEventListener('abode:enter',enter);back.removeEventListener('click',leave);
     cultivate.removeEventListener('click',initiate);ascend.removeEventListener('click',breakthrough);root.removeEventListener('keydown',key);
-    unsubscribe();room?.dispose();destroyCity();
+    unsubscribe();gain.dispose();room?.dispose();destroyCity();
   };
 }

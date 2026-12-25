@@ -1,0 +1,27 @@
+/* No artwork request is required to draw the gate itself. The shell is laid
+   out behind it to let the painted fallback measure and paint before reveal. */
+#ark-app[aria-busy="true"] { pointer-events:none; }
+#asset-loader {
+  --load-ink:#e8e2ce; --load-patina:#a69866; --load-jade:#aad1b5;
+  position:fixed; z-index:50; inset:0; min-height:100%; overflow:hidden;
+  display:grid; place-items:center; isolation:isolate;
+  padding: max(18px,env(safe-area-inset-top,0px)) max(24px,env(safe-area-inset-right,0px)) max(18px,env(safe-area-inset-bottom,0px)) max(24px,env(safe-area-inset-left,0px));
+  background:radial-gradient(ellipse at 50% 45%,#344941 0%,#233931 39%,#192c27 77%);
+  color:var(--load-ink); text-align:center; touch-action:none;
+}
+#asset-loader[hidden]{display:none!important}
+.load-card{width:min(280px,100%);display:grid;justify-items:center;gap:9px}
+.load-seal{display:grid;place-items:center;width:44px;height:52px;padding-bottom:2px;
+  border:1px solid #d5bd8a; outline:1px solid #b69d6d; outline-offset:-4px;
+  background:#753c31;color:#f3dfb6;font:400 29px/1 'Songti SC','Noto Serif CJK SC',serif;transform:rotate(-2deg)}
+.load-kicker{margin-top:8px;color:#c4bf9e;font:600 10px/1.4 var(--sans);letter-spacing:.22em;text-transform:uppercase}
+.load-name{font:500 clamp(27px,5vw,36px)/1.15 var(--serif);letter-spacing:.03em}
+.load-rule{display:flex;align-items:center;width:min(210px,92%);gap:12px;margin:11px 0 2px}
+#asset-load-progress{flex:1 1 auto;width:0;height:4px;border:0;appearance:none;-webkit-appearance:none;background:#5b6757;color:var(--load-jade)}
+#asset-load-progress::-webkit-progress-bar{background:#5b6757}
+#asset-load-progress::-webkit-progress-value{background:var(--load-jade)}
+#asset-load-progress::-moz-progress-bar{background:var(--load-jade)}
+#asset-load-count{min-width:40px;font:550 11px/1 var(--sans);color:#ddd4b5;font-variant-numeric:tabular-nums;text-align:right}
+#asset-load-note{max-width:32ch;min-height:1.3em;font:400 14px/1.45 var(--serif);color:#dddbc7}
+#asset-load-retry{min-height:44px;padding:6px 17px;margin-top:5px;border:1px solid #ae9d74;background:#273e34;color:#fff2d0;font:600 15px/1.2 var(--serif);touch-action:manipulation}
+#asset-load-retry[hidden]{display:none}

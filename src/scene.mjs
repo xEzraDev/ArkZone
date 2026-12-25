@@ -1,3 +1,4 @@
+import {preparedArt,decodeImage} from './asset-loading.mjs';
 import {sceneGeometry, celestialRect, skyAt, solarPhase, withinAbode, clamp} from './abode-rig.mjs';
 
 const artBase=new URL('art/abode/',new URL(import.meta.env.BASE_URL,document.baseURI));
@@ -19,8 +20,8 @@ function disk(kind){
 function mistBrush(){const c=canvas(400,100),g=c.getContext('2d');
   for(let i=0;i<9;i++){const x=35+i*43,y=48+Math.sin(i*1.38)*10;g.save();g.translate(x,y);g.scale(2.7,.64);const gr=g.createRadialGradient(0,0,0,0,0,35);gr.addColorStop(0,'rgba(241,240,218,.32)');gr.addColorStop(1,'rgba(235,241,219,0)');g.fillStyle=gr;g.fillRect(-35,-35,70,70);g.restore();}return c;}
 async function loadPaint(id){
-  const image=new Image();image.decoding='async';image.draggable=false;image.alt='';
-  const file=artFiles[id];const done=new Promise((res,rej)=>{image.onload=res;image.onerror=()=>rej(Error(`Missing ${file}`))});image.src=new URL(file,artBase).href;await done;
+  const url=new URL(artFiles[id],artBase).href;
+  const image=preparedArt(url) ?? await decodeImage(url);
   // Only the sign receives lettering. Return the uploaded JPEG itself for both
   // scene renderers: no canvas redraw, isolation mask, filter, or edge feather.
   if(id==='plaque'){

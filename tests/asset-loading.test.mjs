@@ -1,0 +1,49 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {access} from 'node:fs/promises';
+import {decodeImage,preloadArt,preparedArt,REQUIRED_ART} from '../src/asset-loading.mjs';
+
+const tick=()=>new Promise(r=>setImmediate(r));
+function deferred(){let resolve,reject;const promise=new Promise((r,j)=>{resolve=r;reject=j});return {promise,resolve,reject};}
+const base='https://example.invalid/ArkZone/';
+
+test('required art exists and covers both scenes, transparent frame, actions, and no retired panel', async()=>{
+  assert.equal(REQUIRED_ART.length,new Set(REQUIRED_ART).size);
+  for(const key of ['art/abode/city.jpg','art/abode/cave-match.webp','art/abode/plaque.webp','art/interior/cave-portrait.jpg','art/interior/cave.webp','art/interior/back.webp','art/interior/qi-frame.webp','art/interior/cultivate-button.webp','art/interior/breakthrough-button.webp','art/hud/bar.webp'])assert.ok(REQUIRED_ART.includes(key),key);
+  assert.ok(!REQUIRED_ART.includes('art/interior/panel.webp'));
+  await Promise.all(REQUIRED_ART.map(path=>access(new URL('../public/'+path,import.meta.url))));
+});
+test('bounded requests, monotone count of actually ready art, GitHub Pages path and no duplicate fetch', async()=>{
+  const releases=[], requested=[], events=[], cache=new Map();
+  const load=url=>{requested.push(url);const gate=deferred();releases.push(gate);return gate.promise};
+  const pending=preloadArt(base,{paths:['art/a','art/b','art/a','art/c'],cache,load,limit:2,onProgress:x=>events.push(x)});
+  assert.deepEqual(requested,[base+'art/a',base+'art/b']);
+  assert.deepEqual(events,[{done:0,total:3}]);
+  releases[1].resolve('b');await tick();assert.equal(requested.at(-1),base+'art/c');assert.equal(events.at(-1).done,1);
+  releases[0].resolve('a');releases[2].resolve('c');
+  assert.deepEqual(await pending,{done:3,total:3});
+  assert.deepEqual(events.map(x=>x.done),[0,1,2,3]);assert.equal(cache.get(base+'art/b'),'b');
+});
+test('an unavailable required image blocks completion; retry reuses every success and can fill missing assets', async()=>{
+  const pre='https://retry.invalid/ArkZone/', a='a.png',b='b.png';const requested=[], progress=[];
+  const firstImage={id:1}, secondImage={id:2};
+  await assert.rejects(preloadArt(pre,{paths:[a,b],load:async x=>{requested.push(x);if(x.endsWith(b))throw Error('network');return firstImage},onProgress:x=>progress.push(x.done)}),error=>error.assets.length===1&&error.assets[0]===b);
+  assert.equal(preparedArt(pre+a),firstImage);assert.equal(preparedArt(pre+b),undefined);assert.deepEqual(progress,[0,1]);
+  progress.length=0;
+  await preloadArt(pre,{paths:[a,b],load:async x=>{requested.push(x);return secondImage},onProgress:x=>progress.push(x.done)});
+  assert.deepEqual(requested,[pre+a,pre+b,pre+b]);assert.deepEqual(progress,[1,2]);assert.equal(preparedArt(pre+b),secondImage);
+});
+test('image load event alone is insufficient: decode and both dimensions must succeed',async()=>{
+  const gate=deferred();let decoded=false;
+  const img={naturalWidth:3,naturalHeight:4,set src(x){queueMicrotask(()=>this.onload())},decode(){return gate.promise}};
+  const p=decodeImage('art',{makeImage:()=>img,timeout:2000}).then(x=>{decoded=true;return x});
+  await tick();assert.equal(decoded,false);gate.resolve();assert.equal(await p,img);assert.equal(img.onload,null);assert.equal(img.onerror,null);
+  const zero={naturalWidth:1,naturalHeight:0,set src(x){queueMicrotask(()=>this.onload())}};await assert.rejects(decodeImage('bad',{makeImage:()=>zero,timeout:100}),/decoded/);
+  const corrupt={...zero,set src(x){queueMicrotask(()=>this.onload())},decode(){return Promise.reject(Error('corrupt'))}};
+  await assert.rejects(decodeImage('corrupt',{makeImage:()=>corrupt,timeout:100}),/decoded/);
+});
+test('a stalled or broken request returns a retryable error rather than blocking forever',async()=>{
+  const broken={set src(x){queueMicrotask(()=>this.onerror())}};
+  await assert.rejects(decodeImage('bad',{makeImage:()=>broken,timeout:200}),/unavailable/);
+  const stalled={};await assert.rejects(decodeImage('slow',{makeImage:()=>stalled,timeout:4}),/timed out/);assert.equal(stalled.onload,null);assert.equal(stalled.onerror,null);
+});
