@@ -5,3 +5,7 @@ dist/
 coverage/
 *.log
 .DS_Store
+
+# Optional Python browser QA caches
+__pycache__/
+*.pyc

@@ -41,6 +41,10 @@ export function mountUI(engine) {
   const byId = id => document.getElementById(id);
   const root = byId('ark-app'), page = byId('journal-page');
   if (!root || !page) throw new Error('ArkZone HUD is missing its game container or action panel.');
+  // Resolve public art against the built document, including GitHub Pages project bases.
+  const hudArt = name => 'url("' + new URL('art/hud/' + name, document.baseURI).href + '")';
+  root.style.setProperty('--hud-sheet', hudArt('icons.webp'));
+  root.style.setProperty('--hud-brush', hudArt('bar.webp'));
   const scene = mountLandscape(byId('landscape'));
   let tab = 'retreat', structure = '', itemKey = '', recipeKey = '', enemyKey = '', selectedEnemy = '';
   let first = true, previouslyHunting = false;
@@ -55,6 +59,14 @@ export function mountUI(engine) {
     el.setAttribute('aria-valuetext', caption);
     t(id + '-text', caption);
   }
+  function setCompact(compact) {
+    root.dataset.compact = String(compact);
+    const toggle = byId('panel-toggle');
+    toggle.setAttribute('aria-expanded', String(!compact));
+    const verb = compact ? 'Open' : 'Fold';
+    toggle.setAttribute('aria-label', verb + ' ' + TAB[tab].toLowerCase() + ' panel');
+    text(toggle, verb);
+  }
   function makePanel(running) {
     const key = tab + (tab === 'hunt' && running ? '-active' : '');
     if (key === structure) return;
@@ -64,6 +76,7 @@ export function mountUI(engine) {
       if (nav.dataset.tab === tab) nav.setAttribute('aria-current', 'page'); else nav.removeAttribute('aria-current');
     }
     t('section-title', TAB[tab]);
+    setCompact(root.dataset.compact === 'true');
     if (tab === 'retreat') {
       page.innerHTML = block('<p class="kicker">Current realm</p><h3 id="realm-name"></h3>' + bar('Qi', 'qi-progress') +
         '<p class="minor" id="qi-rate"></p><div class="actions">' + button('Cultivate', 'cultivate', true) + button('Break through', 'breakthrough') + button('Rest', 'lobby') + '</div>') +
@@ -85,14 +98,14 @@ export function mountUI(engine) {
       page.innerHTML = block('<p class="kicker">Banked inventory</p><h3>Provisions & materials</h3>' +
         bar('Your HP', 'bag-hp', 'hp-meter') + '<p class="minor" id="bag-hint"></p><div id="bag-list"></div>');
     }
-    page.scrollTop = 0;
+    byId('command-scroll').scrollTop = 0;
   }
   function render(v = engine.getView()) {
     const c = v.combat, r = v.realm, m = v.mastery, stats = v.stats, inv = v.inventory;
     const running = !!c.active, act = v.activity;
     if ((previouslyHunting || first) && !running && v.hp <= 0) {
-      tab = 'retreat'; t('action-note', 'Defeated. Uncollected loot lost. Use food or medicine in your satchel to recover.');
-    } else if (first && running) tab = 'hunt';
+      tab = 'retreat'; setCompact(false); t('action-note', 'Defeated. Uncollected loot lost. Use food or medicine in your satchel to recover.');
+    } else if (first && running) { tab = 'hunt'; setCompact(false); }
     previouslyHunting = running; first = false;
     makePanel(running);
     root.dataset.activity = act;
@@ -170,7 +183,10 @@ export function mountUI(engine) {
   }
   function click(event) {
     const b = event.target.closest?.('button'); if (!b || !root.contains(b) || b.disabled) return;
-    if (Object.hasOwn(TAB,b.dataset.tab)) { tab = b.dataset.tab; t('action-note',''); render(); return; }
+    if (b.id === 'panel-toggle') { setCompact(root.dataset.compact !== 'true'); return; }
+    if (Object.hasOwn(TAB,b.dataset.tab)) {
+      tab = b.dataset.tab; setCompact(false); t('action-note',''); render(); return;
+    }
     const act = b.dataset.action; if (!act) return;
     const before = engine.getView(), arg = act === 'fight' ? byId('quarry')?.value : b.dataset.arg;
     const ok = engine.action(act,arg);
@@ -186,7 +202,16 @@ export function mountUI(engine) {
     t('action-note', message ?? '');
   }
   const select = event => { if (event.target.id === 'quarry') selectedEnemy = event.target.value; };
+  const enterAbode = event => {
+    tab = 'retreat'; setCompact(false); t('action-note',''); render();
+    if (event.detail?.source === 'keyboard') byId('panel-toggle').focus({preventScroll:true});
+  };
+  const foldOnEscape = event => {
+    if (event.key !== 'Escape' || root.dataset.compact === 'true') return;
+    setCompact(true); root.querySelector('[data-tab="' + tab + '"]')?.focus({preventScroll:true});
+  };
+  root.addEventListener('abode:enter',enterAbode); root.addEventListener('keydown',foldOnEscape);
   root.addEventListener('click',click); root.addEventListener('change',select);
   const unsubscribe = engine.subscribe(render);
-  return () => { root.removeEventListener('click',click); root.removeEventListener('change',select); unsubscribe?.(); scene?.(); };
+  return () => { root.removeEventListener('click',click); root.removeEventListener('change',select); root.removeEventListener('abode:enter',enterAbode); root.removeEventListener('keydown',foldOnEscape); unsubscribe?.(); scene?.(); };
 }

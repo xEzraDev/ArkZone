@@ -1,0 +1,39 @@
+# Abode lobby — layered panorama
+The game opens directly into the cultivation lobby (no landing page). A wide hand-painted Chinese mountain panorama can be explored left and right with touch on mobile, a mouse on desktop, or keyboard navigation. Portrait iOS remains the primary layout, with a landscape desktop layout.
+
+## Art and scene direction
+- Restrained shan-shui / ink-and-color wash: smooth mineral-pigment gradients, soft mist, coherent mountain scale, trees and paths that belong to the terrain. No pixel art, copied franchise artwork, advertising, or baked UI text.
+- Separate depth groups: far sky/mountains, main painted mountains, organic rock/cave structures, nearer environmental foliage, atmospheric and celestial effects.
+- The **ABODE** plaque is vertically typeset on a painted frame and attached to the cave structure's coordinate system. It is not a screen HUD label. The plaque and cave use the same transform and parallax factor through swipes and viewport resizes.
+- Sun/moon and color grading are visual simulation only. They must not change the game clock, HP, rewards, or cultivation speed.
+- Persistent top player rail and bottom action dock use generated game art rather than SVG or emoji buttons. Existing cultivation, hunt, workshop, and satchel functionality remains reachable.
+
+## Rig acceptance
+1. A real horizontal swipe changes the camera and the actual landscape sampling; clamp camera at both limits without showing an empty strip.
+2. Foreground traverses faster than the structural midground, which traverses faster than the distant hills; plaque and cave traverse together.
+3. Test both day and night, reduced motion and WebGL fallback. Keep render loop separate from the gameplay engine.
+4. Validate portrait iPhone-style dimensions and desktop landscape; bars fit safe areas, only panels with longer game content scroll.
+5. Test the old hunt/retreat/defeat/crafting/reload journey; no visual changes may modify the saved engine state.
+
+### Owner's art-reference refinement
+The owner specified that this is a floating cultivation city, not a sect. The owner subsequently supplied a specific visual reference: floating limestone/rock islands separated by white mist, waterfalls cascading from suspended cliffs, a multi-tiered blue-gray-roofed city complex on a central mountain, small pavilions on outer peaks, and restrained grey-jade ink outlines and shading. The generated painting direction was refined to emphasize suspended islands and mist gaps rather than a grounded alpine valley. The supplied reference itself is not included in the public repository; the game uses original generated assets.
+
+## Original generated art assets
+
+All seven textures were generated using built-in ImageGen, visually inspected, and encoded to WebP. The gray-blue mineral palette and floating districts follow the owner’s art direction; no source pixels from the uploaded reference are shipped.
+
+| Asset | Dimensions | SHA-256 |
+| --- | --- | --- |
+| `public/art/abode/cave.webp` | 1536×1024 RGBA | `eb450be572c60e1c139d9647e8b1b2498139c430007a663bd1fcddfa1593394f` |
+| `public/art/abode/far.webp` | 2172×724 RGB | `91b83a08894d3002ba8b050cf9a2eb69c931d5481fd84527fd29d45c526aa7f6` |
+| `public/art/abode/fore.webp` | 2172×724 RGBA | `54ac922a6fffb70b9774ba212bfd4f8e6824692c4f97b03eac5b60d973c02387` |
+| `public/art/abode/panorama.webp` | 2172×724 RGBA | `fcf60d9c2ccb47a237302064e6f3f91d8edaf6bbbee44a3d74a149c43acf51da` |
+| `public/art/abode/plaque.webp` | 415×1750 RGBA | `f04dc96040819e75794f938106674713f1cb5afce41699880c08b05650f4c2a2` |
+| `public/art/hud/bar.webp` | 960×320 RGB | `1bcb82b7af37df4cc19be2aa6b07042b8063e4d2fe4896e78fbfc092f5f1e81f` |
+| `public/art/hud/icons.webp` | 640×160 RGBA | `b32418f5f70633c79becd4f059302e4878cc4088e46e22731435686da9a7b9a1` |
+
+The main city layer has transparent mist and skyline gaps; the Abode structure, foreground, and plaque each have native alpha. The top and bottom bars use the painted frame strip, while the four dock buttons use equal quarters of the circular medallion raster sheet. No SVG or emoji dock icons.
+
+## Visual clock and input
+
+The landscape uses the device’s local clock for the 24-hour orbit and color grading. For visual QA, append `?scenePhase=0.5` for noon, `?scenePhase=0` for midnight, `?sceneCycle=180` to accelerate the cycle, or `?sceneRenderer=paint` to test the same rig without WebGL. These options only affect scenery. Drag/swipe, keyboard arrows and Home pan or recenter; Enter or tapping the cave/sign opens cultivation when the Abode is visible.

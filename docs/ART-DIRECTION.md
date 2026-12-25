@@ -1,5 +1,7 @@
 # ArkZone visual direction
 
+> Historical v0.2 visual milestone. The current lobby is the swipeable floating city described in [Abode lobby](ABODE-LOBBY.md). The prior meditator and terrace art are retained as reusable original concept artwork, not used in the city lobby.
+
 ## The game opens directly into the playable cultivation lobby
 
 The v0.1 interface proved engine behavior but its journal/atlas composition read as a web landing page. This redesign has no splash, advertising copy, site footer, or marketing hero. It uses a persistent status rail, character-centered cultivation scene, interactive game panels and an in-game bottom navigation dock. It retains the existing cultivation, hunt, workshop and inventory gameplay.
