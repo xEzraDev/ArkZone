@@ -1,5 +1,7 @@
 # Original city painting: release acceptance
 
+> **Historical playable scope:** this report describes prior versions. The current session-only playtest intentionally removes other navigation and player save/restore from the active UI. See [current interior scope and QA](INTERIOR-QA.md).
+
 The actual game entry point was tested after a production Vite build using the original city JPEG. This is the city-centered revision, not the previous generated-panorama test. The release candidate loaded `index-Da9-35M8.js`. No physical iPhone or Safari session was available; touch and safe-area results below come from Chromium.
 
 ## Is the owner's city really on screen?

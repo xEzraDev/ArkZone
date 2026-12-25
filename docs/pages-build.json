@@ -25,25 +25,41 @@
       "bytes": 15160,
       "sha256": "1bcb82b7af37df4cc19be2aa6b07042b8063e4d2fe4896e78fbfc092f5f1e81f"
     },
-    "art/hud/icons.webp": {
-      "bytes": 39746,
-      "sha256": "b32418f5f70633c79becd4f059302e4878cc4088e46e22731435686da9a7b9a1"
+    "art/interior/back.webp": {
+      "bytes": 3672,
+      "sha256": "58090508dedd3f4470870a6e56beb466747b9783ad5d87eae5e682a1dcc68e64"
     },
-    "assets/index--sZli4W5.css": {
-      "bytes": 13336,
-      "sha256": "cf8454c2ff05f4059c32e152491f6577cb6202340ae451749be3179712b9c890"
+    "art/interior/cave-portrait.webp": {
+      "bytes": 245844,
+      "sha256": "b80d9939e4888aab1d0a3de58e583043dfba05ad832794a62596cd1eacde36ae"
     },
-    "assets/index-Da9-35M8.js": {
-      "bytes": 39950,
-      "sha256": "dafddc5276b53c90487a7264a9ba70969c849e5f1255f50ac4455bfffe0e1b04"
+    "art/interior/cave.webp": {
+      "bytes": 241028,
+      "sha256": "53bb2750c91ab7a667847493a454bbdb7f595eb96987e013716d5b66414a14c5"
+    },
+    "art/interior/meditator.webp": {
+      "bytes": 78098,
+      "sha256": "b570eea30c11ae306e5d45ecbdc964f8a86bb1c360abd38756b79277d7bc3f7e"
+    },
+    "art/interior/panel.webp": {
+      "bytes": 15704,
+      "sha256": "d5c30c311d14079c7a2cba41be2c3c7b6d76b39c5610049f17f7f45266c9619b"
+    },
+    "assets/index-Baz6IB5L.js": {
+      "bytes": 25564,
+      "sha256": "b4a6a239b98a68e19658c3c8f90953f71db3e4a6693c830f9f881d125c4bed4e"
+    },
+    "assets/index-C2VqUk6r.css": {
+      "bytes": 7759,
+      "sha256": "4f79579b1d8a272ccb631804e7790b044815e3099ee45b8dab9c63234d6ed655"
     },
     "assets/three.module-Dcbj-bkz.js": {
       "bytes": 704691,
       "sha256": "ff8d2693deb85f3107947c50bb68802a4b72346b16ad8ca29c58897887c2d443"
     },
     "index.html": {
-      "bytes": 3339,
-      "sha256": "93f6202f064990755f2556d7941bf29e9d86f7b530debf47dfca75e462c4cfc3"
+      "bytes": 2878,
+      "sha256": "c8343502fdaa08b41ca803a4b4045cadd2adeee237675e1f018b81f611001484"
     },
     "third-party/three-LICENSE.txt": {
       "bytes": 1081,

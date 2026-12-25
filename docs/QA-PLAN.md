@@ -1,5 +1,7 @@
 # ArkZone engine acceptance plan
 
+> **Historical playable scope:** this report describes prior versions. The current session-only playtest intentionally removes other navigation and player save/restore from the active UI. See [current interior scope and QA](INTERIOR-QA.md).
+
 Test the original single-player cultivation engine, not the unrelated older tower-defense project. Balance values in the first slice are examples; the rules below are what matter. This file defines acceptance criteria, not a claim that every check has passed.
 
 ## One complete player journey

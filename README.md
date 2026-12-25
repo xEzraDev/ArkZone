@@ -1,12 +1,12 @@
 # ArkZone
 An original, open-source idle cultivation RPG. A player accumulates Qi while idle, advances through realms, hunts monsters in continuous real-time auto-combat, gathers herbs, brews medicine, and forges gear. Inspired by the genres of Tale of Immortal and Overmortal; no franchise assets, content, or code are included.
 
-**Stage:** Engine foundation 0.1.0 + original uploaded city landscape with matched, separately rigged artwork. Prototype balance and content are subject to revision.
+**Stage:** Current playtest: original floating-city landscape and Abode interior, with one-time **Cultivate** and session-only Qi progression. Economy, combat, realm breakthrough, mastery and saves are future-facing engine modules, not exposed in this playable UI. Prototype balance and content are subject to revision.
 
 - Three.js 2.5D presentation with an accessible text-first interface.
 - Desktop landscape and mobile portrait; iOS-first safe-area-aware layout.
 - Single-player, deterministic simulation separated from the render clock.
-- Local saves with capped offline progression, automatic enemy reacquisition, voluntary retreat to collect expedition loot, defeat forfeiting unbanked drops.
+- Future engine modules include capped offline progression, auto-combat, loot escrow and the save system; the current runtime deliberately does not read, write or restore player saves.
 - Sword mastery through level 100 (Sword Saint), normal-level and major-rank bonuses.
 - Gathering, cooking, alchemy and two forge tiers as initial vertical slice.
 
@@ -25,6 +25,8 @@ To make a production bundle: `npm run build`; then `npm run preview`.
 - [Floating city lobby and scene rig](docs/ABODE-LOBBY.md)
 - [Current city source and registration](docs/CITY-SOURCE.md)
 - [Current city QA](docs/CITY-QA.md)
+- [Abode interior and current art direction](docs/ABODE-INTERIOR.md)
+- [Current interior QA](docs/INTERIOR-QA.md)
 - [Floating city visual QA](docs/ABODE-QA.md)
 - [Save semantics](docs/SAVES.md)
 - [QA and regression plan](docs/QA-PLAN.md)

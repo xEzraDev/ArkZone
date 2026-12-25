@@ -14,7 +14,11 @@ const art = [
   'art/abode/fore-match.webp',
   'art/abode/plaque.webp',
   'art/hud/bar.webp',
-  'art/hud/icons.webp'
+  'art/interior/cave.webp',
+  'art/interior/cave-portrait.webp',
+  'art/interior/meditator.webp',
+  'art/interior/panel.webp',
+  'art/interior/back.webp'
 ];
 const manifest = 'pages-build.json';
 const safeAsset = /^assets\/[a-zA-Z0-9_.-]+-[A-Za-z0-9_-]{8}\.(?:js|css)$/;
@@ -45,8 +49,9 @@ for (const name of current) {
 }
 await writeFile(path.join(site, '.nojekyll'), '');
 for (const name of Object.keys(previous)) {
-  // Only remove obsolete, recorded Vite bundles. Never delete Markdown or unrelated files.
-  if (safeAsset.test(name) && !Object.hasOwn(files, name)) {
+  // Only remove obsolete previously recorded release assets, never Markdown or unrelated files.
+  const safeRetiredArt = /^art\/(abode|hud|interior)\/[A-Za-z0-9_-]+\.(?:webp|jpg)$/;
+  if ((safeAsset.test(name) || safeRetiredArt.test(name)) && !Object.hasOwn(files, name)) {
     try { await unlink(path.join(site, name)); } catch (e) { if (e.code !== 'ENOENT') throw e; }
   }
 }

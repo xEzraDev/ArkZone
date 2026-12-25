@@ -1,10 +1,11 @@
-import {createEngine} from './engine.mjs';
+import {createSessionEngine} from './engine.mjs';
 import {mountUI} from './ui.mjs';
-let storage;
-try{storage=window.localStorage;}catch{}
-const engine=createEngine({storage});
+
+// Each document starts in the city. Scene changes share this engine; a reload does not.
+const engine=createSessionEngine({now:()=>performance.now()});
 mountUI(engine);
-const timer=setInterval(()=>engine.tick(),250);
-document.addEventListener('visibilitychange',()=>engine.persist());
-window.addEventListener('pagehide',()=>engine.persist());
+setInterval(()=>engine.tick(),250);
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='visible')engine.tick();
+});
 window.addEventListener('pageshow',()=>engine.tick());

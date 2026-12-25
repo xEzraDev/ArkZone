@@ -1,0 +1,118 @@
+// The dais is registered to two different paintings, not a fixed point on the
+// screen. Preview and WebGL share one cover transform and the sprite's foot.
+const base=new URL('art/interior/',new URL(import.meta.env.BASE_URL,document.baseURI));
+const ART={
+  wide:{file:'cave.webp',w:1672,h:941,x:.496,y:.733,figure:.188},
+  tall:{file:'cave-portrait.webp',w:941,h:1672,x:.50,y:.700,figure:.415}
+};
+const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
+export function interiorGeometry(w,h) {
+  const a=w/h<1?ART.tall:ART.wide;
+  const scale=Math.max(w/a.w,h/a.h),bw=a.w*scale,bh=a.h*scale;
+  const bx=clamp(w*.5-bw*a.x,w-bw,0),by=clamp(h*.7-bh*a.y,h-bh,0);
+  const x=bx+a.x*bw,y=by+a.y*bh;
+  const cw=Math.min(bw*a.figure,h*.53*(530/580)),ch=cw*580/530;
+  return {file:a.file,room:{x:bx,y:by,w:bw,h:bh},seat:{x,y},figure:{x:x-cw*.5,y:y-ch*.995,w:cw,h:ch},
+    shadow:{x:x-cw*.51,y:y-ch*.025,w:cw*1.02,h:ch*.065}};
+}
+function load(file,name) {
+  const img=new Image();img.className=name;img.alt='';img.draggable=false;img.decoding='sync';
+  const ready=new Promise((ok,no)=>{img.onload=()=>{if(typeof img.decode==='function') img.decode().then(()=>ok(img),()=>img.naturalWidth?ok(img):no(Error('Could not decode '+file)));else ok(img)};img.onerror=()=>no(Error('Could not load '+file))});
+  img.src=new URL(file,base).href;return ready;
+}
+function pos(el,r){const st=el.style;st.left=r.x+'px';st.top=r.y+'px';st.width=r.w+'px';st.height=r.h+'px';}
+function shadowCanvas(){
+  const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),r=g.createRadialGradient(64,64,0,64,64,64);
+  r.addColorStop(0,'rgba(43,44,31,.30)');r.addColorStop(.52,'rgba(44,40,30,.14)');r.addColorStop(1,'rgba(44,40,30,0)');
+  g.fillStyle=r;g.fillRect(0,0,128,128);return c;
+}
+export function mountInterior(host) {
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)'),cache=new Map(),texes=new Map(),meshes=[],mats=[];
+  const paint=document.createElement('div'),shadow=document.createElement('div');
+  paint.className='interior-paint';shadow.className='interior-shadow';paint.append(shadow);host.append(paint);
+  host.dataset.renderer='paint';host.dataset.sceneAssets='loading';
+  let active=false,disposed=false,g,w=0,h=0,figure,background,wanted='',rev=0;
+  let T,renderer,scene,cam,quad,contextLost=false,gpuAttempted=false,frameId=0,last=0,age=0;
+  let modelReady=false,needsRender=true;
+  const picture=(file,cls)=>{if(!cache.has(file))cache.set(file,load(file,cls));return cache.get(file)};
+  const stop=()=>{cancelAnimationFrame(frameId);frameId=0;last=0};
+  const wake=()=>{if(!disposed&&active&&!document.hidden&&modelReady&&!frameId)frameId=requestAnimationFrame(frame)};
+  const wantedPaint=()=>{paint.style.visibility='visible';if(renderer)renderer.domElement.style.visibility='hidden';host.dataset.renderer='paint'};
+  function gpuTexture(im) {
+    let t=texes.get(im);if(!t){t=new T.Texture(im);t.colorSpace=T.SRGBColorSpace;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.needsUpdate=true;texes.set(im,t)}return t;
+  }
+  async function initGPU(){
+    if(gpuAttempted||new URLSearchParams(location.search).get('sceneRenderer')==='paint')return;gpuAttempted=true;
+    try{
+      T=await import('three');if(disposed)return;
+      renderer=new T.WebGLRenderer({alpha:false,antialias:false,powerPreference:'low-power'});
+      renderer.outputColorSpace=T.SRGBColorSpace;renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.75));
+      const canvas=renderer.domElement;canvas.className='interior-webgl';canvas.setAttribute('aria-hidden','true');canvas.style.visibility='hidden';host.append(canvas);
+      canvas.addEventListener('webglcontextlost',lost);canvas.addEventListener('webglcontextrestored',restored);
+      scene=new T.Scene();cam=new T.OrthographicCamera(0,w,h,0,.1,5);cam.position.z=2;quad=new T.PlaneGeometry(1,1);
+      for(const [i,image] of [background,shadowCanvas(),figure].entries()){
+        const m=new T.MeshBasicMaterial({map:gpuTexture(image),transparent:i>0,depthTest:false,depthWrite:false,toneMapped:false});
+        const mesh=new T.Mesh(quad,m);mesh.renderOrder=i;scene.add(mesh);mats.push(m);meshes.push(mesh);
+      }
+      gpuSize();needsRender=true;wake();
+    }catch{wantedPaint()}
+  }
+  function lost(e){e.preventDefault();contextLost=true;wantedPaint();needsRender=true;wake()}
+  function restored(){contextLost=false;gpuSize();needsRender=true;wake()}
+  function gpuSize(){if(!renderer||!cam)return;renderer.setSize(w,h,false);cam.right=w;cam.top=h;cam.updateProjectionMatrix()}
+  function applyLayout(){
+    if(!g||!figure||!background)return;
+    pos(background,g.room);pos(shadow,g.shadow);pos(figure,g.figure);
+    host.dataset.characterX=g.seat.x.toFixed(2);host.dataset.characterY=g.seat.y.toFixed(2);
+    needsRender=true;wake();
+  }
+  async function layout() {
+    if(!active||disposed)return;
+    const W=host.clientWidth,H=host.clientHeight;if(!W||!H)return;
+    if(W===w&&H===h&&g&&wanted===g.file&&modelReady){needsRender=true;wake();return}
+    w=W;h=H;g=interiorGeometry(w,h);gpuSize();
+    const newFile=g.file;
+    if(newFile!==wanted||!modelReady){
+      wanted=newFile;const current=++rev;
+      try {
+        const [bg,person]=await Promise.all([picture(newFile,'interior-background'),picture('meditator.webp','interior-meditator')]);
+        if(disposed||current!==rev)return;
+        background=bg;figure=person;paint.replaceChildren(background,shadow,figure);modelReady=true;
+        host.dataset.painting=newFile;
+        if(mats[0])mats[0].map=gpuTexture(background);
+        applyLayout();initGPU();
+        // A network load alone does not guarantee the fallback was composited.
+        // Publish readiness after decoded pixels have been laid out and painted.
+        requestAnimationFrame(()=>requestAnimationFrame(()=>{if(!disposed&&current===rev)host.dataset.sceneAssets='ready'}));
+      }catch{if(!disposed&&current===rev){host.dataset.sceneAssets='unavailable';wantedPaint()}}
+    }else applyLayout();
+  }
+  function move(mesh,r){mesh.position.set(r.x+r.w*.5,h-r.y-r.h*.5,0);mesh.scale.set(r.w,r.h,1)}
+  function frame(t) {
+    frameId=0;if(!active||document.hidden||disposed||!modelReady)return;
+    if(!needsRender && t-last<40){if(!reduce.matches)wake();return}
+    const dt=last?Math.min(.08,(t-last)/1000):0;last=t;age+=dt;
+    const breath=reduce.matches?0:.0035*Math.sin(age*1.12);
+    // Scale around the seated hem, never slide or levitate over the stone.
+    figure.style.transform='scale('+(1-breath*.15)+','+(1+breath)+')';
+    if(renderer&&meshes.length===3&&!contextLost){
+      const r=g.figure,fw=r.w*(1-breath*.15),fh=r.h*(1+breath);
+      move(meshes[0],g.room);move(meshes[1],g.shadow);move(meshes[2],{x:g.seat.x-fw*.5,y:g.seat.y-fh*.995,w:fw,h:fh});
+      try {renderer.render(scene,cam);paint.style.visibility='hidden';renderer.domElement.style.visibility='visible';host.dataset.renderer='three'}
+      catch{contextLost=true;wantedPaint()}
+    }
+    needsRender=false;
+    if(!reduce.matches)wake();
+  }
+  function visibility(){stop();if(!document.hidden){needsRender=true;wake()}}
+  function motionChange(){needsRender=true;wake()}
+  const ro=typeof ResizeObserver==='function'?new ResizeObserver(layout):null;
+  if(ro)ro.observe(host);else window.addEventListener('resize',layout);
+  reduce.addEventListener('change',motionChange);document.addEventListener('visibilitychange',visibility);
+  return {
+    setActive(yes){active=yes;stop();if(yes){layout();needsRender=true;wake()}},
+    dispose(){disposed=true;active=false;rev++;stop();ro?.disconnect();window.removeEventListener('resize',layout);reduce.removeEventListener('change',motionChange);document.removeEventListener('visibilitychange',visibility);
+      if(renderer){renderer.domElement.removeEventListener('webglcontextlost',lost);renderer.domElement.removeEventListener('webglcontextrestored',restored);renderer.domElement.remove()}
+      texes.forEach(t=>t.dispose());mats.forEach(m=>m.dispose());quad?.dispose();renderer?.dispose();paint.remove()}
+  };
+}

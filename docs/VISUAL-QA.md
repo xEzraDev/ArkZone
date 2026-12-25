@@ -1,5 +1,7 @@
 # ArkZone • Painted game HUD verification
 
+> **Historical playable scope:** this report describes prior versions. The current session-only playtest intentionally removes other navigation and player save/restore from the active UI. See [current interior scope and QA](INTERIOR-QA.md).
+
 The startup screen is the playable cultivation lobby. The status rail shows the character's realm, Qi and vitality. The center field presents a seated swordsman in a painted mountain retreat; the command panel and persistent dock operate the game. No promotional page or “enter game” gate sits in front of it.
 
 ## Before and after

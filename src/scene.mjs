@@ -48,7 +48,7 @@ export function mountLandscape(host){
   host.removeAttribute('aria-hidden');if(!host.hasAttribute('tabindex'))host.tabIndex=0;
   host.style.touchAction='none';host.style.cursor='grab';host.style.overscrollBehaviorX='none';host.dataset.renderer='paint';host.dataset.citySource=artFiles.panorama;
   const imgs={sun:disk('sun'),moon:disk('moon'),mist:mistBrush()},aspects={},nodes={},mats={},meshes={},textures=[];
-  let renderer,scene,camera,quad,caveGroup,webglLost=false,or,oi,inView=true,disposed=false,ready=false,raf=0,timer=0,last=0,previousView='';
+  let renderer,scene,camera,quad,caveGroup,webglLost=false,or,oi,inView=true,suspended=false,disposed=false,ready=false,raf=0,timer=0,last=0,previousView='';
   let w=1,h=1,pan=0,velocity=0,drag=null,geometry=null,motionTime=0,previousTrack='';
   const listeners=[];const on=(obj,name,fn,opt)=>{obj.addEventListener(name,fn,opt);listeners.push(()=>obj.removeEventListener(name,fn,opt))};
   function phase(now){if(cycle!==null)return (basePhase+(now-start)/(cycle*1000))%1;return forcedPhase??solarPhase(new Date());}
@@ -84,8 +84,8 @@ export function mountLandscape(host){
   }
   function fallback(){paint.style.visibility='visible';if(renderer)renderer.domElement.style.visibility='hidden';host.dataset.renderer='paint';}
   function cancel(){if(raf)cancelAnimationFrame(raf);if(timer)clearTimeout(timer);raf=timer=0;}
-  function wake(){if(!disposed&&!document.hidden&&inView){if(timer){clearTimeout(timer);timer=0}if(!raf)raf=requestAnimationFrame(frame);}}
-  function frame(now){raf=0;if(disposed||!inView||document.hidden)return;
+  function wake(){if(!disposed&&!suspended&&!document.hidden&&inView){if(timer){clearTimeout(timer);timer=0}if(!raf)raf=requestAnimationFrame(frame);}}
+  function frame(now){raf=0;if(disposed||suspended||!inView||document.hidden)return;
     const dt=Math.min(64,Math.max(0,last?now-last:0));last=now;
     if(!drag&&Math.abs(velocity)>.01){pan+=velocity*dt;velocity*=Math.exp(-dt/150);if(geometry&&(pan<=geometry.min||pan>=geometry.max))velocity=0;}
     if(!reduced.matches)motionTime+=dt*.001;
@@ -107,6 +107,7 @@ export function mountLandscape(host){
     if(e.type==='pointerup'&&!d.moved&&geometry){const r=host.getBoundingClientRect();if(withinAbode(e.clientX-r.left,e.clientY-r.top,geometry))enter('pointer');}
     try{host.releasePointerCapture(e.pointerId)}catch{}wake();}
   function key(e){if(e.altKey||e.ctrlKey||e.metaKey)return;const step=Math.max(45,w*.19);if(e.key==='ArrowLeft')pan-=step;else if(e.key==='ArrowRight')pan+=step;else if(e.key==='Home')pan=0;else if(e.key==='Enter'){if(geometry&&Math.abs(geometry.layers.plaque.x+geometry.layers.plaque.w/2-w/2)<w/2)enter('keyboard');}else return;e.preventDefault();velocity=0;pan=clamp(pan,geometry.min,geometry.max);wake();}
+  on(host,'abode:visibility',e=>{suspended=e.detail?.active===false;last=0;if(suspended){velocity=0;cancel()}else wake()});
   on(host,'pointerdown',down);on(host,'pointermove',move,{passive:false});for(const evt of ['pointerup','pointercancel','lostpointercapture'])on(host,evt,up);on(host,'keydown',key);
   on(host,'dragstart',e=>e.preventDefault());on(host,'touchstart',e=>{if(e.touches.length===1&&(e.touches[0].clientX<20||e.touches[0].clientX>window.innerWidth-20))e.preventDefault()},{passive:false});
   on(reduced,'change',()=>{if(reduced.matches)velocity=0;wake()});on(document,'visibilitychange',()=>{last=0;if(document.hidden)cancel();else wake()});

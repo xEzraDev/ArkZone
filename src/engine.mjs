@@ -63,7 +63,47 @@ function getView(s,warning,offlineSeconds){
     recipes:Object.values(RECIPES).map(r=>({id:r.id,name:r.name,description:Object.entries(r.cost).map(([k,n])=>n+' '+ITEM_NAMES[k]).join(' · '),available:canCraft(s.economy,r.id)})),
     consumables:Object.entries(CONSUMABLES).map(([id,v])=>({id,name:v.name,heal:v.hp})),warning,offlineSeconds,lastOutcome:s.lastOutcome};
 }
-export function createEngine({storage,now=()=>Date.now()}={}){
+// Live City preview: one page document owns one cultivation session. New documents
+// never read, write, remove or migrate a save. Navigation only changes the scene.
+// Tabs suspended while the document survives catch up from this in-memory clock.
+export function createSessionEngine({now=()=>Date.now()}={}){
+  const progression=createProgression(),listeners=new Set();
+  let started=false,disposed=false,lastTick=now();
+  const snapshot=()=>({
+    hasCultivated:started,activity:started?'cultivate':'lobby',
+    qi:progression.qi,realm:getRealm(progression),mastery:getMastery(progression),
+    hp:100,maxHp:100,offlineSeconds:0,warning:''
+  });
+  const emit=()=>{const v=snapshot();for(const f of listeners)f(v);};
+  function tick(at=now(),notify=true){
+    if(disposed||!Number.isFinite(at)||at<lastTick)return;
+    if(started){
+      const steps=Math.floor((at-lastTick)/STEP_MS);
+      if(steps){
+        tickCultivation(progression,steps*STEP_MS/1000);
+        lastTick+=steps*STEP_MS; // retain unfinished fractional step
+        if(notify)emit();
+      }
+    }else lastTick=at; // idle time is never credit
+  }
+  function action(kind){
+    if(disposed||started||kind!=='cultivate')return false;
+    tick(now(),false);
+    started=true;emit();return true;
+  }
+  return {getView:snapshot,action,tick,
+    subscribe(fn){
+      if(disposed)return ()=>{};
+      listeners.add(fn);fn(snapshot());return ()=>listeners.delete(fn);
+    },
+    persist:()=>false, // compatibility hook only; no persistence backend exists
+    dispose(){disposed=true;listeners.clear();}
+  };
+}
+// Legacy systems stay available for development tests, not the live preview.
+export function createEngine(options={}){
+  if(options.sessionOnly)return createSessionEngine(options);
+  const {storage,now=()=>Date.now()}=options;
   const restored=load(storage,now(),createInitialState);
   const s=restored.state;let warning=restored.warning??'';
   const corrected=normalizeState(s);

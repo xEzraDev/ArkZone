@@ -1,5 +1,7 @@
 # GitHub Pages package verification
 
+> **Historical playable scope:** this report describes prior versions. The current session-only playtest intentionally removes other navigation and player save/restore from the active UI. See [current interior scope and QA](INTERIOR-QA.md).
+
 The packaged `docs/` directory was served locally at the case-sensitive project path `/ArkZone/`, rather than at a host root. The verification used Chromium with Three.js/WebGL and a 390 × 844 mobile touch viewport. This is a release-package test, not a physical iPhone Safari test or a check of the public URL.
 
 - The game (not a landing page) loaded. Its 11 requested URLs, including HTML, code and art, stayed under `/ArkZone/`. No HTTP failures, failed requests, external requests or JavaScript errors were observed.

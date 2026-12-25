@@ -1,5 +1,7 @@
 # ArkZone local saves
 
+> **Current playtest:** saving and restore are disabled. The following design and tests describe a future-facing module only, not the current session-only game. Refresh begins a new player. See [Abode interior](ABODE-INTERIOR.md).
+
 The engine runs on the device. V1 stores a JSON snapshot under `arkzone.save.v1` in the current site's `localStorage`. This is not an account or cloud save: Safari on one iPhone and a desktop browser keep separate characters. Removing site data removes that browser's character.
 
 ## Host contract

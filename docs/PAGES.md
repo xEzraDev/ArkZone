@@ -17,13 +17,13 @@ Developers and players use the same `main` branch; no `gh-pages` branch is requi
    Subsequent pushes with changed published files deploy automatically.
 5. Wait for the Pages deployment to succeed, then open the URL above. Verify that
    it shows the floating city and not the repository README. On iPhone, try
-   portrait swiping, tapping the world-anchored Abode plaque, and all bottom tabs.
+   portrait swiping, tapping the world-anchored Abode plaque, entering its interior, starting Cultivate once, and returning to the city. Refresh must reset progression in this milestone.
 
 `docs/pages-build.json` records the byte count and SHA-256 of each shipped file.
 The release includes the complete [Three.js MIT license](third-party/three-LICENSE.txt)
 from the pinned package alongside its compiled engine.
 The packaging script replaces only its selected paths and obsolete, previously
-recorded fingerprinted JS/CSS bundles; it does not clean out this documentation.
+recorded fingerprinted JS/CSS bundles and retired game artwork; it does not clean out this documentation.
 To try the exact static release before pushing, serve `docs/` with a local HTTP
 server (not a file:// URL). To test path prefixes locally, mount that folder
 under `/ArkZone/`. Do not serve the source-tree index directly on Pages.
