@@ -1,0 +1,52 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createEngine} from '../src/engine.mjs';
+
+test('a fresh cultivator can forge, lose an expedition, heal, and resume gathering after reload', () => {
+  let clock = 100_000;
+  const db = new Map();
+  const storage = { getItem: k => db.get(k) ?? null, setItem: (k, v) => db.set(k, v) };
+  const open = () => createEngine({storage, now: () => clock});
+  let engine = open();
+  const view = () => engine.getView();
+  const advance = ms => {clock += ms; engine.tick();};
+
+  advance(60_000);
+  assert.ok(engine.action('breakthrough'));
+  assert.equal(view().realm.name, 'Breath Gathering');
+  assert.ok(engine.action('gather'));
+  advance(48_000);
+  assert.ok(engine.action('craft', 'pill'));
+  assert.equal(view().inventory.pill, 1);
+  assert.ok(engine.action('fight', 'mist-hare'));
+  advance(11_000);
+  assert.ok(view().combat.kills >= 3);
+  const ore = view().combat.pendingLoot.ore;
+  assert.equal(view().inventory.ore, 0);
+  assert.ok(engine.action('leave'));
+  assert.equal(view().inventory.ore, ore);
+  assert.ok(engine.action('craft','sword'));
+  assert.ok(view().gearBonus > 0);
+  const banked = {...view().inventory};
+
+  assert.ok(engine.action('fight', 'jade-warden'));
+  advance(120_000);
+  assert.equal(view().activity, 'lobby');
+  assert.equal(view().hp, 0);
+  assert.deepEqual(view().inventory, banked);
+  assert.ok(engine.action('consume', 'pill'));
+  assert.equal(view().hp, 64);
+  assert.equal(view().inventory.pill, 0);
+  assert.ok(engine.action('gather'));
+  engine.dispose();
+  clock += 120_000;
+  engine = open();
+  const awarded = view().inventory.herb;
+  assert.equal(awarded, banked.herb + 10);
+  assert.equal(view().hp, 64);
+  assert.equal(view().realm.name, 'Breath Gathering');
+  engine.dispose();
+  engine = open();
+  assert.equal(view().inventory.herb, awarded);
+  engine.dispose();
+});

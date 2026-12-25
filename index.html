@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#f1eee5">
+  <title>ArkZone · Mountain Retreat</title>
+  <meta name="description" content="ArkZone’s single-player idle cultivation engine. Cultivate qi, practice sword mastery and venture into the wilds.">
+  <link rel="stylesheet" href="./src/ui.css">
+</head>
+<body>
+<svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="i-seal" viewBox="0 0 40 40"><path d="M20 3 36 12v16L20 37 4 28V12Z M20 9v22 M9 24l8-12 8 15 4-7 3 5 M10 29l8 3"/></symbol>
+  <symbol id="i-retreat" viewBox="0 0 24 24"><path d="m2 19 7-11 6 11m-4-7 3-5 8 12H2m6-8 2 2 1-1"/><circle cx="18" cy="5" r="2"/></symbol>
+  <symbol id="i-hunt" viewBox="0 0 24 24"><path d="m5 19 4-4m-3-2 5 5m-2-4L18 4l2-1-1 5-8 8M3 21l2-2"/></symbol>
+  <symbol id="i-workshop" viewBox="0 0 24 24"><path d="M8 5h8m-6 0v5l-5 7a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-7V5m-6 10c3-2 5 1 8-1"/><path d="m6 3 1 1m11 6 1-1"/></symbol>
+  <symbol id="i-satchel" viewBox="0 0 24 24"><path d="m8 4 2 5c-4 3-6 6-5 9 1 3 13 3 14 0 1-3-1-6-5-9l2-5-4 1Z M9 9h6m-3 4v4"/></symbol>
+  <symbol id="i-leaf" viewBox="0 0 24 24"><path d="M4 20C1 8 12 8 19 4c3 12-3 16-11 13m-4 3L15 9"/></symbol>
+</svg>
+<header class="topbar"><div class="shell brandrow">
+  <div class="identity"><span class="brandseal"><svg><use href="#i-seal"/></svg></span><span class="wordmark">ArkZone</span><span class="branddivider"></span><span class="edition">Cultivation chronicle</span></div>
+  <span class="edition-number" aria-label="Engine prototype 01"><i></i> Engine 01</span>
+</div></header>
+<main class="shell spread" id="ark-app">
+  <noscript>This prototype needs JavaScript for its local simulation.</noscript>
+  <section class="illustration" aria-labelledby="location">
+    <div class="landscape" id="landscape" aria-hidden="true">
+      <span class="fallback-sun"></span><span class="fallback-ridge far"></span><span class="fallback-ridge near"></span>
+    </div>
+    <div class="atmosphere"></div>
+    <div class="land-content"><div class="plate"><i></i> Field atlas <b>/</b> 01</div>
+      <div class="land-legend"><p class="folio">THE EASTERN RANGE</p><h1 id="location">The Quiet Reach</h1>
+      <p id="scene-caption">A mountain retreat for the first steps of cultivation.</p></div>
+    </div>
+  </section>
+  <section class="journal" aria-label="Cultivator journal">
+    <header class="journal-head"><div><p class="eyebrow">Cultivator’s journal</p><h2 id="section-title">Retreat</h2></div><span id="activity-chip" class="activity-chip"></span></header>
+    <nav class="tabs" aria-label="Journal sections">
+      <button type="button" data-tab="retreat" aria-current="page"><svg><use href="#i-retreat"/></svg>Retreat</button>
+      <button type="button" data-tab="hunt"><svg><use href="#i-hunt"/></svg>Hunt</button>
+      <button type="button" data-tab="workshop"><svg><use href="#i-workshop"/></svg>Workshop</button>
+      <button type="button" data-tab="satchel"><svg><use href="#i-satchel"/></svg>Satchel</button>
+    </nav>
+    <div id="journal-page"></div>
+    <p id="action-note" role="status" class="action-note"></p>
+    <p id="save-warning" role="status" class="notice" hidden></p>
+    <p id="offline-note" class="fineprint" hidden></p>
+  </section>
+  <aside class="record" aria-label="Cultivator record">
+    <div class="record-head"><h2>Character record</h2><span class="folio">FIELD NOTES / 01</span></div>
+    <div class="records"><div><p class="metric-label">Realm</p><strong id="record-realm"></strong></div><div><p class="metric-label">Vitality</p><strong id="record-hp"></strong></div><div><p class="metric-label">Sword mastery</p><strong id="record-mastery"></strong></div></div>
+  </aside>
+</main>
+<footer class="shell colophon"><span>ArkZone <b>/</b> Cultivation engine</span><span>Single player · Local save</span></footer>
+<script type="module" src="./src/main.mjs"></script>
+</body></html>
