@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#192d2a">
+  <title>ArkZone · Quiet Reach</title>
+  <script type="module" crossorigin src="./assets/index-Da9-35M8.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index--sZli4W5.css">
+</head>
+<body>
+<main id="ark-app" class="game-shell" aria-label="ArkZone cultivation game" data-compact="true">
+  <noscript>Enable JavaScript to play ArkZone.</noscript>
+  <header class="player-rail" aria-label="Player status">
+    <div class="player-id">
+      <span class="sigil" aria-hidden="true" lang="zh">修</span>
+      <div class="player-info"><span class="player-title">Wandering Cultivator</span>
+        <div class="rank-line"><strong id="record-realm" class="realm-tag">Mortal</strong><span class="mastery-tag"><span aria-hidden="true">/</span> <span class="sr-only">Sword mastery: </span><span id="record-mastery">Third Rate Swordsman I</span></span></div>
+      </div>
+    </div>
+    <div class="resources">
+      <div class="resource"><span>Qi</span><strong id="hud-qi">0</strong></div>
+      <div class="resource"><span>Vitality</span><strong id="record-hp">100 / 100</strong></div>
+    </div>
+  </header>
+  <section class="world-area" aria-labelledby="location">
+    <h1 id="location" class="sr-only">Quiet Reach</h1>
+    <div class="landscape" id="landscape" role="region" tabindex="0" aria-label="Floating cultivation city panorama" aria-describedby="pan-instructions scene-caption"></div>
+    <p id="pan-instructions" class="sr-only">Explore the landscape by swiping, dragging, or pressing the left and right arrow keys. Tap the cave dwelling or press Enter when its Abode sign is in view to open cultivation.</p>
+    <p id="scene-caption" class="sr-only"></p>
+    <span class="pan-tip" aria-hidden="true"><span class="touch-tip">Swipe to explore</span><span class="mouse-tip">Drag to explore</span></span>
+  </section>
+  <section class="command" aria-labelledby="section-title">
+    <header class="command-head">
+      <div class="head-ink"><h2 id="section-title">Cultivation</h2><span id="activity-chip" class="activity-chip"></span></div>
+      <button type="button" class="panel-toggle" id="panel-toggle" aria-expanded="false" aria-controls="command-scroll" aria-label="Open cultivation panel">Open</button>
+    </header>
+    <div class="command-scroll" id="command-scroll">
+      <div id="journal-page"></div>
+      <p id="action-note" role="status" class="action-note"></p>
+      <p id="save-warning" role="status" class="notice" hidden></p>
+      <p id="offline-note" class="fineprint" hidden></p>
+    </div>
+  </section>
+  <nav class="command-dock" aria-label="Game actions">
+    <button type="button" data-tab="retreat" aria-current="page"><span class="nav-art" aria-hidden="true"></span><span>Retreat</span></button>
+    <button type="button" data-tab="hunt"><span class="nav-art" aria-hidden="true"></span><span>Hunt</span></button>
+    <button type="button" data-tab="workshop"><span class="nav-art" aria-hidden="true"></span><span>Workshop</span></button>
+    <button type="button" data-tab="satchel"><span class="nav-art" aria-hidden="true"></span><span>Satchel</span></button>
+  </nav>
+</main>
+</body></html>

@@ -1,0 +1,29 @@
+# ArkZone web playtest
+
+GitHub Pages serves the game itself, not a landing page. The release target is
+**https://xezradev.github.io/ArkZone/** (including the trailing slash).
+Developers and players use the same `main` branch; no `gh-pages` branch is required.
+
+## Build and publish
+
+1. Use Node 22.12+ or Node 24 and run `npm ci` at the repository root.
+2. Run `npm run pages`. This runs the engine tests, builds the game with relative
+   URLs, then copies its entry point, hashed bundles and active artwork into
+   `docs/`. The original city JPEG is copied without re-encoding. The two
+   unused prototype paintings are not part of the release.
+3. Review and commit the source changes and generated `docs/` files to `main`.
+4. For the initial deployment, in the repository's **Settings → Pages → Build and
+   deployment**, choose **Deploy from a branch**, **main**, **/docs**, then **Save**.
+   Subsequent pushes with changed published files deploy automatically.
+5. Wait for the Pages deployment to succeed, then open the URL above. Verify that
+   it shows the floating city and not the repository README. On iPhone, try
+   portrait swiping, tapping the world-anchored Abode plaque, and all bottom tabs.
+
+`docs/pages-build.json` records the byte count and SHA-256 of each shipped file.
+The release includes the complete [Three.js MIT license](third-party/three-LICENSE.txt)
+from the pinned package alongside its compiled engine.
+The packaging script replaces only its selected paths and obsolete, previously
+recorded fingerprinted JS/CSS bundles; it does not clean out this documentation.
+To try the exact static release before pushing, serve `docs/` with a local HTTP
+server (not a file:// URL). To test path prefixes locally, mount that folder
+under `/ArkZone/`. Do not serve the source-tree index directly on Pages.

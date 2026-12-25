@@ -1,0 +1,53 @@
+{
+  "format": 1,
+  "files": {
+    "art/abode/cave-match.webp": {
+      "bytes": 72578,
+      "sha256": "1b8f95de58d294fe5e125dad292799e5056fc6f679e3560146456546d73481c2"
+    },
+    "art/abode/city.jpg": {
+      "bytes": 283587,
+      "sha256": "dc2eef8004eac1a9999ae55221ca796639d47bfc19a548caa88db9758c946ad9"
+    },
+    "art/abode/far-match.webp": {
+      "bytes": 12664,
+      "sha256": "375c7d65299df64da6aa8e4054ad779c744c75423619ee54e42878e4f619f63e"
+    },
+    "art/abode/fore-match.webp": {
+      "bytes": 54610,
+      "sha256": "7c6ea391cc5b700329811d8c45a484c8660a7d540ab3f49af4ab435aa7a02cc8"
+    },
+    "art/abode/plaque.webp": {
+      "bytes": 127042,
+      "sha256": "f04dc96040819e75794f938106674713f1cb5afce41699880c08b05650f4c2a2"
+    },
+    "art/hud/bar.webp": {
+      "bytes": 15160,
+      "sha256": "1bcb82b7af37df4cc19be2aa6b07042b8063e4d2fe4896e78fbfc092f5f1e81f"
+    },
+    "art/hud/icons.webp": {
+      "bytes": 39746,
+      "sha256": "b32418f5f70633c79becd4f059302e4878cc4088e46e22731435686da9a7b9a1"
+    },
+    "assets/index--sZli4W5.css": {
+      "bytes": 13336,
+      "sha256": "cf8454c2ff05f4059c32e152491f6577cb6202340ae451749be3179712b9c890"
+    },
+    "assets/index-Da9-35M8.js": {
+      "bytes": 39950,
+      "sha256": "dafddc5276b53c90487a7264a9ba70969c849e5f1255f50ac4455bfffe0e1b04"
+    },
+    "assets/three.module-Dcbj-bkz.js": {
+      "bytes": 704691,
+      "sha256": "ff8d2693deb85f3107947c50bb68802a4b72346b16ad8ca29c58897887c2d443"
+    },
+    "index.html": {
+      "bytes": 3339,
+      "sha256": "93f6202f064990755f2556d7941bf29e9d86f7b530debf47dfca75e462c4cfc3"
+    },
+    "third-party/three-LICENSE.txt": {
+      "bytes": 1081,
+      "sha256": "bfe119ea4fd413f5f7ca3fcd63adb0c4a073ed39daa2fe7d3e6b769e21272601"
+    }
+  }
+}
