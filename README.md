@@ -113,7 +113,8 @@ ArkZone/
 │   ├── combat.mjs          Future combat system
 │   ├── economy.mjs         Future gathering and crafting
 │   └── persistence.mjs     Future save system
-├── public/art/             Source game artwork
+├── art/                    Private working artwork and references
+├── public/art/             Approved source game artwork
 ├── tests/                  Unit tests and browser QA
 ├── scripts/                Build and packaging utilities
 ├── documentation/          Project guides and QA reports
@@ -121,6 +122,8 @@ ArkZone/
 ├── LICENSE
 └── README.md
 ```
+
+Working reference and upscaled artwork belongs in [`art/`](art/README.md). Only artwork approved for the game should be moved to `public/art/` and included in the published build.
 
 ## Quality & testing
 

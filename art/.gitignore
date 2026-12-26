@@ -1,0 +1,5 @@
+# Unapproved reference and working image files stay local.
+references/*
+!references/.gitkeep
+upscaled/*
+!upscaled/.gitkeep
