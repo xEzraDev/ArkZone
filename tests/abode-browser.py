@@ -18,11 +18,14 @@ class Quiet(SimpleHTTPRequestHandler):
 s=ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Quiet,directory=str(args.dist)));threading.Thread(target=s.serve_forever,daemon=True).start();url=f'http://127.0.0.1:{s.server_port}/ArkZone/';log=[]
 # Independent approved release fixtures. Do not read expectations from the build.
 APPROVED_UPSCALES={
- 'city.jpg':((3072,1316),'96e55d008dcbdde2ffff7c60ce279caba2ba189a968e3fdf8872e8ced7ca18f6'),
- 'far-match.webp':((3846,1636),'3a55b9adca83a7aede90de4fd230b263aa3475babbbf48c058ccfda5aa551596'),
+ 'city-sky.webp':((1536, 658),'cd46fba2c77d72b5344fd8a04084568a9e7edd03e809032cf56e4a0da26b8001'),
+ 'city-distant.webp':((2304, 987),'f0247272688eb582365ca9ea980589e4195f231ea0403e18e905cbe266739c1a'),
+ 'city-middle.webp':((3072, 1316),'a4de4f3f71bda124aed71a5d93e47bf610089ddd42eb891d6774f459886dc17b'),
+ 'city-near.webp':((2736, 987),'4136668ebaedaae606cabebea342f1660decc00e812830788730f1e917cc15b0'),
+ 'city-deck.webp':((372, 284),'670e539b6154ed04d2d11549369fba6df9bbb9481682f3677e2af43fd921ebc8'),
  'cave-match.webp':((1236,578),'341cb2fe878b3610cd638d0175093d19faaa4a388539d8b11747009bb38d1411'),
 }
-CITY_SHA=APPROVED_UPSCALES['city.jpg'][1]
+CITY_SHA='96e55d008dcbdde2ffff7c60ce279caba2ba189a968e3fdf8872e8ced7ca18f6'
 PORTRAIT_CAVE_SHA='f0b22a9c2c546034ddc3dc3bc11142dd25aa9e53411de4781c4e8e41950b52c7'
 WIDE_CAVE_SHA='53bb2750c91ab7a667847493a454bbdb7f595eb96987e013716d5b66414a14c5'
 def check(condition,*data):
@@ -36,22 +39,22 @@ def touch(pg,cdp,x1,x2,y):
  cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
  pg.wait_for_timeout(350)
 def snap(pg):
- return pg.locator('#landscape').evaluate("""e=>{let r=a=>{if(!a)return null;let b=a.getBoundingClientRect();return {x:b.x,y:b.y,w:b.width,h:b.height}},ls={};for(let n of ['far','panorama','cave','plaque','fore'])ls[n]=r(e.querySelector('.abode-'+n)||e.querySelector('[data-layer="'+n+'"]'));return {scene:r(e),d:{...e.dataset},ls,where:location.href,x:scrollX,y:scrollY,doc:[document.documentElement.scrollWidth,document.documentElement.scrollHeight],viewport:[innerWidth,innerHeight],history:history.length}}""")
+ return pg.locator('#landscape').evaluate("""e=>{let r=a=>{if(!a)return null;let b=a.getBoundingClientRect();return {x:b.x,y:b.y,w:b.width,h:b.height}},ls={};for(let n of ['far','distant','panorama','cityNear','deck','cave','plaque','fore'])ls[n]=r(e.querySelector('.abode-'+n)||e.querySelector('[data-layer="'+n+'"]'));return {scene:r(e),d:{...e.dataset},ls,where:location.href,x:scrollX,y:scrollY,doc:[document.documentElement.scrollWidth,document.documentElement.scrollHeight],viewport:[innerWidth,innerHeight],history:history.length}}""")
 def capture(pg,name):
  pg.screenshot(path=str(BASE/(name+'.png')),timeout=20000)
 def samples(before,after):
  a,b=before['ls'],after['ls'];d=abs(float(after['d']['pan'])-float(before['d']['pan']))
  check(d>20,'not a real pan',before,after)
  vals={}
- if any(not a[k] or not b[k] for k in ['far','panorama','cave','plaque','fore']):raise AssertionError(('geometry mirrors absent',a,b))
+ if any(not a[k] or not b[k] for k in ['far','distant','panorama','cityNear','deck','cave','plaque','fore']):raise AssertionError(('geometry mirrors absent',a,b))
  for k in a:
   if a[k] and b[k]:vals[k]=(b[k]['x']-a[k]['x'])/d
- for k in ['cave','plaque']:
+ for k in ['deck','cave','plaque']:
   check(k in vals and abs(abs(vals[k])-1)<.025,'cave/plaque displacement not unit factor',k,d,vals)
  check(abs(vals['cave']-vals['plaque'])<.007,'plaque drift',vals)
  check(abs(a['plaque']['y']-b['plaque']['y'])<1,'vertical plaque drift',a,b)
  if all(k in vals for k in ('far','panorama','fore')):
-  check(.1<abs(vals['far'])<.45 and .99<abs(vals['panorama'])<1.01 and 1.1<abs(vals['fore'])<1.51,'layer depth factors wrong',vals)
+  check(.1<abs(vals['far'])<.45 and .76<abs(vals['distant'])<.80 and .99<abs(vals['panorama'])<1.01 and 1.1<abs(vals['fore'])<1.51,'layer depth factors wrong',vals)
  return vals
 def media(pg):
  return pg.evaluate("""()=>Array.from(performance.getEntriesByType('resource')).map(s=>new URL(s.name).pathname)""")
@@ -378,7 +381,7 @@ def case(browser,label,w,h,webgl,phase,mobile,notch=None):
   check(before['doc']==[w,h],'viewport overflow',before)
   g=before['scene'];cdp=c.new_cdp_session(pg);info={'id':label,'viewport':[w,h],'renderer':before['d']['renderer'],'default':before,'layout':met,'assets':sorted(set(media(pg)+seen)),'states':{}}
   if label in ('phone','desktop','fallback'):info['inputGuards']=input_guard(pg,cdp,mobile)
-  for suffix in ('far-match.webp','city.jpg','cave-match.webp','fore-match.webp','plaque-jade.webp','bottom-rail.webp','circle.webp','circle-empty.webp','spirit-stones.webp'):check(any(i.endswith(suffix) for i in info['assets']),'missing art',suffix,info['assets'])
+  for suffix in ('city-sky.webp','city-distant.webp','city-middle.webp','city-near.webp','city-deck.webp','cave-match.webp','fore-match.webp','plaque-jade.webp','bottom-rail.webp','circle.webp','circle-empty.webp','spirit-stones.webp'):check(any(i.endswith(suffix) for i in info['assets']),'missing art',suffix,info['assets'])
   verified={}
   for response in art_responses:
    name=response.url.partition('?')[0].rsplit('/',1)[-1];size,digest=APPROVED_UPSCALES[name]
@@ -390,7 +393,7 @@ def case(browser,label,w,h,webgl,phase,mobile,notch=None):
   info['upscaledRuntimeArt']=verified
   check(not any(i.endswith('/panorama.webp') or i.endswith('/art/abode/cave.webp') for i in info['assets']),'old generated city/cave still requested')
   decoded_city=pg.locator('.abode-panorama').evaluate("e=>[e.currentSrc||e.src,e.naturalWidth,e.naturalHeight]")
-  check(decoded_city[0].endswith('/art/abode/city.jpg') and decoded_city[1:]==list(APPROVED_UPSCALES['city.jpg'][0]) and before['d'].get('citySource')=='city.jpg','wrong actual city texture',decoded_city)
+  check(decoded_city[0].endswith('/art/abode/city-middle.webp') and decoded_city[1:]==list(APPROVED_UPSCALES['city-middle.webp'][0]) and before['d'].get('citySource')=='city.jpg' and before['d'].get('cityRig')=='layered','wrong actual city texture',decoded_city)
   info['source_city_sha256']=CITY_SHA
   if label in ('phone','desktop','fallback','notch'):info['alphaCity']=visible_alpha(pg,args.dist,BASE,label+'-city-alpha')
   for name in ['cave','plaque']:

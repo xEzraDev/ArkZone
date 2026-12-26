@@ -9,7 +9,7 @@ Developers and players use the same `main` branch; no `gh-pages` branch is requi
 1. Use Node 22.12+ or Node 24 and run `npm ci` at the repository root.
 2. Run `npm run pages`. This runs the engine tests, builds the game with relative
    URLs, then copies its entry point, hashed bundles and active artwork into
-   `docs/`. The original city JPEG is copied without re-encoding. The two
+   `docs/`. The active, approved layered city derivatives are copied without re-encoding. The
    unused prototype paintings are not part of the release.
 3. Review and commit the source changes and generated `docs/` files to `main`.
 4. For the initial deployment, in the repository's **Settings → Pages → Build and

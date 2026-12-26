@@ -41,7 +41,7 @@ The game pairs a 2.5D, ink-wash presentation with a text-first interface. It is 
 
 | System | Current status | Direction |
 | --- | --- | --- |
-| World exploration | Playable | Painted floating city, layered parallax, five-minute day and night phases (ten-minute full orbit) and world-anchored Abode |
+| World exploration | Playable | Painted floating city, independently moving mountain, structure and foreground layers, five-minute animated day and night phases (ten-minute full orbit) and world-anchored Abode |
 | Cultivation | Playable | Passive Qi, a transparent progression gauge, manual breakthroughs and seven configured realms |
 | Presentation | Playable | Three.js 2.5D scenery, responsive HUD, asset preloading and retry, Qi effects, reduced-motion support |
 | Real-time auto-combat | Engine prototype | Repeated monster encounters; voluntary retreat banks pending loot, defeat forfeits unbanked loot |

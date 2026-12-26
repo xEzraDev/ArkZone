@@ -1,7 +1,7 @@
 // Public source and Pages packaging share these paths. Nothing here touches the
 // DOM until a load is requested, so the manifest can also be used at build time.
 export const REQUIRED_ART = Object.freeze([
-  'art/abode/city.jpg', 'art/abode/far-match.webp', 'art/abode/cave-match.webp',
+  'art/abode/city-sky.webp', 'art/abode/city-distant.webp', 'art/abode/city-middle.webp', 'art/abode/city-near.webp', 'art/abode/city-deck.webp', 'art/abode/cave-match.webp',
   'art/abode/plaque-jade.webp', 'art/abode/fore-match.webp',
   'art/hud/bottom-rail.webp', 'art/hud/circle.webp', 'art/hud/circle-empty.webp', 'art/hud/spirit-stones.webp',
   'art/interior/cave-portrait.jpg', 'art/interior/cave.webp', 'art/interior/meditator.webp',

@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
-import {sceneGeometry,celestialRect,skyAt,solarPhase,SOLAR_HALF_MS,SOLAR_CYCLE_MS,withinAbode,RIG,CITY} from '../src/abode-rig.mjs';
+import {sceneGeometry,celestialRect,celestialSize,skyAt,solarPhase,SOLAR_HALF_MS,SOLAR_CYCLE_MS,withinAbode,RIG,CITY} from '../src/abode-rig.mjs';
 const eps=(a,b,e=1e-6)=>assert.ok(Math.abs(a-b)<e,`${a} ≠ ${b}`);
 const shapes={far:1923/818,panorama:1536/658,cave:618/289,plaque:400/879,fore:2172/724};
 const sizes=[[320,500],[390,735],[430,820],[844,335],[1366,650],[2000,470]];
@@ -16,19 +16,25 @@ for(const [w,h] of sizes){
   const tapX=p.x+p.w/2,tapY=p.y+p.h/2;
   assert.ok(withinAbode(tapX-21.9,tapY,a)&&withinAbode(tapX+21.9,tapY,a),'44px minimum plaque touch width');
   const visit=sceneGeometry(w,h,p.x+p.w/2-w/2,shapes),vpl=visit.layers.plaque,vc=visit.layers.cave;assert.ok(vpl.x>=0&&vpl.x+vpl.w<=w&&vc.x>=0&&vc.x+vc.w<=w,'shift camera to visit complete Abode');
-  const csize=Math.max(56,Math.min(145,a.layers.panorama.w*88/1536));const sun=celestialRect(a.layers.panorama,skyAt(.5).sun,csize);assert.ok(sun.x+sun.w/2>=0&&sun.x+sun.w/2<=w&&sun.y+sun.h*.34>=0&&sun.y+sun.h*.66<h,'full solar disk above source and within level');
+  const sun=celestialRect(a,skyAt(.5).sun,celestialSize(a));assert.ok(sun.x+sun.w/2>=0&&sun.x+sun.w/2<=w&&sun.y+sun.h*.34>=0&&sun.y+sun.h*.66<h,'full solar disk above source and within level');
   const palace=a.layers.panorama.x+a.layers.panorama.w*CITY.gateX/CITY.w;assert.ok(Math.abs(palace-w/2)<w*.03,'arrival centers the main city gate');
   assert.ok(withinAbode(p.x+p.w/2,p.y+p.h/2,a));assert.ok(withinAbode(c.x+c.w*.5,c.y+c.h*.7,a));assert.equal(withinAbode(-100,-100,a),false);
-  for(const id of ['cave','plaque','panorama'])eps(b.layers[id].x-a.layers[id].x,-b.pan);
-  eps(b.layers.far.x-a.layers.far.x,-b.pan*RIG.far.factor);eps(b.layers.fore.x-a.layers.fore.x,-b.pan*RIG.fore.factor);
+  for(const id of ['deck','cave','plaque','panorama'])eps(b.layers[id].x-a.layers[id].x,-b.pan);
+  eps(b.layers.far.x-a.layers.far.x,-b.pan*RIG.far.factor);eps(b.layers.distant.x-a.layers.distant.x,-b.pan*RIG.distant.factor);eps(b.layers.fore.x-a.layers.fore.x,-b.pan*RIG.fore.factor);
+  const small=sceneGeometry(w,h,a.reach*.2,shapes);eps(small.layers.cityNear.x-a.layers.cityNear.x,-small.pan*RIG.cityNear.factor);
   for(const requested of [-Infinity,-20000,0,20000,Infinity]){
     const v=sceneGeometry(w,h,requested,shapes);assert.ok(Math.abs(v.pan)<=v.reach);const f=v.layers.far;assert.ok(f.x<=0&&f.y<=0&&f.x+f.w>=w&&f.y+f.h>=h,'backplate fills viewport');
     const fg=v.layers.fore;assert.ok(fg.x<0&&fg.x+fg.w>w,'support foreground cut edges are outside frame');eps(fg.y+fg.h,h);
     const m=v.layers.panorama;assert.ok(m.x<=.001&&m.x+m.w>=w-.001&&m.y<=.001&&m.y+m.h>=h-.001,'original unfeathered city fills the entire viewport');eps(m.w/m.h,CITY.w/CITY.h);
     if(requested===Infinity)eps(m.x+m.w,w);if(requested===-Infinity)eps(m.x,0);
+    const d=v.layers.distant,n=v.layers.cityNear,pad=m.w*RIG.cityNear.pad/CITY.w;
+    assert.ok(d.x<=.001&&d.x+d.w>=w-.001&&d.y<=.001&&d.y+d.h>=h-.001,'distant plane never exposes a cut edge');
+    assert.ok(n.x+pad<=.001&&n.x+n.w-pad>=w-.001,'near source edge stays outside viewport even at both clamps');
+    eps(n.w/n.h,(CITY.w+2*RIG.cityNear.pad)/CITY.h);eps(d.w/d.h,CITY.w/CITY.h);
     const cave=v.layers.cave,sign=v.layers.plaque;
     eps((cave.x+cave.w*.5-m.x)*CITY.w/m.w,1062);eps((cave.y+cave.h*280/289-m.y)*CITY.h/m.h,302);
     eps(cave.w*CITY.w/m.w,70);eps(cave.w/cave.h,618/289);
+    const deck=v.layers.deck;eps((deck.x-m.x)*CITY.w/m.w,RIG.deck.x);eps((deck.y-m.y)*CITY.h/m.h,RIG.deck.y);eps(deck.w/deck.h,RIG.deck.w/RIG.deck.h);
     assert.ok((cave.x+cave.w-m.x)*CITY.w/m.w<=1097.01,'east post and flag stay outside shelter cutout');
     eps(sign.x+sign.w/2,cave.x+cave.w*RIG.cave.mountX);eps(sign.y+sign.h,cave.y+cave.h*RIG.cave.mountY);
   }
@@ -37,6 +43,11 @@ for(const [w,h] of sizes){
 test('selected production art matches the reviewed source derivatives byte for byte',()=>{
  const approved=[
   ['abode/city.jpg',1158785,'96e55d008dcbdde2ffff7c60ce279caba2ba189a968e3fdf8872e8ced7ca18f6'],
+  ['abode/city-sky.webp',6728,'cd46fba2c77d72b5344fd8a04084568a9e7edd03e809032cf56e4a0da26b8001'],
+  ['abode/city-distant.webp',54570,'f0247272688eb582365ca9ea980589e4195f231ea0403e18e905cbe266739c1a'],
+  ['abode/city-middle.webp',742350,'a4de4f3f71bda124aed71a5d93e47bf610089ddd42eb891d6774f459886dc17b'],
+  ['abode/city-near.webp',555008,'4136668ebaedaae606cabebea342f1660decc00e812830788730f1e917cc15b0'],
+  ['abode/city-deck.webp',25108,'670e539b6154ed04d2d11549369fba6df9bbb9481682f3677e2af43fd921ebc8'],
   ['abode/far-match.webp',97826,'3a55b9adca83a7aede90de4fd230b263aa3475babbbf48c058ccfda5aa551596'],
   ['abode/cave-match.webp',161674,'341cb2fe878b3610cd638d0175093d19faaa4a388539d8b11747009bb38d1411'],
   ['abode/plaque-jade.webp',273684,'888d708b3a898ade0d302f2a39bf522546eb61aaff9fb799662a9b257d6d2e20'],
@@ -69,5 +80,5 @@ test('the five-minute boundaries retain smooth dawn/dusk grades and celestial cr
 });
 test('solar rig: midnight, dawn, noon, dusk and seamless wrap',()=>{
  for(const [t,s,m] of [[0,0,1],[.5,1,0]]){const a=skyAt(t);eps(a.sun.opacity,s);eps(a.moon.opacity,m);eps(a.daylight,s);assert.ok(a.sun.x>=0&&a.sun.x<=1);}
- assert.ok(skyAt(.25).twilight>.99&&skyAt(.75).twilight>.99);eps(skyAt(1.5).altitude,skyAt(.5).altitude);assert.ok(skyAt(.40).sun.x<skyAt(.60).sun.x);eps(skyAt(0).daylight,skyAt(1).daylight);
+ assert.ok(skyAt(.25).twilight>.99&&skyAt(.75).twilight>.99);eps(skyAt(1.5).altitude,skyAt(.5).altitude);assert.ok(skyAt(.40).sun.x>skyAt(.60).sun.x);eps(skyAt(0).daylight,skyAt(1).daylight);
 });

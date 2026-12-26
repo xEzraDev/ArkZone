@@ -5,13 +5,25 @@
       "bytes": 161674,
       "sha256": "341cb2fe878b3610cd638d0175093d19faaa4a388539d8b11747009bb38d1411"
     },
-    "art/abode/city.jpg": {
-      "bytes": 1158785,
-      "sha256": "96e55d008dcbdde2ffff7c60ce279caba2ba189a968e3fdf8872e8ced7ca18f6"
+    "art/abode/city-deck.webp": {
+      "bytes": 25108,
+      "sha256": "670e539b6154ed04d2d11549369fba6df9bbb9481682f3677e2af43fd921ebc8"
     },
-    "art/abode/far-match.webp": {
-      "bytes": 97826,
-      "sha256": "3a55b9adca83a7aede90de4fd230b263aa3475babbbf48c058ccfda5aa551596"
+    "art/abode/city-distant.webp": {
+      "bytes": 54570,
+      "sha256": "f0247272688eb582365ca9ea980589e4195f231ea0403e18e905cbe266739c1a"
+    },
+    "art/abode/city-middle.webp": {
+      "bytes": 742350,
+      "sha256": "a4de4f3f71bda124aed71a5d93e47bf610089ddd42eb891d6774f459886dc17b"
+    },
+    "art/abode/city-near.webp": {
+      "bytes": 555008,
+      "sha256": "4136668ebaedaae606cabebea342f1660decc00e812830788730f1e917cc15b0"
+    },
+    "art/abode/city-sky.webp": {
+      "bytes": 6728,
+      "sha256": "cd46fba2c77d72b5344fd8a04084568a9e7edd03e809032cf56e4a0da26b8001"
     },
     "art/abode/fore-match.webp": {
       "bytes": 54610,
@@ -69,13 +81,13 @@
       "bytes": 82658,
       "sha256": "f36196e458e01a4129f193c4519e41f5a75fcfcca33b033907ce9d5571d13a65"
     },
+    "assets/index-Bbkzkl-k.js": {
+      "bytes": 58406,
+      "sha256": "e1f0235b0f07c479b337b55f5d1371b3c517bdafe0267df8240d39f3c306e893"
+    },
     "assets/index-DQGoyCiU.css": {
       "bytes": 16183,
       "sha256": "91fffd05d1ec6ec72eff4126d86724d0b9f8022b744f1da6e818113a5269737f"
-    },
-    "assets/index-J9duMWwa.js": {
-      "bytes": 52861,
-      "sha256": "b8c2833e37bc2281c6f2429a4e909d8670c4743c5e41a3fbacbe2a9e77db08b5"
     },
     "assets/three.module-Dcbj-bkz.js": {
       "bytes": 704691,
@@ -91,7 +103,7 @@
     },
     "index.html": {
       "bytes": 4367,
-      "sha256": "fe5f9800d77b7cb3822110cc6caef70db1e7630f1059081b58932a988c8cdae1"
+      "sha256": "14fa3cc4840fdb681059778d9e2be8c0a59f1007d6ef61da066bf430a0ddb532"
     },
     "third-party/three-LICENSE.txt": {
       "bytes": 1081,
