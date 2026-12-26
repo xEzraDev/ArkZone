@@ -63,6 +63,25 @@ test('unavailable gameplay actions cannot change, pause or restart the city expe
 });
 
 
+test('Spirit Stones stay separate and unearned through cultivation, breakthroughs and a fresh session',()=>{
+  let t=0;const a=createSessionEngine({now:()=>t});
+  const observed=[];a.subscribe(v=>observed.push(v.spiritStones));
+  assert.equal(a.getView().spiritStones,0);
+  assert.ok(a.action('cultivate'));
+  t=999_000;a.tick();assert.equal(a.getView().qi,999);
+  t=1_000_000;a.tick();assert.equal(a.getView().qi,1000);
+  t=1_500_000;a.tick();assert.equal(a.getView().qi,1500);
+  assert.ok(a.action('breakthrough'));assert.equal(a.getView().qi,1440);
+  assert.equal(a.getView().spiritStones,0);
+  assert.ok(a.action('breakthrough'));assert.equal(a.getView().qi,1140);
+  t+=1000;a.tick();assert.equal(a.getView().qi,1144);
+  assert.ok(observed.length>=7&&observed.every(n=>n===0));
+  assert.equal(a.getView().spiritStones,0);
+  assert.equal(a.persist(),false);
+  const fresh=createSessionEngine({now:()=>t}).getView();
+  assert.equal(fresh.qi,0);assert.equal(fresh.spiritStones,0);
+});
+
 test('manual breakthrough appears at 60 Qi, never early, and consumes exactly one threshold',()=>{
   let t=0;
   const a=createSessionEngine({now:()=>t});

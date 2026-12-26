@@ -52,13 +52,13 @@ button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:tran
  background:var(--hud-circle-trim) center/contain no-repeat}
 .player-info{position:absolute;left:calc(var(--safe-l) + var(--rail-height)*1.076);right:calc(var(--safe-r) + 8px);top:52%;
  transform:translateY(-50%);min-width:0;display:grid;justify-items:start;gap:calc(var(--rail-height)*.018)}
-.player-title,.realm-tag,#hud-qi{font-family:var(--body);line-height:1.1;white-space:nowrap;text-shadow:0 1px 2px #0c1318;
+.player-title,.realm-tag,#hud-spirit-stones{font-family:var(--body);line-height:1.1;white-space:nowrap;text-shadow:0 1px 2px #0c1318;
  font-variant-numeric:tabular-nums;font-weight:400}
 .player-title{font-size:clamp(13.5px,calc(var(--rail-height)*.225),23px)}
 .realm-tag{font-size:clamp(12px,calc(var(--rail-height)*.19),18px);color:#f0f0ee;margin-inline-start:calc(var(--rail-height)*.084)}
-.qi-resource{display:flex;align-items:center;gap:1px;min-width:0;color:#f5f6f5;margin-inline-start:calc(var(--rail-height)*.084)}
-.qi-icon{display:block;width:clamp(16px,calc(var(--rail-height)*.265),25px);aspect-ratio:1;flex:none;background:var(--hud-qi-icon) center/112% auto no-repeat}
-#hud-qi{font-size:clamp(12.5px,calc(var(--rail-height)*.21),19px)}
+.spirit-stones-resource{display:flex;align-items:center;gap:1px;min-width:0;color:#f5f6f5;margin-inline-start:calc(var(--rail-height)*.084)}
+.spirit-stones-icon{display:block;width:clamp(16px,calc(var(--rail-height)*.265),25px);aspect-ratio:1;flex:none;background:var(--hud-spirit-stones-icon) center/112% auto no-repeat}
+#hud-spirit-stones{font-size:clamp(12.5px,calc(var(--rail-height)*.21),19px)}
 .world-area{position:relative;grid-area:world;min-width:0;min-height:0;overflow:hidden;isolation:isolate;background:#a2b1a4}
 .landscape{position:absolute;inset:0;overflow:hidden;background:linear-gradient(135deg,#cfcebd,#a5b4a8 56%,#637b6e);touch-action:none}
 .landscape:focus-visible{outline-offset:-5px}
@@ -191,15 +191,15 @@ button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:tran
 }
 @media(max-height:520px) and (orientation:landscape){
  .game-shell{--rail-height:48px;--dock-height:22px;--dock-slot:44px}
- .player-info{gap:0}.player-title{font-size:14px}.realm-tag{font-size:11px}#hud-qi{font-size:12px}.qi-icon{width:15px}
+ .player-info{gap:0}.player-title{font-size:14px}.realm-tag{font-size:11px}#hud-spirit-stones{font-size:12px}.spirit-stones-icon{width:15px}
  #cultivation-panel{width:min(450px,62vw,calc(100% - var(--safe-l) - var(--safe-r) - 20px));gap:1px;--qi-seat-gap:4px}
  #cultivation-meter{padding:0 2px 1px;gap:2px}#qi-progress-text{font-size:12px}#qi-rate{font-size:13px}
  .action-row{min-height:48px}.action-seal{width:min(144px,100%);font-size:15px}
  .back-button,.back-button span{width:44px;height:44px}.back-button span{background-size:34px 34px}
 }
 @media(forced-colors:active){
- .player-rail{background:Canvas;color:CanvasText}.player-rail::before,.player-avatar,.qi-icon,.dock-slots{display:none}
+ .player-rail{background:Canvas;color:CanvasText}.player-rail::before,.player-avatar,.spirit-stones-icon,.dock-slots{display:none}
  .player-info{left:calc(var(--safe-l) + 8px)}
- .realm-tag,.qi-resource,#hud-qi{color:CanvasText;text-shadow:none}
+ .realm-tag,.spirit-stones-resource,#hud-spirit-stones{color:CanvasText;text-shadow:none}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}

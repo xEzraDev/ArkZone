@@ -3,7 +3,7 @@ import {mountInterior} from './interior-scene.mjs';
 import {mountQiBarVfx,QI_CAVITY} from './qi-bar-vfx.mjs';
 import {preparedArt} from './asset-loading.mjs';
 
-import {formatQi,fullQi} from './number-format.mjs';
+import {formatQi,fullQi,formatAmount,fullAmount} from './number-format.mjs';
 const number = fullQi;
 const assetUrl = name => new URL('art/'+name,new URL(import.meta.env.BASE_URL,document.baseURI)).href;
 const art = name => 'url("' + assetUrl(name) + '")';
@@ -22,7 +22,7 @@ export function mountUI(engine) {
   root.style.setProperty('--hud-dock',art('hud/bottom-rail.webp'));
   root.style.setProperty('--hud-circle',art('hud/circle.webp'));
   root.style.setProperty('--hud-circle-trim',art('hud/circle-empty.webp'));
-  root.style.setProperty('--hud-qi-icon',art('hud/spirit-stones.webp'));
+  root.style.setProperty('--hud-spirit-stones-icon',art('hud/spirit-stones.webp'));
   root.style.setProperty('--hud-avatar',art('interior/meditator.webp'));
   const dock=root.querySelector('.bottom-rail'), dockMotion=matchMedia('(prefers-reduced-motion: reduce)');
   // The ornament is ambient, not a Qi meter: real gains remain in the cave gauge.
@@ -33,15 +33,23 @@ export function mountUI(engine) {
   const destroyCity=mountLandscape(landscape);
   let room=null, atHome=false, wasReady=false;
   const text=(id,value)=>{const node=el(id); if(node.textContent!==value) node.textContent=value};
+  const attr=(node,name,value)=>{if(node.getAttribute(name)!==value)node.setAttribute(name,value)};
   function render(v) {
     root.dataset.activity=v.activity;
     text('record-realm',v.realm.name);text('record-mastery',v.mastery.title);
-    const exactQi=number(v.qi)+' Qi', vitality=number(v.hp)+' / '+number(v.maxHp);
-    text('hud-qi',formatQi(v.qi));text('hud-qi-full',exactQi);text('record-hp',vitality);
-    const balance=el('hud-qi');balance.dataset.value=String(v.qi);balance.title=exactQi;
-    balance.parentElement.title=exactQi;
-    el('ark-app').querySelector('.player-info').title='Sword mastery: '+v.mastery.title+' · Vitality: '+vitality;
+    const stones=Number.isSafeInteger(v.spiritStones)&&v.spiritStones>=0?v.spiritStones:0;
+    const exactStones=fullAmount(stones)+' Spirit Stones', vitality=number(v.hp)+' / '+number(v.maxHp);
+    text('hud-spirit-stones',formatAmount(stones));text('hud-spirit-stones-full',exactStones);
+    const balance=el('hud-spirit-stones');
+    // Do not update a currency label on passive cultivation ticks unless its
+    // own balance has actually changed.
+    attr(balance,'data-value',String(stones));attr(balance,'title',exactStones);
+    attr(balance.parentElement,'title',exactStones);
+    text('session-qi','Cultivation Qi: '+number(v.qi));attr(el('session-qi'),'data-value',String(v.qi));
+    text('record-hp',vitality);
+    el('ark-app').querySelector('.player-info').title='Sword mastery: '+v.mastery.title+' · Vitality: '+vitality+' · Cultivation Qi: '+number(v.qi);
     const started=v.hasCultivated===true, ready=v.canBreakthrough===true;
+    landscape.dataset.breakthroughReady=String(ready);
     cultivate.hidden=started;ascend.hidden=!ready;
     const final=v.realm.isFinal, target=v.realm.requiredQi, amount=Math.max(0,v.qi||0);
     progress.max=final?1:target;progress.value=final?1:Math.min(amount,target);

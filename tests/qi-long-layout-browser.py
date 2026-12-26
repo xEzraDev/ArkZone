@@ -220,7 +220,9 @@ def play(browser,label,w,h,mode,reduce):
         result['spent']=fill_proof(pg,label+'-spent',0);result['afterPromotionLayout']=geometry(pg,label)
         pg.screenshot(path=out/(label+'-promoted.png'))
         advance(1000);progress(2,300,2)
-        assert pg.locator('#hud-qi').inner_text()=='2' and not errors and not pg.evaluate('window.__qaStorage'),(errors,pg.evaluate('window.__qaStorage'))
+        assert pg.locator('#session-qi').get_attribute('data-value')=='2'
+        assert pg.locator('#hud-spirit-stones').inner_text()=='0' and pg.locator('#hud-spirit-stones-full').text_content()=='0 Spirit Stones'
+        assert not errors and not pg.evaluate('window.__qaStorage'),(errors,pg.evaluate('window.__qaStorage'))
         pg.get_by_role('button',name='Back to city').click()
         assert pg.locator('#ark-app').get_attribute('data-view')=='city'
         pg.reload();pg.wait_for_function("document.querySelector('#asset-loader').hidden",timeout=20000)

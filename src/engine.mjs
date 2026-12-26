@@ -69,13 +69,16 @@ function getView(s,warning,offlineSeconds){
 // Tabs suspended while the document survives catch up from this in-memory clock.
 export function createSessionEngine({now=()=>Date.now()}={}){
   const progression=createProgression(),listeners=new Set();
+  // Future economy currency. The current session does not earn, spend or
+  // persist Spirit Stones; they are deliberately separate from cultivation Qi.
+  const spiritStones=0;
   let started=false,disposed=false,lastTick=now();
   const ready=realm=>started&&!realm.isFinal&&progression.qi>=realm.requiredQi;
   const snapshot=()=>{
     const realm=getRealm(progression);
     return {
       hasCultivated:started,canBreakthrough:ready(realm),activity:started?'cultivate':'lobby',
-      qi:progression.qi,realm,mastery:getMastery(progression),
+      qi:progression.qi,spiritStones,realm,mastery:getMastery(progression),
       hp:100,maxHp:100,offlineSeconds:0,warning:''
     };
   };

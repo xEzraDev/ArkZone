@@ -41,14 +41,32 @@ export function mountLandscape(host){
   const plaqueLabel=el('span','abode-plaque-label',layerStyle+'z-index:2;display:grid;grid-template-rows:repeat(5,minmax(0,1fr));place-items:center;font-family:var(--body,ComicNeueSansID,Comic Sans MS,sans-serif);font-style:normal;font-weight:600;line-height:1;color:#fff4d7;text-shadow:0 1px 1px #14251d,0 0 2px #14251d;');
   plaqueLabel.setAttribute('aria-hidden','true');plaqueLabel.hidden=true;
   for(const letter of 'ABODE'){const glyph=document.createElement('span');glyph.textContent=letter;plaqueLabel.append(glyph)}
-  host.prepend(paint);host.append(effects,plaqueLabel);paint.setAttribute('aria-hidden','true');effects.setAttribute('aria-hidden','true');
-  const original={touch:host.style.touchAction,cursor:host.style.cursor,tab:host.getAttribute('tabindex'),aria:host.getAttribute('aria-hidden')};
+  // A readiness marker is a UI overlay, never part of the painted texture.
+  // It shares the sign's geometry in the paint and Three.js renderers and
+  // does not intercept any of the existing plaque/cave touch target.
+  const breakthroughDot=el('span','abode-breakthrough-dot',layerStyle+'z-index:3;border-radius:50%;background:#d83b34;border:1px solid #fff1d5;box-shadow:0 1px 2px #39211daa;animation:none;transition:none;');
+  breakthroughDot.setAttribute('aria-hidden','true');breakthroughDot.hidden=true;
+  const breakthroughStatus=el('span','sr-only','');
+  breakthroughStatus.id=(host.id||'landscape')+'-breakthrough-status';breakthroughStatus.setAttribute('role','status');breakthroughStatus.setAttribute('aria-live','polite');
+  host.prepend(paint);host.append(effects,plaqueLabel,breakthroughDot,breakthroughStatus);paint.setAttribute('aria-hidden','true');effects.setAttribute('aria-hidden','true');
+  const original={touch:host.style.touchAction,cursor:host.style.cursor,tab:host.getAttribute('tabindex'),aria:host.getAttribute('aria-hidden'),description:host.getAttribute('aria-describedby')};
+  host.setAttribute('aria-describedby',[original.description,breakthroughStatus.id].filter(Boolean).join(' '));
   host.removeAttribute('aria-hidden');if(!host.hasAttribute('tabindex'))host.tabIndex=0;
   host.style.touchAction='none';host.style.cursor='grab';host.style.overscrollBehaviorX='none';host.dataset.renderer='paint';host.dataset.citySource=artFiles.panorama;
   const imgs={sun:disk('sun'),moon:disk('moon'),mist:mistBrush()},aspects={},nodes={},mats={},meshes={},textures=[];
   let renderer,scene,camera,quad,caveGroup,webglLost=false,or,oi,inView=true,suspended=false,disposed=false,ready=false,raf=0,timer=0,last=0,previousView='';
   let w=1,h=1,pan=0,velocity=0,drag=null,geometry=null,motionTime=0,previousTrack='';
   const listeners=[];const on=(obj,name,fn,opt)=>{obj.addEventListener(name,fn,opt);listeners.push(()=>obj.removeEventListener(name,fn,opt))};
+  function syncBreakthrough(){
+    // UI publishes the live engine's canBreakthrough result (never infer it
+    // from rounded Qi text). A hidden city never exposes a stale marker.
+    const visible=!suspended&&!!nodes.plaque&&host.dataset.breakthroughReady==='true';
+    if(breakthroughDot.hidden===visible)breakthroughDot.hidden=!visible;
+    const hint=visible?'Breakthrough ready at the Abode.':'';
+    if(breakthroughStatus.textContent!==hint)breakthroughStatus.textContent=hint;
+  }
+  const readinessObserver=typeof MutationObserver==='function'?new MutationObserver(syncBreakthrough):null;
+  readinessObserver?.observe(host,{attributes:true,attributeFilter:['data-breakthrough-ready']});
   function phase(now){if(cycle!==null)return (basePhase+(now-start)/(cycle*1000))%1;return forcedPhase??solarPhase(new Date());}
   function install(id,img){const n=img;n.className='abode-'+id;n.style.cssText=layerStyle;n.setAttribute('aria-hidden','true');nodes[id]=n;imgs[id]=img;
     const [ww,hh]=sizeOf(img);aspects[id]=ww/hh;
@@ -72,6 +90,12 @@ export function mountLandscape(host){
       const font=Math.max(1,Math.min(20,s.h*.165,s.w*.43))+'px';
       if(plaqueLabel.style.fontSize!==font)plaqueLabel.style.fontSize=font;
       if(plaqueLabel.hidden)plaqueLabel.hidden=false;
+      // Small red circle sits on the upper-right of the jade plaque, not at
+      // a fixed screen coordinate. Keep it within the plaque's hit area even
+      // when the slender artwork gets a larger invisible touch box.
+      const diameter=clamp(s.w*.25,9,12);
+      place(breakthroughDot,{x:s.x+s.w*.87-diameter/2,y:s.y+s.h*.12-diameter/2,w:diameter,h:diameter});
+      syncBreakthrough();
     }
     for(const [i,id] of slots.entries()){
       if(!nodes[id])continue;const r=v.layers[id],child=id==='cave'||id==='plaque',local=child?offset(r,b.x,b.y):r;
@@ -113,7 +137,7 @@ export function mountLandscape(host){
     if(e.type==='pointerup'&&!d.moved&&geometry){const r=host.getBoundingClientRect();if(withinAbode(e.clientX-r.left,e.clientY-r.top,geometry))enter('pointer');}
     try{host.releasePointerCapture(e.pointerId)}catch{}wake();}
   function key(e){if(e.altKey||e.ctrlKey||e.metaKey)return;const step=Math.max(45,w*.19);if(e.key==='ArrowLeft')pan-=step;else if(e.key==='ArrowRight')pan+=step;else if(e.key==='Home')pan=0;else if(e.key==='Enter'){if(geometry&&Math.abs(geometry.layers.plaque.x+geometry.layers.plaque.w/2-w/2)<w/2)enter('keyboard');}else return;e.preventDefault();velocity=0;pan=clamp(pan,geometry.min,geometry.max);wake();}
-  on(host,'abode:visibility',e=>{suspended=e.detail?.active===false;last=0;if(suspended){velocity=0;cancel()}else wake()});
+  on(host,'abode:visibility',e=>{suspended=e.detail?.active===false;last=0;if(suspended){velocity=0;syncBreakthrough();cancel()}else wake()});
   on(host,'pointerdown',down);on(host,'pointermove',move,{passive:false});for(const evt of ['pointerup','pointercancel','lostpointercapture'])on(host,evt,up);on(host,'keydown',key);
   // A second finger turns this contact into a pinch, not a pan or a cave tap.
   // Listen on the whole game: the second finger may land on a HUD rail.
@@ -139,6 +163,8 @@ export function mountLandscape(host){
       const mat=mats[id]=new T.MeshBasicMaterial({map:tex,transparent:true,depthTest:false,depthWrite:false,toneMapped:false});const m=meshes[id]=new T.Mesh(quad,mat);(id==='cave'||id==='plaque'?caveGroup:scene).add(m);}
     previousView='';wake();
   }).catch(()=>{if(!disposed){webglLost=true;fallback();}});
-  return ()=>{disposed=true;cancel();or?.disconnect();oi?.disconnect();listeners.splice(0).forEach(fn=>fn());textures.forEach(t=>t.dispose());Object.values(mats).forEach(m=>m.dispose());quad?.dispose();renderer?.dispose();renderer?.domElement.remove();paint.remove();effects.remove();plaqueLabel.remove();host.style.touchAction=original.touch;host.style.cursor=original.cursor;
-    original.tab===null?host.removeAttribute('tabindex'):host.setAttribute('tabindex',original.tab);if(original.aria!==null)host.setAttribute('aria-hidden',original.aria);for(const k of ['renderer','sceneAssets','citySource','pan','panMin','panMax','caveX','caveY','plaqueX','plaqueY','phase'])delete host.dataset[k];};
+  return ()=>{disposed=true;cancel();or?.disconnect();oi?.disconnect();readinessObserver?.disconnect();listeners.splice(0).forEach(fn=>fn());textures.forEach(t=>t.dispose());Object.values(mats).forEach(m=>m.dispose());quad?.dispose();renderer?.dispose();renderer?.domElement.remove();paint.remove();effects.remove();plaqueLabel.remove();breakthroughDot.remove();breakthroughStatus.remove();host.style.touchAction=original.touch;host.style.cursor=original.cursor;
+    original.tab===null?host.removeAttribute('tabindex'):host.setAttribute('tabindex',original.tab);if(original.aria!==null)host.setAttribute('aria-hidden',original.aria);
+    original.description===null?host.removeAttribute('aria-describedby'):host.setAttribute('aria-describedby',original.description);
+    for(const k of ['renderer','sceneAssets','citySource','pan','panMin','panMax','caveX','caveY','plaqueX','plaqueY','phase','breakthroughReady'])delete host.dataset[k];};
 }

@@ -48,26 +48,26 @@ def hud_geometry(page,notch):
       plate=getComputedStyle(q('.player-rail'),'::before'),bounds=box('.player-rail'),
       insets=[plate.left,plate.top,plate.right,plate.bottom].map(parseFloat);
       return {viewport:[innerWidth,innerHeight],rail:box('.player-rail'),dock:box('.bottom-rail'),
-      avatar:box('.player-avatar'),title:box('.player-title'),realm:box('.realm-tag'),qi:box('#hud-qi'),icon:box('.qi-icon'),
-      slots:[...q('.dock-slots').children].map(r),fonts:['.player-title','.realm-tag','#hud-qi'].map(s=>style(s).fontFamily),
+      avatar:box('.player-avatar'),title:box('.player-title'),realm:box('.realm-tag'),currency:box('#hud-spirit-stones'),icon:box('.spirit-stones-icon'),
+      slots:[...q('.dock-slots').children].map(r),fonts:['.player-title','.realm-tag','#hud-spirit-stones'].map(s=>style(s).fontFamily),
       art:[plate.borderImageSource==='none'?plate.backgroundImage:plate.borderImageSource,style('.player-avatar').backgroundImage,
        style('.avatar-portrait').backgroundImage,getComputedStyle(q('.player-avatar'),'::after').backgroundImage,
-       style('.qi-icon').backgroundImage,getComputedStyle(q('.bottom-rail'),'::before').borderImageSource,
+       style('.spirit-stones-icon').backgroundImage,getComputedStyle(q('.bottom-rail'),'::before').borderImageSource,
        style('.dock-slots > span').backgroundImage],
       plate:{insets,insetBox:[insets[0],bounds[1]+insets[1],bounds[2]-insets[0]-insets[2],bounds[3]-insets[1]-insets[3]],
         border:parseFloat(plate.borderLeftWidth)||0,mode:plate.borderImageSource==='none'?'whole':'slices',
         bg:style('.player-rail').backgroundImage,background:style('.player-rail').backgroundColor},
       pointer:style('.dock-slots').pointerEvents,interactive:q('.bottom-rail').querySelectorAll('button,a,[tabindex]').length,
-      full:q('#hud-qi-full').textContent};}""")
+      full:q('#hud-spirit-stones-full').textContent, currencyTitle:q('#hud-spirit-stones').title, cultivation:q('#session-qi').textContent};}""")
     W,H=g['viewport'];top,bottom=g['rail'],g['dock']
     safe_top,safe_bottom=notch or (0,0)
     assert top[0]==bottom[0]==0 and top[2]==bottom[2]==W and abs(sum((bottom[1],bottom[3]))-H)<.65,g
-    for key in ['title','realm','qi','icon']:
+    for key in ['title','realm','currency','icon']:
         x,y,w,h=g[key];assert x>=0 and x+w<=W+.65 and y>=safe_top-.65 and y+h<=top[1]+top[3]+.65,('clipped status',key,g)
     x,y,w,h=g['avatar'];assert abs(w-h)<.1 and w>=54 and x>=-2.1 and y>=safe_top-2.1,g
     assert abs((y+h/2)-(safe_top+(top[3]-safe_top)*.565))<.7,g
     assert y+h>top[1]+top[3],('avatar no longer overlaps panel silhouette',g)
-    assert g['title'][0]>=x+w*.87 and g['title'][1]<g['realm'][1]<g['qi'][1],('wrong stacked status order',g)
+    assert g['title'][0]>=x+w*.87 and g['title'][1]<g['realm'][1]<g['currency'][1],('wrong stacked status order',g)
     assert abs(g['realm'][0]-g['icon'][0])<.65 and g['realm'][0]>g['title'][0],('realm and crystal reference indent lost',g)
     ax,ay,aw,ah=g['plate']['insetBox'];scale=ah/305
     assert abs(ax+96*scale)<.1 and abs(ay+26*scale-safe_top)<.1,g
@@ -97,7 +97,7 @@ def visibility_pixels(page,g):
     # are decorative art, not white outlined holes or hidden HTML elements.
     def shot():return Image.open(io.BytesIO(page.screenshot(scale='css',animations='allow',timeout=20000))).convert('RGB')
     image=shot()
-    hidden=page.add_style_tag(content='.player-avatar,.qi-icon,.dock-slots{visibility:hidden!important}')
+    hidden=page.add_style_tag(content='.player-avatar,.spirit-stones-icon,.dock-slots{visibility:hidden!important}')
     try:bare=shot()
     finally:hidden.evaluate('e=>e.remove()')
     diff=ImageChops.difference(image,bare)
@@ -158,21 +158,32 @@ def cave_layout(page):
     return v
 
 def amounts(page):
+    # Watch the actual currency subtree: real cultivation and two paid
+    # breakthroughs must not even rewrite an unchanged Spirit Stones label.
+    page.evaluate("""()=>{window.__qaStoneMutations=[];
+      new MutationObserver(es=>window.__qaStoneMutations.push(...es.map(e=>e.type)))
+        .observe(document.querySelector('.spirit-stones-resource'),{subtree:true,attributes:true,childList:true,characterData:true});}""")
     page.get_by_role('button',name='Cultivate',exact=True).click()
     def view():
-        return page.evaluate("""()=>{const e=id=>document.getElementById(id),n=e('qi-progress'),q=e('hud-qi');
-          return [q.textContent,q.dataset.value,q.title,e('hud-qi-full').textContent,e('qi-progress-text').textContent,
-             n.value,n.max,n.getAttribute('aria-valuetext'),e('record-realm').textContent,e('qi-rate').textContent]}""")
+        return page.evaluate("""()=>{const e=id=>document.getElementById(id),n=e('qi-progress'),c=e('hud-spirit-stones'),q=e('session-qi');
+          return {currency:[c.textContent,c.dataset.value,c.title,c.parentElement.title,e('hud-spirit-stones-full').textContent],
+            qi:[q.dataset.value,q.textContent,e('qi-progress-text').textContent,n.value,n.max,n.getAttribute('aria-valuetext'),
+              e('record-realm').textContent,e('qi-rate').textContent],stoneMutations:window.__qaStoneMutations.slice()};}""")
     def advance(ms):
         page.evaluate("""t=>{window.__qaQiClock=t;window.dispatchEvent(new Event('pageshow'))}""",ms)
-    advance(999000);assert view()[:4]==['999','999','999 Qi','999 Qi'],view()
-    advance(1000000);assert view()[:8]==['1K','1000','1,000 Qi','1,000 Qi','1K / 60',60,60,'1,000 of 60 Qi'],view()
-    advance(1500000);assert view()[:4]==['1.5K','1500','1,500 Qi','1,500 Qi'],view()
+    def state():
+        result=view()
+        assert result['currency']==['0','0','0 Spirit Stones','0 Spirit Stones','0 Spirit Stones'],result
+        assert not result['stoneMutations'],result
+        return result
+    advance(999000);assert state()['qi']==['999','Cultivation Qi: 999','999 / 60',60,60,'999 of 60 Qi','Mortal','+1/s Qi']
+    advance(1000000);assert state()['qi']==['1000','Cultivation Qi: 1,000','1K / 60',60,60,'1,000 of 60 Qi','Mortal','+1/s Qi']
+    advance(1500000);assert state()['qi']==['1500','Cultivation Qi: 1,500','1.5K / 60',60,60,'1,500 of 60 Qi','Mortal','+1/s Qi']
     page.get_by_role('button',name='Breakthrough',exact=True).press('Enter')
-    assert view()[8:]==['Breath Gathering','+2/s Qi'],view()
+    assert state()['qi']==['1440','Cultivation Qi: 1,440','1.4K / 300',300,300,'1,440 of 300 Qi','Breath Gathering','+2/s Qi']
     page.get_by_role('button',name='Breakthrough',exact=True).press('Enter')
-    assert view()==['1.1K','1140','1,140 Qi','1,140 Qi','1.1K / 1.2K',1140,1200,'1,140 of 1,200 Qi','Jade Foundation','+4/s Qi'],view()
-    return view()
+    assert state()['qi']==['1140','Cultivation Qi: 1,140','1.1K / 1.2K',1140,1200,'1,140 of 1,200 Qi','Jade Foundation','+4/s Qi']
+    return state()
 
 def play(browser,files,name,w,h,paint,notch,out):
     page=browser.new_page(viewport={'width':w,'height':h},device_scale_factor=1,is_mobile=h>w,
@@ -192,11 +203,12 @@ def play(browser,files,name,w,h,paint,notch,out):
         if notch:
             page.add_style_tag(content=f':root{{--safe-t:{notch[0]}px;--safe-b:{notch[1]}px}}')
         city=hud_geometry(page,notch)
-        assert city['full']=='0 Qi'
+        assert city['full']==city['currencyTitle']=='0 Spirit Stones' and city['cultivation']=='Cultivation Qi: 0'
         enter(page)
         renderer='paint' if paint else 'three'
         page.wait_for_function("r=>document.querySelector('#interior-landscape').dataset.renderer===r",arg=renderer,timeout=30000)
         cave=hud_geometry(page,notch)
+        assert cave['full']=='0 Spirit Stones' and cave['currencyTitle']=='0 Spirit Stones'
         assert cave['slots']==city['slots'] and cave['avatar']==city['avatar'],('HUD differs across scenes',name)
         layout=cave_layout(page)
         shot=visibility_pixels(page,cave)
@@ -206,6 +218,12 @@ def play(browser,files,name,w,h,paint,notch,out):
         if out and proof:page.screenshot(path=out/(name+'-qi-compact.png'),scale='css')
         page.get_by_role('button',name='Back to city').click()
         assert page.locator('#ark-app').get_attribute('data-view')=='city'
+        if proof:
+            page.evaluate("window.__qaQiClock=1501000;window.dispatchEvent(new Event('pageshow'))")
+            assert page.locator('#session-qi').get_attribute('data-value')=='1144'
+            assert page.locator('#hud-spirit-stones').inner_text()=='0'
+            assert page.locator('#hud-spirit-stones').get_attribute('title')=='0 Spirit Stones'
+            assert not page.evaluate('window.__qaStoneMutations')
         assert not errors,errors
         print('PASS',name,'avatar',cave['avatar'],'slots',cave['slots'][0],'layout',layout,'Qi',proof,'topPlateProof',top_proof,flush=True)
     finally:page.close()

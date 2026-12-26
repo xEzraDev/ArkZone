@@ -212,7 +212,9 @@ def journey(pg,cdp,w,h,mobile,notch,webgl,label,cave_responses):
  start=snap(pg);g=start['scene'];y=g['y']+g['h']*.38
  def current():return pg.locator('#ark-app').get_attribute('data-view')
  def qi():
-  return float(pg.locator('#hud-qi').get_attribute('data-value'))
+  assert pg.locator('#hud-spirit-stones').inner_text()=='0'
+  assert pg.locator('#hud-spirit-stones-full').text_content()=='0 Spirit Stones'
+  return float(pg.locator('#session-qi').get_attribute('data-value'))
  def show_plaque():
   for step in range(14):
    st=snap(pg);pl=st['ls']['plaque'];center=pl['x']+pl['w']/2
