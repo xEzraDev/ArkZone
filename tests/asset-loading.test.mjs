@@ -11,15 +11,19 @@ const base='https://example.invalid/ArkZone/';
 test('required art exists and covers both scenes, transparent frame, actions, and no retired panel', async()=>{
   assert.equal(REQUIRED_ART.length,15);
   assert.equal(REQUIRED_ART.length,new Set(REQUIRED_ART).size,'duplicate asset');
-  for(const key of ['art/abode/city.jpg','art/abode/cave-match.webp','art/abode/plaque.webp','art/interior/cave-portrait.jpg','art/interior/cave.webp','art/interior/back.webp','art/interior/qi-frame-new.webp','art/interior/qi-cavity-mask.webp','art/interior/cultivate-button.webp','art/interior/breakthrough-button.webp','art/hud/bar.webp','art/hud/bottom-rail.webp'])assert.ok(REQUIRED_ART.includes(key),key);
+  for(const key of ['art/abode/city.jpg','art/abode/cave-match.webp','art/abode/plaque.webp','art/interior/cave-portrait.jpg','art/interior/cave.webp','art/interior/back.webp','art/interior/qi-frame-long.webp','art/interior/qi-cavity-long.webp','art/interior/cultivate-button.webp','art/interior/breakthrough-button.webp','art/hud/bar.webp','art/hud/bottom-rail.webp'])assert.ok(REQUIRED_ART.includes(key),key);
   assert.ok(!REQUIRED_ART.includes('art/interior/panel.webp'));
   assert.ok(!REQUIRED_ART.includes('art/interior/qi-frame.webp'));
+  assert.ok(!REQUIRED_ART.includes('art/interior/qi-frame-new.webp'));
+  assert.ok(!REQUIRED_ART.includes('art/interior/qi-cavity-mask.webp'));
   await Promise.all(REQUIRED_ART.map(path=>access(new URL('../public/'+path,import.meta.url))));
 });
-test('new source-derived Qi frame and mask match the two approved lossless textures',async()=>{
+test('original and extended Qi frame and masks match the approved lossless textures',async()=>{
   for(const [path,length,sha] of [
    ['qi-frame-new.webp',104354,'efdd90b147288dc2788f34f6f5a47e4cbc76bdc8f8a71ec207a52425081bc9a0'],
-   ['qi-cavity-mask.webp',5834,'5e0db4383ba3154e88e426029aae6fa0ca07378bb6662472e9dce9035c4ff1b5']
+   ['qi-cavity-mask.webp',5834,'5e0db4383ba3154e88e426029aae6fa0ca07378bb6662472e9dce9035c4ff1b5'],
+   ['qi-frame-long.webp',108058,'88955946a31e67e59d92b2b3f6316bf9d56160445b3636b5ea687a2ceb5bb664'],
+   ['qi-cavity-long.webp',5978,'ed648f480ec3eb51950987d496086eb49647302005512132ce73af5041a223dd']
   ]){
    const bytes=await readFile(new URL('../public/art/interior/'+path,import.meta.url));
    assert.equal(bytes.length,length,path);assert.equal(createHash('sha256').update(bytes).digest('hex'),sha,path);

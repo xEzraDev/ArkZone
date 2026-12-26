@@ -61,3 +61,18 @@ The palette API adds no gameplay selection controls and retains the existing jad
 - 66/66 Node tests passed; the local Pages build succeeded. Its current bundles are index-DPuo79cI.css and index-lfSfqXdl.js. All 20 manifest entries, including 15 approved art copies, matched their expected hashes and sources.
 - Isolated Chromium renderer QA passed for WebGL2, Canvas2D and the masked DOM fallback. At the same 50% Qi progress it verified distinct aspect colors, no visible fill at zero, safe aspect lookup and color retention after WebGL context loss.
 - A separate Chromium production-entry smoke check passed for 390 x 844 WebGL2, 1366 x 768 Canvas2D and 568 x 320 reduced motion. Each exercised the actual city, Abode, cultivation, manual breakthrough, return and session reset on reload. The dedicated older browser regression command timed out in its first phone-entry step on this Windows host before testing Qi; the independent smoke check used compatible Chrome launch flags. Physical iPhone Safari and the complete legacy suite remain unverified.
+
+## Long, thin platform gauge
+
+The live gauge now uses a 3120 x 260 (12:1) lossless frame and matching mask. The two original 520 x 260 halves are copied pixel for pixel without rescaling, and 2080 pixels of straight rail are assembled from an eight-pixel-wide center strip. The generator, scripts/extend-qi-bar.py, preserves the previous 1040 x 260 source files and verifies exact cap pixels. Only the long derivatives are in the active artwork manifest.
+
+| Active asset | Size | SHA-256 |
+| --- | ---: | --- |
+| qi-frame-long.webp | 108,058 bytes | 88955946a31e67e59d92b2b3f6316bf9d56160445b3636b5ea687a2ceb5bb664 |
+| qi-cavity-long.webp | 5,978 bytes | ed648f480ec3eb51950987d496086eb49647302005512132ce73af5041a223dd |
+
+The uniformly scaled 12:1 frame and the actual connected aperture govern all renderers. An independent, masked dark jade backing makes zero Qi legible while leaving the area outside the cavity transparent. The WebGL shader and Canvas2D paths adjust horizontal detail frequency and front/surge width to the longer rail without stretching the effects. The native progress value and masked DOM fallback retain the same ratio and no gameplay data are changed.
+
+The threshold is centered above the bar, and the gain rate and conditional action sit below. The original cave paintings are reframed uniformly around their existing source seat coordinates; the bar now belongs to the platform just below the character rather than the floor beyond its front edge. Phone and compact layouts reserve their measured stack and footer safe area.
+
+Local QA: the focused long-layout browser regression verified five complete journeys (1919 x 970 desktop WebGL, 390 x 844 portrait WebGL, portrait Canvas2D, portrait DOM-only, and 568 x 320 compact/reduced motion). The desktop frame's visible bounds were approximately x588–1330 and y614–662, with the threshold above, rate below and no character/footer overlap. Empty and spent fluid were zero; measured 30/60 and 60/60 fronts matched the engine, including the dark masked track and at most two antialiased edge samples on the small fallback views. Every journey verified manual Breakthrough, 0/300, +2/s, the next actual two-Qi receipt, city return and stateless reload. The isolated three-renderer aspect QA and actual desktop/phone cave pixel checks also passed. Physical-device Safari remains a separate validation goal.

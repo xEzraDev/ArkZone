@@ -71,46 +71,52 @@ button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:tran
 .interior-paint>*{position:absolute;display:block;max-width:none;user-select:none;pointer-events:none}
 .interior-shadow{background:radial-gradient(ellipse closest-side,rgba(43,44,31,.3),rgba(44,40,30,.14) 52%,transparent 100%)}
 .interior-meditator{transform-origin:50% 99.5%}
-/* The scene publishes the painted platform's real edge after its responsive
-   crop. Its existing stack-height measurement includes the dock reservation as
-   invisible padding, so the foreground framing keeps controls above the art. */
+/* The scene publishes the figure's actual painted seat after responsive
+   reframing. Keep the ordered HUD immediately below the seated hem, on the
+   platform, while reserving the existing bottom ornament/safe area. */
 .abode-interior:focus{outline:none}
 #cultivation-panel{position:absolute;z-index:2;left:50%;transform:translateX(-50%);
- width:min(252px,calc(100% - var(--safe-l) - var(--safe-r) - 20px));
- top:min(calc(var(--dais-bottom,75%) + clamp(6px,1.6vmin,15px)),calc(100% - var(--stack-height,calc(98px + var(--dock-reserve))) - 4px));
+ width:min(780px,40vw,calc(100% - var(--safe-l) - var(--safe-r) - 24px));
+ top:min(calc(var(--seat-bottom,57%) + var(--qi-seat-gap)),calc(100% - var(--stack-height,calc(140px + var(--dock-reserve))) - 4px));
+ --qi-seat-gap:clamp(6px,.8vmin,10px);
  padding-bottom:var(--dock-reserve);
- display:grid;justify-items:center;gap:2px;color:#283b32}
+ display:grid;justify-items:center;gap:4px;color:#283b32}
 .back-button{position:absolute;z-index:3;top:clamp(4px,1.25vmin,12px);left:max(6px,calc(var(--safe-l) + 6px));
  width:46px;height:46px;padding:0;display:grid;place-items:center;border:0;background:transparent}
 .back-button span{display:block;width:40px;height:40px;background:var(--back-art) center/contain no-repeat;
  --ink-edge:drop-shadow(0 1px 0 #ffefd5aa) drop-shadow(0 -1px 0 #f7e6c266);
  filter:var(--ink-edge)}
-/* Frame and fluid share one registered 1040 x 260 composition. The supplied
-   cutout is foreground; its empty cavity and surroundings reveal the painting.
-   Native progress retains its real value and is only visually transparent. */
-#cultivation-meter{width:100%;padding:0 3px 2px;display:grid;justify-items:center;gap:2px;background:none}
-.qi-gauge{position:relative;width:100%;aspect-ratio:4 / 1;isolation:isolate;display:grid;place-items:center;--qi-fill-clip:100%}
+/* Frame and fluid share a 3120 x 260 composition assembled at original pixel
+   size from the preserved decorative ends and a repeated straight center rail.
+   The empty cavity receives its own restrained ink-jade backing; the outer art
+   remains truly transparent. The entire assembled gauge scales uniformly. */
+#cultivation-meter{width:100%;padding:0 3px 2px;display:grid;justify-items:center;gap:3px;background:none}
+.qi-gauge{position:relative;width:100%;aspect-ratio:12 / 1;isolation:isolate;display:grid;place-items:center;--qi-fill-clip:100%}
 .qi-gauge::after{content:'';position:absolute;inset:0;z-index:2;pointer-events:none;background:var(--qi-frame-art) center/100% 100% no-repeat}
 .qi-fluid-vfx,.qi-gain-vfx{position:absolute;inset:0;display:block;width:100%;height:100%;pointer-events:none}
 .qi-fluid-vfx{z-index:1}.qi-gain-vfx{z-index:3}
-/* Only used if both canvas renderers are unavailable, and before attachment.
-   Never replace the owner-provided shader with a stylized CSS bar in WebGL. */
-.qi-material-fallback{display:none;position:absolute;inset:0;z-index:1;pointer-events:none;
- -webkit-mask:var(--qi-mask-art) center/100% 100% no-repeat;mask:var(--qi-mask-art) center/100% 100% no-repeat;mask-mode:alpha;
+/* The empty material is separate from earned Qi and uses the exact cavity
+   mask in every renderer. No opaque panel sits behind the actual gauge. */
+.qi-empty-track,.qi-material-fallback{position:absolute;inset:0;pointer-events:none;
+ -webkit-mask:var(--qi-mask-art) center/100% 100% no-repeat;mask:var(--qi-mask-art) center/100% 100% no-repeat;mask-mode:alpha}
+.qi-empty-track{z-index:0;display:none;
+ background:linear-gradient(180deg,#414b40,#27362d 23%,#17251f 62%,#405045)}
+/* Only used if both canvas renderers are unavailable, and before attachment. */
+.qi-material-fallback{display:none;z-index:1;
  background:var(--qi-fallback-material,linear-gradient(180deg,#b0dcc1,#74b18e 34%,#315c4c 95%));
  clip-path:inset(0 var(--qi-fill-clip) 0 0)}
 @supports (mask-image:linear-gradient(#fff,#fff)) or (-webkit-mask-image:linear-gradient(#fff,#fff)){
- .qi-gauge[data-qi-renderer=dom] .qi-material-fallback{display:block}}
-#qi-progress{position:absolute;left:12.01923%;top:27.69231%;width:75.19231%;height:45.76923%;
+ .qi-empty-track,.qi-gauge[data-qi-renderer=dom] .qi-material-fallback{display:block}}
+#qi-progress{position:absolute;left:var(--qi-cavity-x,4.00641%);top:var(--qi-cavity-y,27.69231%);
+ width:var(--qi-cavity-w,91.73077%);height:var(--qi-cavity-h,45.76923%);
  display:block;appearance:none;-webkit-appearance:none;padding:0;border:0;background:transparent;
  opacity:0;pointer-events:none}
-.qi-readout{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:center;column-gap:10px;row-gap:1px;width:100%;text-align:center}
 #qi-progress-text,#qi-rate{color:#1e342c;text-shadow:0 0 2px #fff7df,0 1px 2px #faf1d7;
  -webkit-text-stroke:2.2px #f7efd8;paint-order:stroke fill;font-variant-numeric:tabular-nums;white-space:nowrap}
-#qi-progress-text{font:700 12px/1.2 var(--sans)}
-#qi-rate{font:650 14px/1.14 var(--serif)}
+#qi-progress-text{font:700 clamp(13px,1.1vw,17px)/1.2 var(--sans);text-align:center}
+#qi-rate{font:650 clamp(14px,1.15vw,18px)/1.15 var(--serif);text-align:center}
 @media(forced-colors:active){
- .qi-fluid-vfx,.qi-gain-vfx,.qi-material-fallback,.qi-gauge::after{display:none!important}
+ .qi-fluid-vfx,.qi-gain-vfx,.qi-empty-track,.qi-material-fallback,.qi-gauge::after{display:none!important}
  #qi-progress{appearance:auto;-webkit-appearance:auto;forced-color-adjust:auto;opacity:1;background:Canvas;z-index:4}
  #qi-progress-text,#qi-rate{forced-color-adjust:auto;-webkit-text-stroke:0;text-shadow:none;color:CanvasText}}
 .action-row{display:flex;align-items:center;justify-content:center;min-height:48px;width:100%}
@@ -127,7 +133,7 @@ button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:tran
  .player-rail{padding:calc(7px + var(--safe-t)) max(12px,calc(var(--safe-r) + 8px)) 8px max(12px,calc(var(--safe-l) + 8px))}
  .sigil{width:27px;height:30px;font-size:17px}.player-id{gap:7px}.player-title{font-size:16px}.rank-line{font-size:10px}.mastery-tag{display:none}
  .resource>span{font-size:9px}.resource>strong{font-size:13px}
- #cultivation-panel{width:min(232px,calc(100% - var(--safe-l) - var(--safe-r) - 20px))}
+ #cultivation-panel{width:min(360px,calc(100% - var(--safe-l) - var(--safe-r) - 24px))}
 }
 @media(max-width:360px) and (orientation:portrait){
  .player-title{font-size:14px}.resource>strong{font-size:12px}.resources{gap:8px}.sigil{width:24px}.player-rail{padding-inline:max(7px,var(--safe-l)) max(7px,var(--safe-r))}
@@ -135,8 +141,8 @@ button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:tran
 @media(max-height:520px) and (orientation:landscape){
  .player-rail{padding-block:calc(3px + var(--safe-t)) 4px}.sigil{width:25px;height:28px;font-size:16px}.player-title{font-size:15px}.rank-line{font-size:9px}.resource>strong{font-size:13px}
  .game-shell{--dock-height:22px}
- #cultivation-panel{width:202px;gap:0}
- #cultivation-meter{padding:0 2px 1px;gap:0}.qi-gauge{width:min(186px,100%,calc(45vh + 6px));width:min(186px,100%,calc(45dvh + 6px))}#qi-progress-text{font-size:11px}#qi-rate{font-size:12px}
+ #cultivation-panel{width:min(450px,62vw,calc(100% - var(--safe-l) - var(--safe-r) - 20px));gap:1px;--qi-seat-gap:4px}
+ #cultivation-meter{padding:0 2px 1px;gap:2px}#qi-progress-text{font-size:12px}#qi-rate{font-size:13px}
  .action-row,.action-seal{height:44px;min-height:44px}.action-seal{width:144px;font-size:15px}
  .back-button,.back-button span{width:44px;height:44px}.back-button span{background-size:34px 34px}
 }

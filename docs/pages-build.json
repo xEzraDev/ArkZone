@@ -53,29 +53,29 @@
       "bytes": 78098,
       "sha256": "b570eea30c11ae306e5d45ecbdc964f8a86bb1c360abd38756b79277d7bc3f7e"
     },
-    "art/interior/qi-cavity-mask.webp": {
-      "bytes": 5834,
-      "sha256": "5e0db4383ba3154e88e426029aae6fa0ca07378bb6662472e9dce9035c4ff1b5"
+    "art/interior/qi-cavity-long.webp": {
+      "bytes": 5978,
+      "sha256": "ed648f480ec3eb51950987d496086eb49647302005512132ce73af5041a223dd"
     },
-    "art/interior/qi-frame-new.webp": {
-      "bytes": 104354,
-      "sha256": "efdd90b147288dc2788f34f6f5a47e4cbc76bdc8f8a71ec207a52425081bc9a0"
+    "art/interior/qi-frame-long.webp": {
+      "bytes": 108058,
+      "sha256": "88955946a31e67e59d92b2b3f6316bf9d56160445b3636b5ea687a2ceb5bb664"
     },
-    "assets/index-D9v6LrDS.js": {
-      "bytes": 48228,
-      "sha256": "fe7f81e796cbafed31b0e4cc9909c2fe9de0d1dccc8542b59a3234a23f768b03"
+    "assets/index-CBIG5y8z.css": {
+      "bytes": 14402,
+      "sha256": "450342dd264e66da8677764917f96d10500cd634229f9053fae2349101ac02af"
     },
-    "assets/index-DPuo79cI.css": {
-      "bytes": 14179,
-      "sha256": "bd8e7d7a314c98cd5d6cebca0d0b281a2619a348a2a646df378e5782eecfa1e8"
+    "assets/index-COnbOwmp.js": {
+      "bytes": 48547,
+      "sha256": "ad6b77de10f763d3bc3722145423be91004dfc677af9a9773b572506b6e7846f"
     },
     "assets/three.module-Dcbj-bkz.js": {
       "bytes": 704691,
       "sha256": "ff8d2693deb85f3107947c50bb68802a4b72346b16ad8ca29c58897887c2d443"
     },
     "index.html": {
-      "bytes": 4063,
-      "sha256": "5c89828f7ec23e5910c25b7335f2c4dc1113762c40818db7b6bc2f0462f5b1a7"
+      "bytes": 4007,
+      "sha256": "ab0134a59d2ea853916494d5fe447386529008713e9202fa08dbe0f8c847564a"
     },
     "third-party/three-LICENSE.txt": {
       "bytes": 1081,

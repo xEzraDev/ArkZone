@@ -6,7 +6,7 @@ from collections import Counter
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
-from PIL import Image, ImageChops
+from PIL import Image, ImageChops, ImageStat
 from playwright.sync_api import sync_playwright
 from rail_alpha import assert_rail_geometry, rail_alpha_map, visible_alpha
 
@@ -14,8 +14,8 @@ p=argparse.ArgumentParser(description=__doc__)
 p.add_argument('--dist',type=Path,required=True);p.add_argument('--out-dir',type=Path,required=True)
 p.add_argument('--browser',default=os.environ.get('CHROMIUM_EXECUTABLE'));args=p.parse_args()
 out=args.out_dir;out.mkdir(parents=True,exist_ok=True)
-target='art/interior/qi-cavity-mask.webp'
-manifest=['art/abode/'+s for s in ('city.jpg','far-match.webp','cave-match.webp','plaque.webp','fore-match.webp')]+['art/hud/bar.webp','art/hud/bottom-rail.webp']+['art/interior/'+s for s in ('cave-portrait.jpg','cave.webp','meditator.webp','back.webp','qi-frame-new.webp','qi-cavity-mask.webp','cultivate-button.webp','breakthrough-button.webp')]
+target='art/interior/qi-cavity-long.webp'
+manifest=['art/abode/'+s for s in ('city.jpg','far-match.webp','cave-match.webp','plaque.webp','fore-match.webp')]+['art/hud/bar.webp','art/hud/bottom-rail.webp']+['art/interior/'+s for s in ('cave-portrait.jpg','cave.webp','meditator.webp','back.webp','qi-frame-long.webp','qi-cavity-long.webp','cultivate-button.webp','breakthrough-button.webp')]
 gate="[data-state=ready]#asset-loader[hidden]"
 class Source(SimpleHTTPRequestHandler):
  def log_message(self,*args):pass
@@ -46,12 +46,12 @@ def enter(pg):
  pg.touchscreen.tap(x,y);pg.wait_for_function("document.querySelector('#ark-app').dataset.view==='abode' && document.querySelector('#interior-landscape').dataset.sceneAssets==='ready'")
 def alpha_checks():
  result={}
- for name in ['art/hud/bottom-rail.webp','art/abode/cave-match.webp','art/abode/plaque.webp','art/interior/back.webp','art/interior/qi-frame-new.webp',target,'art/interior/cultivate-button.webp','art/interior/breakthrough-button.webp']:
+ for name in ['art/hud/bottom-rail.webp','art/abode/cave-match.webp','art/abode/plaque.webp','art/interior/back.webp','art/interior/qi-frame-long.webp',target,'art/interior/cultivate-button.webp','art/interior/breakthrough-button.webp']:
   raw=(args.dist/name).read_bytes();im=Image.open(io.BytesIO(raw));assert 'A' in im.getbands(),name
   a=im.getchannel('A');w,h=a.size;hist=a.histogram();corners=[a.getpixel((x,y)) for x in [0,w-1] for y in [0,h-1]]
   assert max(corners)==0 and hist[0] and sum(hist[220:])>10,(name,corners,hist[0])
   d={'size':[w,h],'sha256':hashlib.sha256(raw).hexdigest(),'corners':corners,'alphaZeroPct':round(hist[0]*100/(w*h),2)}
-  if name=='art/interior/qi-frame-new.webp':
+  if name=='art/interior/qi-frame-long.webp':
    roi=a.crop((round(w*.19),round(h*.39),round(w*.81),round(h*.60)))
    prop=roi.histogram()[0]/(roi.width*roi.height)
    assert prop>.75,('frame has a baked solid field',prop);d['centralOpeningZeroAlphaPct']=round(prop*100,2)
@@ -109,18 +109,22 @@ def dock_paint(pg,reduced):
  return {'noWebGL':True,'changedPixels':d,'clockAdvanced':True,'liveMotionChange':True}
 
 def frame_paint(pg):
- # At Qi=0, capture the actual game with & without just the ornaments/label, not
- # a manufactured reference color. Most of the gauge interior must be pixel-identical.
- el=pg.locator('.qi-gauge');box=el.bounding_box();x,y,w,h=[box[k] for k in ('x','y','width','height')]
- roi=(round(x+w*.2),round(y+h*.40),round(x+w*.8),round(y+h*.60))
- assert pg.locator('#qi-progress').evaluate('e=>e.value')==0
- def image():return Image.open(io.BytesIO(pg.screenshot())).convert('RGB').crop(roi)
- a=image();handle=pg.add_style_tag(content='.qi-gauge {visibility:hidden !important}')
+ # At Qi=0 the separate dark material must appear INSIDE the cavity mask,
+ # while the outer surroundings of the supplied raster remain transparent.
+ el=pg.locator('.qi-gauge');assert pg.locator('#qi-progress').evaluate('e=>e.value')==0
+ def image():return Image.open(io.BytesIO(el.screenshot())).convert('RGB')
+ a=image();handle=pg.add_style_tag(content='.qi-empty-track {visibility:hidden !important}')
  try:b=image()
  finally:handle.evaluate('e=>e.remove()')
- d=ImageChops.difference(a,b);pix=list(d.get_flattened_data() if hasattr(d,'get_flattened_data') else d.getdata());unchanged=sum(max(rgb)<=2 for rgb in pix)/len(pix)
- assert unchanged>.48,('background is not visibly transparent inside the captured gauge',unchanged)
- return {'crop':roi,'unchangedVsBareCavePct':round(100*unchanged,2)}
+ d=ImageChops.difference(a,b);mask=Image.open(args.dist/target).convert('RGBA').getchannel('A').resize(a.size,Image.Resampling.BOX)
+ points=[(x,y) for y in range(a.height) for x in range(a.width) if max(d.getpixel((x,y)))>4]
+ outside=sum(mask.getpixel(p)<=2 for p in points)
+ core=(round(a.width*.20),round(a.height*.40),round(a.width*.80),round(a.height*.60))
+ altered=sum(max(rgb)>5 for rgb in d.crop(core).getdata())/(max(1,(core[2]-core[0])*(core[3]-core[1])))
+ assert altered>.9 and outside<=max(2,round(len(points)*.01)),('empty track missing or leaks beyond cavity',altered,outside,len(points))
+ brightness=sum(ImageStat.Stat(a.crop(core)).mean)/3
+ assert brightness<100,('empty rail should be restrained dark ink',brightness)
+ return {'insideChangedPct':round(100*altered,2),'outsideChangedPixels':outside,'emptyBrightness':round(brightness,2)}
 def render_marks(pg):
  return pg.locator('.qi-gain-vfx').evaluate("""e=>{let a=e.getContext('2d').getImageData(0,0,e.width,e.height).data,count=0,hash=0;for(let i=3;i<a.length;i+=4)if(a[i]>2){count++;hash=(Math.imul(hash,31)+Math.imul(i,a[i]))>>>0}return {visible:getComputedStyle(e).visibility==='visible',pixels:count,digest:hash}}""")
 def vfx(pg,reduce=False):
@@ -186,7 +190,7 @@ try:
     ctx=b.new_context(viewport={'width':390,'height':844},is_mobile=True,has_touch=True,device_scale_factor=1,reduced_motion='reduce' if mode=='retry' else 'no-preference')
     ctx.add_init_script("let old=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(k,...a){return k.includes('webgl')?null:old.call(this,k,...a)}")
     ctx.add_init_script("""window.__decoded=[];const decode=HTMLImageElement.prototype.decode;HTMLImageElement.prototype.decode=async function(){const r=await decode.call(this);const path=new URL(this.src,location.href).pathname; if(path.includes('/art/'))window.__decoded.push(path);"""
-      + ("""if(path.endsWith('/art/interior/qi-cavity-mask.webp')){window.__releaseKnownDecodeReady=true; await new Promise(resolve=>{window.__releaseKnownDecode=resolve});}""" if mode=='held' else '')
+      + ("""if(path.endsWith('/art/interior/qi-cavity-long.webp')){window.__releaseKnownDecodeReady=true; await new Promise(resolve=>{window.__releaseKnownDecode=resolve});}""" if mode=='held' else '')
       + """return r}""")
     pg=ctx.new_page();errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))
     server.fail_once=mode=='retry';server.requests.clear()

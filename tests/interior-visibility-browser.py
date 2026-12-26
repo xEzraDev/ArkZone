@@ -59,7 +59,10 @@ def paint_proof(page,label,expect_black=False):
     art=Image.open(dist/'art/interior'/name).convert('RGB')
     expected=art.transform(shot.size,Image.Transform.AFFINE,
         (art.width/w,0,-x*art.width/w,0,art.height/h,-y*art.height/h),resample=Image.Resampling.BILINEAR)
-    backdrop=(round(hx+hw*.17),round(hy+hh*.11),round(hx+hw*.84),round(hy+hh*.29))
+    # The cultivation HUD raises the seated figure in the desktop crop.
+    # Verify a genuine unoccluded side of the backdrop, not the sprite's paint.
+    backdrop=(round(hx+hw*.08),round(hy+hh*.18),round(min(cx-8,hx+hw*.36)),round(hy+hh*.35))
+    assert backdrop[2]-backdrop[0]>=8,('no unobstructed backdrop sample',backdrop,cx,hw)
     error=mean_error(shot,expected,backdrop)
     intensity=sum(ImageStat.Stat(shot.crop(backdrop)).mean)/3
     if expect_black:

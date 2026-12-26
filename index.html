@@ -43,14 +43,13 @@
     <button id="back-to-city" class="back-button" type="button" aria-label="Back to city"><span aria-hidden="true"></span></button>
     <div id="cultivation-panel" role="group" aria-label="Cultivation">
       <div id="cultivation-meter">
+        <span id="qi-progress-text" aria-hidden="true">0 / 60</span>
         <div class="qi-gauge" data-qi-renderer="dom">
+          <div class="qi-empty-track" aria-hidden="true"></div>
           <div class="qi-material-fallback" aria-hidden="true"></div>
           <progress id="qi-progress" aria-label="Cultivation Qi" value="0" max="60"></progress>
         </div>
-        <div class="qi-readout">
-          <span id="qi-progress-text" aria-hidden="true">0 / 60</span>
-          <span id="qi-rate">+1/s Qi</span>
-        </div>
+        <span id="qi-rate">+1/s Qi</span>
       </div>
       <div class="action-row">
         <button type="button" class="action-seal cultivate-button" data-action="cultivate">Cultivate</button>

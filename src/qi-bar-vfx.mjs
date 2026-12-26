@@ -1,9 +1,11 @@
 import {createGainMeter} from './qi-gain-vfx.mjs';
 import {QI_ASPECTS,DEFAULT_QI_ASPECT,resolveQiAspect} from './qi-aspects.mjs';
 
-// The prepared RGBA mask and frame share the exact 1040x260 reference crop.
-// These measurements come from the reference's connected cavity, not the frame bounds.
-export const QI_CAVITY=Object.freeze({x:125/1040,y:72/260,w:782/1040,h:119/260});
+// 2080 unscaled straight-rail pixels were inserted between the original
+// 1040x260 frame's two preserved halves; its matching cavity mask is identical
+// at the ends and continuous through the new middle. Geometry is shared with UI.
+export const QI_CAVITY=Object.freeze({x:125/3120,y:72/260,w:2862/3120,h:119/260});
+const REFERENCE_ASPECT=782/119;
 const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
 const ratioOf=progress=>Number.isFinite(progress.value)&&progress.max>0?clamp(progress.value/progress.max):0;
 const GAIN_TIME=.80,SURGE_TIME=1.15,FRAME_MS=33.3;
@@ -67,12 +69,13 @@ void main(){
   if(mask<=0.|| (u_fill<=0. && u_surge<0.)){pixel=vec4(0.);return;}
   vec2 p=(v_uv-u_rect.xy)/u_rect.zw;
   float aspect=u_rect.z*u_resolution.x/max(1.,u_rect.w*u_resolution.y);
+  float railUnit=min(1.,6.5714286/max(1.,aspect));
   // Retreat the wave inward, never paint a meniscus ahead of the earned fill.
   float taper=smoothstep(0.,.06,u_fill)*(1.-smoothstep(.965,1.,u_fill));
   float phase=u_time*(2.6+abs(u_velocity)*2.2);
-  float ripple=(.5+.3*sin(p.y*13.-phase)+.2*sin(p.y*27.+phase*1.45))*.016*taper;
+  float ripple=(.5+.3*sin(p.y*13.-phase)+.2*sin(p.y*27.+phase*1.45))*.016*taper*railUnit;
   float front=u_fill-ripple, dist=front-p.x;
-  float fillMask=u_fill>=.999999?1.:smoothstep(0.,.008,dist);
+  float fillMask=u_fill>=.999999?1.:smoothstep(0.,.008*railUnit,dist);
   if(u_fill<=0.)fillMask=0.;
   vec3 col=vec3(0.);
   if(fillMask>.0001){
@@ -93,14 +96,14 @@ void main(){
     float rim=max(abs(texture(u_mask,v_uv+vec2(d.x,0.)).a-texture(u_mask,v_uv-vec2(d.x,0.)).a),
                   abs(texture(u_mask,v_uv+vec2(0.,d.y)).a-texture(u_mask,v_uv-vec2(0.,d.y)).a));
     col+=BRIGHT*rim*.34;
-    if(u_fill<.9999)col+=HIGHLIGHT*exp(-abs(dist-.008)*165.)*.98+BRIGHT*exp(-abs(dist)*36.)*.30;
+    if(u_fill<.9999)col+=HIGHLIGHT*exp(-abs(dist-.008*railUnit)*165./railUnit)*.98+BRIGHT*exp(-abs(dist)*36./railUnit)*.30;
   }
   col=col/(col+vec3(.85))*1.25;
   // This is a narrow, brief ascension event, not a second filling animation.
   float shock=0.;
   if(u_surge>=0.&&u_surge<=1.){
     float beam=mix(-.08,1.08,u_surge);
-    shock=exp(-abs(p.x-beam)*36.)*sin(u_surge*3.14159265);
+    shock=exp(-abs(p.x-beam)*36./railUnit)*sin(u_surge*3.14159265);
     col=mix(col,HIGHLIGHT,clamp(shock*.94,0.,1.));
   }
   float alpha=mask*max(fillMask,shock*.85);
@@ -171,7 +174,8 @@ function makeGpu(canvas,mask){
 const box=(w,h)=>({x:QI_CAVITY.x*w,y:QI_CAVITY.y*h,w:QI_CAVITY.w*w,h:QI_CAVITY.h*h});
 const pathFront=(r,f,time)=>{
   const taper=clamp(f/.06)*(1-clamp((f-.965)/.035));
-  return y=>r.x+r.w*(f-.016*taper*(.5+.3*Math.sin(y*13-time*2.6)+.2*Math.sin(y*27+time*3.77)));
+  const unit=Math.min(1,REFERENCE_ASPECT*r.h/r.w);
+  return y=>r.x+r.w*(f-.016*taper*unit*(.5+.3*Math.sin(y*13-time*2.6)+.2*Math.sin(y*27+time*3.77)));
 };
 function clipped(ctx,mask,w,h){
   ctx.save();ctx.globalCompositeOperation='destination-in';ctx.globalAlpha=1;
@@ -193,10 +197,11 @@ function paintFluid(ctx,mask,w,h,t,f,surge,c){
     ctx.globalCompositeOperation='screen';ctx.lineCap='round';
     for(let i=0;i<10;i++){
       const phase=i*1.71+t*(.52+(i%3)*.13),y=r.y+r.h*(.15+.075*i);
+      const span=Math.max(1,r.w/(r.h*REFERENCE_ASPECT)),steps=Math.ceil(12*span);
       ctx.beginPath();ctx.moveTo(r.x-r.w*.09,y);
-      for(let j=1;j<=12;j++){
-        const u=j/12;ctx.lineTo(r.x+r.w*u,y+Math.sin(u*18+phase)*r.h*.10+
-          Math.sin(u*32-phase*.78)*r.h*.045);
+      for(let j=1;j<=steps;j++){
+        const u=j/steps;ctx.lineTo(r.x+r.w*u,y+Math.sin(u*18*span+phase)*r.h*.10+
+          Math.sin(u*32*span-phase*.78)*r.h*.045);
       }
       ctx.strokeStyle=c.veins[i%3?1:0];ctx.lineWidth=Math.max(.4,r.h*.024);
       ctx.globalAlpha=.10+(i%3)*.06;ctx.stroke();
@@ -210,7 +215,7 @@ function paintFluid(ctx,mask,w,h,t,f,surge,c){
     ctx.restore();
   }
   if(surge>=0&&surge<=1){
-    const x=r.x+r.w*(-.08+1.16*surge),d=Math.max(3,r.w*.045);
+    const x=r.x+r.w*(-.08+1.16*surge),d=Math.max(3,Math.min(r.w,r.h*REFERENCE_ASPECT)*.045);
     const g=ctx.createLinearGradient(x-d,0,x+d,0);
     [0,.45,.5,1].forEach((n,i)=>g.addColorStop(n,c.surge[i]));
     ctx.save();ctx.globalCompositeOperation='screen';ctx.globalAlpha=Math.sin(surge*Math.PI);

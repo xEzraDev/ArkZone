@@ -11,12 +11,14 @@ const ART={
 const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
 export function interiorGeometry(w,h,floorNeeded=0) {
   const a=w/h<1?ART.tall:ART.wide;
-  // Reframe only if the controls cannot fit on the original foreground.
-  // daisEnd is the front lip of the painted platform in source coordinates.
-  const floor=Math.min(floorNeeded,h*.46);
-  const scale=Math.max(w/a.w,h/a.h,floor/((1-a.daisEnd)*a.h)),bw=a.w*scale,bh=a.h*scale;
+  // The long cultivation HUD now sits on the platform just below the seated
+  // figure, not beyond the platform's front edge. Reframe the original image
+  // uniformly around the same painted seat, reserving room beneath the feet.
+  // On narrow or compact screens the measured controls take priority.
+  const floor=Math.max(h*(w<h?.34:.435),Math.min(floorNeeded,h*.86));
+  const scale=Math.max(w/a.w,h/a.h,floor/((1-a.y)*a.h)),bw=a.w*scale,bh=a.h*scale;
   const bx=clamp(w*.5-bw*a.x,w-bw,0);
-  const by=clamp(Math.min(h*.7-bh*a.y,h-floor-bh*a.daisEnd),h-bh,0);
+  const by=clamp(h-floor-bh*a.y,h-bh,0);
   const x=bx+a.x*bw,y=by+a.y*bh;
   const cw=Math.min(bw*a.figure,h*.53*(530/580),Math.max(1,y-h*.025)*(530/580)),ch=cw*580/530;
   return {file:a.file,daisBottom:by+bh*a.daisEnd,room:{x:bx,y:by,w:bw,h:bh},seat:{x,y},figure:{x:x-cw*.5,y:y-ch*.995,w:cw,h:ch},
@@ -100,10 +102,11 @@ export function mountInterior(host,{hud=null}={}) {
     const W=host.clientWidth,H=host.clientHeight;if(!W||!H)return;
     const stack=hud?.offsetHeight??0;
     if(W===w&&H===h&&stack===stackH&&g&&wanted===g.file&&modelReady){needsRender=true;wake();return}
-    w=W;h=H;stackH=stack;g=interiorGeometry(w,h,hud?stack+12:0);gpuSize();
+    w=W;h=H;stackH=stack;g=interiorGeometry(w,h,hud?stack+16:0);gpuSize();
     if(hud) {
       hud.style.setProperty('--stack-height',stack+'px');
       hud.style.setProperty('--dais-bottom',g.daisBottom+'px');
+      hud.style.setProperty('--seat-bottom',g.seat.y+'px');
     }
     const newFile=g.file;
     if(newFile!==wanted||!modelReady){

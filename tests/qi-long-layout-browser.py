@@ -1,0 +1,176 @@
+"""Visual regression for the long Qi bar and its ordered platform HUD."""
+import argparse
+import io
+import json
+import os
+from mimetypes import guess_type
+from pathlib import Path
+from urllib.parse import urlsplit
+from PIL import Image, ImageChops, ImageStat
+from playwright.sync_api import sync_playwright
+
+parser=argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--dist',type=Path,required=True)
+parser.add_argument('--out-dir',type=Path,required=True)
+parser.add_argument('--browser',default=os.environ.get('CHROMIUM_EXECUTABLE'))
+parser.add_argument('--case',nargs='*',default=['desktop','phone','phone-fallback','phone-dom','compact'])
+args=parser.parse_args();dist=args.dist.resolve();out=args.out_dir.resolve();out.mkdir(parents=True,exist_ok=True)
+mask=Image.open(dist/'art/interior/qi-cavity-long.webp').convert('RGBA').getchannel('A')
+frame=Image.open(dist/'art/interior/qi-frame-long.webp').convert('RGBA')
+assert mask.size==frame.size==(3120,260)
+url='http://arkzone.test/ArkZone/?scenePhase=.5'
+entry=next((dist/'assets').glob('index-*.js'))
+js=entry.read_text(encoding='utf8');needle='now:()=>performance.now()'
+assert js.count(needle)==1,('expected live session clock injection point',entry)
+index=js.index(needle)+len('now:()=>');line=js.count('\n',0,index)+1;column=index-js.rfind('\n',0,index)
+
+def geometry(pg,label,action=None):
+    selectors={'char':'.interior-meditator','threshold':'#qi-progress-text','bar':'.qi-gauge','rate':'#qi-rate','action':'.action-row','footer':'.bottom-rail'}
+    boxes=pg.evaluate("""sel=>Object.fromEntries(Object.entries(sel).map(([k,s])=>{let r=document.querySelector(s).getBoundingClientRect();return [k,[r.x,r.y,r.width,r.height]]}))""",selectors)
+    b=boxes;bottom=lambda v:v[1]+v[3];center=lambda v:v[0]+v[2]/2
+    assert abs(b['bar'][2]/b['bar'][3]-12)<.10,('stretched raster',label,b)
+    assert bottom(b['char'])<=b['threshold'][1]+1 and bottom(b['threshold'])<=b['bar'][1]+.5 and bottom(b['bar'])<=b['rate'][1]+.5 and bottom(b['rate'])<=b['action'][1]+.5,('stack order/character overlap',label,b)
+    for k in ['threshold','rate','action']:assert abs(center(b[k])-center(b['bar']))<3,(k,b)
+    assert abs(center(b['char'])-center(b['bar']))<8,('character gauge misaligned',b)
+    assert bottom(b['action'])<=b['footer'][1]+1,('button row covered by footer',b)
+    if action:
+        btn=pg.locator('[data-action="'+action+'"]')
+        assert btn.is_visible() and btn.is_enabled()
+        bounds=btn.bounding_box();assert bounds['height']>=43.9 and bounds['width']>=43.9,bounds
+        assert btn.evaluate("""e=>{let r=e.getBoundingClientRect();return e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))}"""),'covered action'
+    if label=='desktop':
+        # User's marked area is roughly x588-1337, y609-663. Account for
+        # original transparent padding by projecting the actual frame alpha.
+        box=b['bar'];edge=frame.getchannel('A').getbbox()
+        visible=[box[0]+edge[0]/3120*box[2],box[1]+edge[1]/260*box[3],box[0]+edge[2]/3120*box[2],box[1]+edge[3]/260*box[3]]
+        assert 560<=visible[0]<=620 and 1300<=visible[2]<=1365 and 615<=sum(visible[1::2])/2<=660,('bar misses marked desktop placement',visible)
+        b['visibleFrame']=visible
+    return b
+
+def gauge_shot(pg,clip):
+    # Reuse one fixed screenshot crop across comparisons: asking the locator
+    # to scroll/round its subpixel box twice can shift an otherwise identical
+    # raster by a pixel.
+    return Image.open(io.BytesIO(pg.screenshot(animations='allow'))).convert('RGB').crop(clip)
+
+def gauge_clip(pg):
+    box=pg.locator('.qi-gauge').bounding_box()
+    return tuple(map(round,(box['x'],box['y'],box['x']+box['width'],box['y']+box['height'])))
+
+def composite(pg):
+    pg.evaluate("()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))")
+
+def changed_pixels(a,b):
+    d=ImageChops.difference(a,b)
+    return [(x,y) for y in range(d.height) for x in range(d.width) if max(d.getpixel((x,y)))>5]
+
+def empty_proof(pg):
+    clip=gauge_clip(pg);composite(pg);a=gauge_shot(pg,clip);style=pg.add_style_tag(content='.qi-empty-track{visibility:hidden!important}')
+    try:composite(pg);b=gauge_shot(pg,clip)
+    finally:style.evaluate('e=>e.remove()');composite(pg)
+    pts=changed_pixels(a,b);m=mask.resize(a.size,Image.Resampling.BOX)
+    outside=sum(m.getpixel(p)<=2 for p in pts)
+    core=(round(a.width*.23),round(a.height*.41),round(a.width*.77),round(a.height*.59))
+    brightness=sum(ImageStat.Stat(a.crop(core)).mean)/3
+    changed=sum(max(p)>5 for p in ImageChops.difference(a.crop(core),b.crop(core)).getdata())
+    assert changed>.9*(core[2]-core[0])*(core[3]-core[1]) and brightness<100,('missing dark empty track',changed,brightness)
+    assert outside<=max(2,round(len(pts)*.01)),('empty material spills',outside,len(pts))
+    return {'brightness':round(brightness,2),'changedPixels':len(pts),'outside':outside}
+
+def fill_proof(pg,label,ratio):
+    # Isolate the actual fluid on a fixed underlay. Hiding a WebGL layer can
+    # change antialiasing of the overlaid raster even at zero fill, so exclude
+    # the frame and backing from the fluid pixel comparison itself.
+    clip=gauge_clip(pg);hide=pg.add_style_tag(content='.qi-gauge{background-color:rgb(11,17,23)!important}.qi-gain-vfx,.qi-empty-track,.qi-gauge::after{visibility:hidden!important}')
+    try:
+        composite(pg);a=gauge_shot(pg,clip);hide_fill=pg.add_style_tag(content='.qi-fluid-vfx,.qi-material-fallback{visibility:hidden!important}')
+        try:composite(pg);b=gauge_shot(pg,clip)
+        finally:hide_fill.evaluate('e=>e.remove()')
+    finally:hide.evaluate('e=>e.remove()');composite(pg)
+    a.save(out/(label+'-gauge.png'));b.save(out/(label+'-without-fluid.png'))
+    pts=changed_pixels(a,b);m=mask.resize(a.size,Image.Resampling.BOX)
+    outside=sum(m.getpixel(p)<=2 for p in pts)
+    assert outside<=max(2,round(len(pts)*.01)),('fluid spills outside long mask',label,outside,len(pts))
+    if ratio==0:
+        assert len(pts)<=2,('empty track falsely appears filled',label,len(pts))
+        return {'pixels':len(pts),'outside':outside}
+    left,_,right,_=m.point(lambda n:255 if n>=180 else 0).getbbox()
+    front=(max(x for x,y in pts)-left+1)/(right-left)
+    assert abs(front-ratio)<.10 and len(pts)>8,('fill front misses actual Qi ratio',label,front,ratio)
+    return {'pixels':len(pts),'outside':outside,'front':round(front,3)}
+
+def play(browser,label,w,h,mode,reduce):
+    ctx=browser.new_context(viewport={'width':w,'height':h},device_scale_factor=1,
+        is_mobile=h>w,has_touch=h>w,reduced_motion='reduce' if reduce else 'no-preference')
+    if mode=='dom':
+        ctx.add_init_script("const original=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,...a){if(this.classList.contains('qi-fluid-vfx')||this.classList.contains('qi-gain-vfx'))return null;return original.call(this,t,...a)}")
+    pg=ctx.new_page();errors=[];pg.on('pageerror',lambda e:errors.append(str(e)))
+    def serve(route):
+        rel=urlsplit(route.request.url).path.removeprefix('/ArkZone/').lstrip('/')
+        f=dist/(rel or 'index.html')
+        if f.is_file():route.fulfill(content_type=('text/javascript' if f.suffix=='.js' else guess_type(str(f))[0] or 'application/octet-stream'),body=f.read_bytes())
+        else:route.fulfill(status=404,body='')
+    pg.route('http://arkzone.test/**',serve)
+    ctx.add_init_script("""window.__qaStorage=[];for(const name of ['localStorage','sessionStorage','indexedDB','caches']){Object.defineProperty(window,name,{configurable:true,get(){window.__qaStorage.push(name);throw Error(name+' not allowed')}})};Object.defineProperty(document,'cookie',{configurable:true,get(){window.__qaStorage.push('cookie');return ''},set(v){window.__qaStorage.push('cookie')}})""")
+    def enter():
+        world=pg.locator('#landscape');world.focus()
+        for _ in range(25):
+            x,y,width=pg.locator('.abode-plaque').evaluate("e=>{let r=e.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2,innerWidth]}")
+            if width*.13<x<width*.87:break
+            pg.keyboard.press('ArrowRight' if x>width/2 else 'ArrowLeft');pg.wait_for_timeout(220)
+        if h>w:pg.touchscreen.tap(x,y)
+        else:pg.mouse.click(x,y)
+        pg.wait_for_timeout(450)
+        if pg.locator('#ark-app').get_attribute('data-view')!='abode':world.focus();pg.keyboard.press('Enter')
+        pg.wait_for_function("document.querySelector('#ark-app').dataset.view==='abode' && document.querySelector('#interior-landscape').dataset.sceneAssets==='ready'",timeout=20000)
+    def progress(n,maximum,rate):
+        pg.wait_for_function("""([n,m])=>{let p=document.querySelector('#qi-progress');return p.value===n&&p.max===m}""",arg=[n,maximum],timeout=6000)
+        assert pg.locator('#qi-progress-text').inner_text()==f'{n:,} / {maximum:,}'
+        assert pg.locator('#qi-rate').inner_text()==f'+{rate}/s Qi'
+        ratio=n/maximum
+        pg.wait_for_function("r=>Math.abs(Number(document.querySelector('.qi-gauge').dataset.qiFill)-r)<.018",arg=ratio,timeout=12000)
+    def advance(ms):pg.evaluate('ms=>window.__qaAdvance(ms)',ms)
+    try:
+        pg.goto(url+('&sceneRenderer=paint' if mode in ('canvas2d','dom') else ''))
+        pg.wait_for_function("document.querySelector('#asset-loader').hidden",timeout=25000)
+        enter();pg.wait_for_function("m=>document.querySelector('.qi-gauge').dataset.qiRenderer===m",arg=mode,timeout=10000)
+        pg.evaluate("""([file,line,col])=>{const real=performance.now.bind(performance);let t=real();window.__qaSimulationReads=0;
+          Object.defineProperty(performance,'now',{configurable:true,value:function(){
+          const a=String(new Error().stack) .split('\\n')[2]||'',prefix=file+':'+line+':';
+          const n=a.includes(prefix)?parseInt(a.slice(a.indexOf(prefix)+prefix.length),10):NaN;
+          if(Math.abs(n-col)<28){window.__qaSimulationReads++;return t}return real()
+          }});window.__qaAdvance=ms=>{t+=ms}}""",[entry.name,line,column])
+        pg.wait_for_function('window.__qaSimulationReads>0',timeout=6000)
+        progress(0,60,1);pg.screenshot(path=out/(label+'-empty.png'));result={'initialLayout':geometry(pg,label,'cultivate'),'emptyTrack':empty_proof(pg),'empty':fill_proof(pg,label+'-empty',0)}
+        pg.screenshot(path=out/(label+'-empty.png'))
+        pg.get_by_role('button',name='Cultivate',exact=True).click()
+        advance(30000);progress(30,60,1);geometry(pg,label)
+        assert not pg.get_by_role('button',name='Breakthrough').is_visible()
+        result['half']=fill_proof(pg,label+'-half',.5);pg.screenshot(path=out/(label+'-half.png'))
+        advance(30000);progress(60,60,1)
+        result['readyLayout']=geometry(pg,label,'breakthrough');result['full']=fill_proof(pg,label+'-full',1)
+        pg.screenshot(path=out/(label+'-ready.png'))
+        pg.get_by_role('button',name='Breakthrough').click();progress(0,300,2)
+        assert pg.locator('#record-realm').inner_text()=='Breath Gathering'
+        pg.wait_for_function("document.querySelector('.qi-gauge').dataset.qiEffect==='idle'",timeout=8000)
+        result['spent']=fill_proof(pg,label+'-spent',0);result['afterPromotionLayout']=geometry(pg,label)
+        pg.screenshot(path=out/(label+'-promoted.png'))
+        advance(1000);progress(2,300,2)
+        assert pg.locator('#hud-qi').inner_text()=='2' and not errors and not pg.evaluate('window.__qaStorage'),(errors,pg.evaluate('window.__qaStorage'))
+        pg.get_by_role('button',name='Back to city').click()
+        assert pg.locator('#ark-app').get_attribute('data-view')=='city'
+        pg.reload();pg.wait_for_function("document.querySelector('#asset-loader').hidden",timeout=20000)
+        assert pg.locator('#record-realm').inner_text()=='Mortal'
+        print('PASS',label,json.dumps(result),flush=True)
+        return result
+    finally:ctx.close()
+
+cases=[('desktop',1919,970,'webgl',False),('phone',390,844,'webgl',False),('phone-fallback',390,844,'canvas2d',False),('phone-dom',390,844,'dom',True),('compact',568,320,'canvas2d',True)]
+results={}
+with sync_playwright() as pw:
+    browser=pw.chromium.launch(headless=True,executable_path=args.browser,args=['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
+    try:
+        for case in cases:
+            if case[0] in args.case:results[case[0]]=play(browser,*case)
+    finally:
+        browser.close();(out/'qi-long-layout.json').write_text(json.dumps(results,indent=2)+'\n',encoding='utf-8')

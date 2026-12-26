@@ -1,22 +1,21 @@
 import {mountLandscape} from './scene.mjs';
 import {mountInterior} from './interior-scene.mjs';
-import {mountQiBarVfx} from './qi-bar-vfx.mjs';
+import {mountQiBarVfx,QI_CAVITY} from './qi-bar-vfx.mjs';
 import {preparedArt} from './asset-loading.mjs';
 
 const n = new Intl.NumberFormat('en', {maximumFractionDigits:0});
 const number = value => n.format(Math.max(0,Math.floor(value||0)));
 const assetUrl = name => new URL('art/'+name,new URL(import.meta.env.BASE_URL,document.baseURI)).href;
 const art = name => 'url("' + assetUrl(name) + '")';
-const QI_FRAME='interior/qi-frame-new.webp', QI_MASK='interior/qi-cavity-mask.webp';
-// Normalized aperture measured in the supplied 1040 x 260 composition.
-// The DOM fallback clips the same mask as the fluid/particle renderer.
-const QI_LEFT=125/1040, QI_WIDTH=782/1040;
+const QI_FRAME='interior/qi-frame-long.webp', QI_MASK='interior/qi-cavity-long.webp';
 
 export function mountUI(engine) {
   const el=id=>document.getElementById(id), root=el('ark-app'), city=el('city-lobby'), landscape=el('landscape');
   const interior=el('abode-interior'), stage=el('interior-landscape'), back=el('back-to-city');
   const cultivate=interior.querySelector('[data-action=cultivate]'), ascend=interior.querySelector('[data-action=breakthrough]'), progress=el('qi-progress');
   const gauge=progress.parentElement;
+  // All fallback and native-control geometry uses the exact same long aperture.
+  for(const [k,v] of Object.entries(QI_CAVITY))gauge.style.setProperty('--qi-cavity-'+k,100*v+'%');
   interior.style.setProperty('--qi-frame-art',art(QI_FRAME));
   interior.style.setProperty('--qi-mask-art',art(QI_MASK));
   const gain=mountQiBarVfx(gauge,progress,{maskImage:preparedArt(assetUrl(QI_MASK))});
@@ -40,7 +39,7 @@ export function mountUI(engine) {
     const final=v.realm.isFinal, target=v.realm.requiredQi, amount=Math.max(0,v.qi||0);
     progress.max=final?1:target;progress.value=final?1:Math.min(amount,target);
     const ratio=Math.min(1,Math.max(0,progress.value/progress.max));
-    const clip=ratio<=0?100:ratio>=1?0:100*(1-QI_LEFT-QI_WIDTH*ratio);
+    const clip=ratio<=0?100:ratio>=1?0:100*(1-QI_CAVITY.x-QI_CAVITY.w*ratio);
     gauge.style.setProperty('--qi-fill-clip',clip+'%');
     const caption=final?number(amount)+' Qi · Peak realm':number(amount)+' / '+number(target);
     text('qi-progress-text',caption);

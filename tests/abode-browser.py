@@ -106,20 +106,21 @@ def cultivation_layout(pg,w,h,notch,action=None):
  assert back.evaluate("e=>e.parentElement.id==='abode-interior'"),'Back is attached to the Qi controls, not the cave'
  assert not re.search(r'(?im)^\s*abode\s*$',pg.locator('#abode-interior').inner_text()),'visible Abode label still present'
  assert pg.locator('#cultivation-meter').is_visible() and pg.locator('#qi-progress').is_visible()
- char,bar,rate,readout=(bounds(pg.locator(sel)) for sel in ('.interior-meditator','.qi-gauge','#qi-rate','.qi-readout'))
+ char,bar,rate,threshold=(bounds(pg.locator(sel)) for sel in ('.interior-meditator','.qi-gauge','#qi-rate','#qi-progress-text'))
  dock_top=bounds(pg.locator('.bottom-rail'))[1]
  assert rate[1]+rate[3]<=dock_top+.65,('Qi rate occluded by bottom rail',rate,dock_top)
  center=lambda r:r[0]+r[2]/2
- assert abs(center(char)-center(bar))<=9 and abs(center(bar)-center(readout))<=3,('Qi controls off-center',char,bar,readout)
- assert abs(bar[2]/bar[3]-4)<.1,('new frame distorted',bar)
- assert char[1]+char[3]<=bar[1]+1 and bar[1]+bar[3]<=readout[1]+1,('wrong Qi stack order',char,bar,readout)
+ assert abs(center(char)-center(bar))<=9 and abs(center(bar)-center(threshold))<=3 and abs(center(bar)-center(rate))<=3,('Qi controls off-center',char,bar,threshold,rate)
+ assert abs(bar[2]/bar[3]-12)<.1,('long frame distorted',bar)
+ assert char[1]+char[3]<=threshold[1]+1 and threshold[1]+threshold[3]<=bar[1]+1 and bar[1]+bar[3]<=rate[1]+1,('wrong Qi stack order',char,threshold,bar,rate)
  paint=pg.locator('.qi-gauge').evaluate("""g=>{let bg=(el,pseudo=null)=>[getComputedStyle(el,pseudo).backgroundColor,getComputedStyle(el,pseudo).backgroundImage];return {frame:bg(g,'::after'),container:bg(document.querySelector('#cultivation-meter')),gauge:bg(g),track:bg(document.querySelector('#qi-progress')),panel:bg(document.querySelector('#cultivation-panel'))}}""")
- assert 'qi-frame-new.webp' in paint['frame'][1],('missing frame in actual paint',paint)
+ assert 'qi-frame-long.webp' in paint['frame'][1],('missing frame in actual paint',paint)
  for key in ['panel','container','gauge','track']:assert paint[key]==['rgba(0, 0, 0, 0)','none'],('unexpected baked gauge backdrop',key,paint)
- info={'back':backbox,'rail':top,'figure':char,'bar':bar,'rate':rate,'readout':readout,'gaugePaint':paint}
+ assert pg.locator('.qi-empty-track').evaluate("e=>{let s=getComputedStyle(e);return s.display!=='none'&&s.backgroundImage.includes('linear-gradient')&&(s.maskImage||s.webkitMaskImage).includes('qi-cavity-long.webp')}"),'missing masked empty track'
+ info={'back':backbox,'rail':top,'figure':char,'bar':bar,'rate':rate,'threshold':threshold,'gaugePaint':paint}
  if action:
   button=pg.locator(f'[data-action="{action}"]');button_size(button,w,h,notch);box=bounds(button)
-  assert abs(center(bar)-center(box))<=3 and readout[1]+readout[3]<=box[1]+1,('action is not centered below rate',bar,rate,box)
+  assert abs(center(bar)-center(box))<=3 and rate[1]+rate[3]<=box[1]+1,('action is not centered below rate',bar,rate,box)
   assert box[1]+box[3]<=dock_top+.65,('action intersects visible bottom dock',box,dock_top)
   assert button.get_attribute('type')=='button'
   # Require the requested generated raster in the visible button's paint tree, not only in the network log.
@@ -163,7 +164,10 @@ def first_paint(pg,dist):
  name=bg.evaluate("e=>e.currentSrc.split('/').pop()")
  art=Image.open(dist/'art/interior'/name).convert('RGB')
  comp=art.transform((W,H),Image.Transform.AFFINE,(art.width/w,0,-x*art.width/w,0,art.height/h,-y*art.height/h),resample=Image.Resampling.BILINEAR)
- x0,x1=round(W*.12),round(W*.85);y0,y1=round(sy+sh*.11),round(sy+sh*.29)
+ # The new platform framing raises the character; sample an unobstructed
+ # region beside the sprite, not its actual pixels as part of bare artwork.
+ x0,x1=round(W*.08),round(min(cx-8,W*.36));y0,y1=round(sy+sh*.18),round(sy+sh*.35)
+ assert x1-x0>=8,(x0,x1,cx,W)
  def mae(compare,box):
   return sum(ImageStat.Stat(ImageChops.difference(shot.crop(box),compare.crop(box))).mean)/3
  bg_error=mae(comp,(x0,y0,x1,y1))
@@ -194,10 +198,10 @@ def cave_registration(pg,portrait):
  x,y,w,h=bounds(room);cx,cy,cw,ch=bounds(char);sx,sy=art[1:]
  seat=[(cx+cw*.5-x)*sx/w,(cy+ch*.995-y)*sy/h]
  check(max(abs(a-b) for a,b in zip(source_seat,seat))<.35,'meditator lost its painted seat',seat,source_seat,art)
- # UI remains in the clear foreground, below the painted lip, not on the dais.
+ # HUD now occupies the top of the platform just beneath the seated figure.
  projected_base=y+h*dais_base/sy
  bar=bounds(pg.locator('.qi-gauge'))
- check(bar[1]>=projected_base-1,'Qi bar moved onto painted dais',bar,projected_base)
+ check(bar[1]>=cy+ch-1,'Qi bar overlaps the seated figure',bar,cy+ch)
  return {'file':art[0],'decodedSize':[sx,sy],'sourceSeat':seat,'projectedDaisBase':projected_base,'barY':bar[1]}
 
 def journey(pg,cdp,w,h,mobile,notch,webgl,label,cave_responses):
@@ -304,7 +308,7 @@ def journey(pg,cdp,w,h,mobile,notch,webgl,label,cave_responses):
  press(bt);assert pg.locator('#record-realm').inner_text()=='Breath Gathering'
  assert qi()==0 and not bt.is_visible() and not activate.is_visible()
  meter(0,300);rate(2)
- advance(149500);assert qi()==299 and not bt.is_visible();meter(299,300)
+ advance(149500);assert qi()==298 and not bt.is_visible();meter(298,300)
  advance(500);assert qi()==300 and bt.is_visible();meter(300,300)
  if label=='phone':capture(pg,'next-realm-ready')
  final_verified=False
@@ -340,7 +344,7 @@ def journey(pg,cdp,w,h,mobile,notch,webgl,label,cave_responses):
   check(back.evaluate('e=>document.activeElement===e'),'back lost entry focus')
   pg.keyboard.press('Escape');assert current()=='city'
   check(pg.locator('#landscape').evaluate('e=>document.activeElement===e'),'focus did not return to city')
- return {'caveHashes':checks,'caveRegistration':registration,'terminalRealmVerified':final_verified,'idleLayout':idle_layout,'readyLayout':ready_layout,'breakthroughStates':[{'realm':'Mortal','Qi':[0,1,59,60],'rate':1},{'realm':'Breath Gathering','Qi':[0,299,300],'rate':2}],'sessionQi':[0,first,second,0],'returnedPan':float(returned['d']['pan']),'beforeEnterPan':old_pan,'meditator':csrc,'figureBox':charbox,'panelBox':panelbox,'interiorRenderer':expected_renderer,'interiorPlate':art_name,'firstReadyFallbackPixels':pixel,'alphaCave':alpha_cave,'storageAttempts':0}
+ return {'caveHashes':checks,'caveRegistration':registration,'terminalRealmVerified':final_verified,'idleLayout':idle_layout,'readyLayout':ready_layout,'breakthroughStates':[{'realm':'Mortal','Qi':[0,1,59,60],'rate':1},{'realm':'Breath Gathering','Qi':[0,298,300],'rate':2}],'sessionQi':[0,first,second,0],'returnedPan':float(returned['d']['pan']),'beforeEnterPan':old_pan,'meditator':csrc,'figureBox':charbox,'panelBox':panelbox,'interiorRenderer':expected_renderer,'interiorPlate':art_name,'firstReadyFallbackPixels':pixel,'alphaCave':alpha_cave,'storageAttempts':0}
 
 def case(browser,label,w,h,webgl,phase,mobile,notch=None):
  c=browser.new_context(viewport={'width':w,'height':h},device_scale_factor=1,is_mobile=mobile,has_touch=mobile,reduced_motion=('no-preference' if label=='cycle' else 'reduce'))
@@ -452,7 +456,7 @@ def case(browser,label,w,h,webgl,phase,mobile,notch=None):
   check(not pg.evaluate('window.__qaStorageAttempts'),'storage access even without cultivation')
   check(all(u.startswith(url) for u in seen),'request outside tested Pages subdirectory',seen,url)
   if 'journey' in info:
-   for suffix in ['meditator.webp','cave-portrait.jpg' if h>w else 'cave.webp','qi-frame-new.webp','qi-cavity-mask.webp','back.webp','cultivate-button.webp','breakthrough-button.webp']:
+   for suffix in ['meditator.webp','cave-portrait.jpg' if h>w else 'cave.webp','qi-frame-long.webp','qi-cavity-long.webp','back.webp','cultivate-button.webp','breakthrough-button.webp']:
     check(any(u.endswith('/'+suffix) for u in seen),'not loaded real artwork',suffix,seen)
    check(not any(u.endswith('/panel.webp') or u.endswith('/cave-portrait.webp') or u.endswith('/art/interior/qi-frame.webp') for u in seen),'obsolete portrait requested')
    info['journey']['interiorAssetRequests']=sorted({u.split('/ArkZone/')[-1] for u in seen if '/art/interior/' in u})

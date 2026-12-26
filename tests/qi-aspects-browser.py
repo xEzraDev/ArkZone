@@ -36,8 +36,8 @@ files = {
     '/src/qi-bar-vfx.mjs': (ROOT/'src/qi-bar-vfx.mjs','text/javascript'),
     '/src/qi-aspects.mjs': (ROOT/'src/qi-aspects.mjs','text/javascript'),
     '/src/qi-gain-vfx.mjs': (ROOT/'src/qi-gain-vfx.mjs','text/javascript'),
-    '/mask.webp': (ROOT/'public/art/interior/qi-cavity-mask.webp','image/webp'),
-    '/frame.webp': (ROOT/'public/art/interior/qi-frame-new.webp','image/webp'),
+    '/mask.webp': (ROOT/'public/art/interior/qi-cavity-long.webp','image/webp'),
+    '/frame.webp': (ROOT/'public/art/interior/qi-frame-long.webp','image/webp'),
 }
 
 def exercise(browser, mode):
