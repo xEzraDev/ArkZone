@@ -1,5 +1,8 @@
 # Abode lobby: v0.3 historical release QA
 
+> Historical camera/parallax QA: the current release keeps all scenery at the same original panorama registration. See [current fixed source rig](ABODE-LOBBY.md) for the new acceptance checks and orbit occlusion.
+
+
 > **Historical playable scope:** this report describes prior versions. The current session-only playtest intentionally removes other navigation and player save/restore from the active UI. See [current interior scope and QA](INTERIOR-QA.md).
 
 This report describes the previous generated-panorama build only. For the release that uses the owner’s actual city painting see [Source City QA](CITY-QA.md).

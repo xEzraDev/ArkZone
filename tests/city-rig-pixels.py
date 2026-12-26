@@ -14,10 +14,9 @@ scaled reference. With a single-owner native lossless matte, alpha blending
 rounds at most a few integer levels; resampling/lossy encodes are deliberately
 rejected. The only permitted non-rounding differences are tightly bounded
 original exterior paper-rim cleanup near a real matte contour, preserving
-owned paint/highlights; metrics always disclose those changed pixels. Physical overlap of *different source pixels* during pan is natural.
+owned paint/highlights; metrics always disclose those changed pixels. Camera pan must translate each original native source coordinate together.
 The duplication checks track the same source pixel through separately moving
-planes, not every pair of overlapping screen pixels. Cropped planes may share
-an apparent transform (e.g. city middle and its registered interactive deck).
+planes, not every pair of overlapping screen pixels. All original crops and the backing must now share exactly one transform.
 Synthetic dark sky checks matte fringes, not the game's lighting shader.
 """
 from __future__ import annotations
@@ -201,9 +200,9 @@ def check(root,out=None):
     neutral=next(iter(frames.values()))[20]
     boxes={n:neutral_box(neutral,n,(sw,sh)) for n in art}
     for n in art:
-        require(all(neutral_box(v[20],n,(sw,sh))==boxes[n] for v in frames.values()),f'{n} registration varies by viewport at neutral camera')
+        require(all(neutral_box(frame,n,(sw,sh))==boxes[n] for v in frames.values() for frame in v),f'{n} source registration varies with camera position or viewport')
     require(boxes['far']==(0,0,sw,sh),'Opaque sky/base must cover exactly the source panorama at neutral')
-    report={'original_sha256':source_sha,'layer_assets':{},'camera_samples':sum(len(v) for v in frames.values())}
+    report={'original_sha256':source_sha,'layer_assets':{},'camera_samples':sum(len(v) for v in frames.values()),'fixed_native_crop_registrations':len(art)*sum(len(v) for v in frames.values())}
     composite=Image.new('RGBA',(sw,sh),(0,0,0,0));night=Image.new('RGBA',(sw,sh),(43,56,72,255));dark_sky_luma=Image.new('RGB',(1,1),(43,56,72)).convert('L').getpixel((0,0))
     alphas={};base=None
     for n,im in images.items():
@@ -235,11 +234,11 @@ def check(root,out=None):
     report['strong_source_native']=int(strong.sum())
     dark_ghost=(src_luma<=145)&(paper_luma<=165)
     report['dark_pigment_retained_in_base_native']=int(dark_ghost.sum())
-    require(not dark_ghost.any(),'Original dark mountains/ink remain embedded in the independently moving sky')
+    require(not dark_ghost.any(),'Original dark silhouette pixel remains baked into unobstructed celestial backing')
     order=[n for n in art if n!='far']
     groups=equal_motion_groups(frames,order);group_of={n:i for i,g in enumerate(groups) for n in g}
     report['motion_groups']=groups
-    require(len(groups)>=3,'Depth rig collapsed to fewer than three distinct moving terrain groups')
+    require(len(groups)==1 and len(equal_motion_groups(frames,list(art)))==1,'Original city scenery and backing must share one registered camera motion')
     # Raw alpha is deliberately measured before frontward occlusion: otherwise
     # a second copy may be hidden at the center and reappear a few pixels later.
     group_alpha=[]
@@ -249,16 +248,18 @@ def check(root,out=None):
         group_alpha.append(raw)
     owned=np.zeros((sh,sw),np.uint8);nonzero=np.zeros((sh,sw),np.uint8)
     for raw in group_alpha:owned+=(raw>=MIN_RAW_ALPHA).astype(np.uint8);nonzero+=(raw>0).astype(np.uint8)
-    overlap=strong&(owned>1)
-    report['raw_strong_duplicate_native']=int(overlap.sum())
     report['all_nonzero_cross_motion_native']=int((nonzero>1).sum())
-    # The repaired encoding promises one semantic terrain owner per native
-    # source pixel, including registered same-motion deck/middle textures.
-    all_owners=np.zeros((sh,sw),np.uint8)
-    for n in order:all_owners+=(alphas[n]>0).astype(np.uint8)
+    # Same-motion crops still have distinct SEMANTIC owners. The raw strong
+    # overlap gate must never become vacuous when the camera motions agree.
+    all_owners=np.zeros((sh,sw),np.uint8);strong_owners=np.zeros((sh,sw),np.uint8)
+    for n in order:
+        all_owners+=(alphas[n]>0).astype(np.uint8)
+        strong_owners+=(alphas[n]>=MIN_RAW_ALPHA).astype(np.uint8)
+    overlap=strong&(strong_owners>1)
+    report['raw_strong_duplicate_native']=int(overlap.sum())
     report['all_nonzero_multi_layer_native']=int((all_owners>1).sum())
     require(not (all_owners>1).any(),'A native pixel has nonzero pigment on multiple semantic terrain planes')
-    require(not overlap.any(),'Strong original ink has two independently moving raw alpha owners')
+    require(not overlap.any(),'Strong original ink has two semantic raw alpha owners')
     require(not (nonzero>1).any(),'A native source pixel has duplicate nonzero alpha in different motion groups')
     # A strong pixel cannot simply disappear: composite union includes all
     # source-derived terrain, but not the reconstructed opaque paper beneath.
@@ -314,8 +315,8 @@ def check(root,out=None):
     # Detect categorical cut-through that raw overlap alone cannot catch.
     # Known damaged strokes have exact intended owners, independent of the
     # raster generator. Keep wider ownership context as a diagnostic.
-    dominant=np.argmax(np.stack(group_alpha,axis=0),axis=0)
     layer_dominant=np.argmax(np.stack([alphas[n] for n in order],axis=0),axis=0)
+    dominant=layer_dominant
     report['probes']={}
     for name,(lx,ly,expected) in PROBES.items():
         def roi(radius):
@@ -333,7 +334,7 @@ def check(root,out=None):
         require(incorrect==0,f'{name} strong contour not wholly {expected}: {core}')
     # Whole-source seam diagnostics independent of overlap: if adjacent dark
     # strokes are nearly the same source RGB but have different categorical
-    # motion owners, the boundary may sever a connected painted shape. This
+    # semantic owners, the boundary may sever a connected painted shape. This
     # is a candidate map, not a false equation of legitimate overlapping
     # silhouettes with duplicated source pigment; inspect clusters visually.
     src_rgb=np.asarray(source);seam=np.zeros((sh,sw),bool)

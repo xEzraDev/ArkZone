@@ -1,4 +1,4 @@
-"""Actual game lobby depth rig: source reconstruction, pan edges and Abode hitbox.
+"""Actual fixed source rig: native painting registration, pan edges and Abode hitbox.
 
 Run with Python Playwright and Pillow after `npm run build`; --dist may point
 at a private candidate build or the exact packaged Pages release.
@@ -7,6 +7,7 @@ import argparse, io, json, math, mimetypes, os
 from pathlib import Path
 from urllib.parse import unquote,urlparse
 from PIL import Image,ImageChops,ImageStat
+import numpy as np
 from playwright.sync_api import sync_playwright
 
 ROOT=Path(__file__).resolve().parents[1];URL='http://arkzone.test/ArkZone/'
@@ -15,6 +16,7 @@ args=p.parse_args();dist=args.dist.resolve();out=args.out_dir.resolve();out.mkdi
 files={f.relative_to(dist).as_posix():f.read_bytes() for f in dist.rglob('*') if f.is_file()};assert 'index.html' in files
 ART={'far':'city-sky.webp','distant':'city-distant.webp','panorama':'city-middle.webp','cityNearWest':'city-near-west.webp','cityNearEast':'city-near-east.webp','deck':'city-deck.webp','cave':'cave-match.webp','plaque':'plaque-jade.webp','fore':'fore-match.webp'}
 LAYERS=list(ART);images={k:Image.open(io.BytesIO(files['art/abode/'+v])).convert('RGBA') for k,v in ART.items()}
+source=Image.open(ROOT/'public/art/abode/city.jpg').convert('RGB')
 
 def almost(a,b,t=.65):assert abs(a-b)<t,(a,b,t)
 
@@ -34,7 +36,7 @@ def geometry(v):
   b=v['ls'][k];assert b['x']<=h['x']+.6 and b['x']+b['w']>=h['x']+h['w']-.6 and b['y']<=h['y']+.6 and b['y']+b['h']>=h['y']+h['h']-.6,(k,b,h)
  assert nw['x']<=h['x']+.6 and ne['x']+ne['w']>=h['x']+h['w']-.6,(nw,ne,h)
  almost((ne['x']-nw['x'])/scale,810,.2);almost(nw['w']/scale,490,.2);almost(ne['w']/scale,726,.2)
- distant=v['ls']['distant'];almost((distant['x']-(m['x']+v['pan']*.22))/scale,345,.2);almost(distant['w']/scale,240,.2)
+ distant=v['ls']['distant'];almost((distant['x']-m['x'])/scale,345,.2);almost(distant['w']/scale,240,.2);almost(nw['x'],m['x']);almost(nw['y'],m['y']);almost(v['ls']['far']['x'],m['x']);almost(v['ls']['far']['y'],m['y'])
  almost((d['x']-m['x'])/scale,965,.2);almost((d['y']-m['y'])/scale,250,.2)
  almost((c['x']+c['w']/2-m['x'])/scale,1062,.2);almost((c['y']+c['h']*280/289-m['y'])/scale,302,.2)
  almost(s['x']+s['w']/2,c['x']+c['w']/2);almost(s['y']+s['h'],c['y']+c['h']*.045)
@@ -62,8 +64,19 @@ def image_check(pg,v,label):
  for x in [0,1,w-2,w-1]:
   a=actual.crop((x,round(h*.25),x+1,round(h*.68)));black=sum(max(p)<12 for p in a.getdata());assert black<max(3,a.height*.05),(label,x,black)
  region=(round(w*.06),round(h*.25),round(w*.94),round(h*.68));error=sum(ImageStat.Stat(ImageChops.difference(actual.crop(region),comp.convert('RGB').crop(region))).mean)/3
- assert error<16,('actual painting differs from moved layer geometry',label,error)
- return round(error,2)
+ assert error<16,('actual painting differs from registered layer geometry',label,error)
+ # Independent original flattened source pixels (not the layer renderer),
+ # projected once using the one original panorama rect at this exact pan.
+ b=v['ls']['panorama'];sx=source.width/b['w'];sy=source.height/b['h'];x=b['x']-host['x'];y=b['y']-host['y']
+ original=source.transform((w,h),Image.Transform.AFFINE,(sx,0,-x*sx,0,sy,-y*sy),resample=Image.Resampling.BILINEAR)
+ valid=np.zeros((h,w),bool);x0,y0,x1,y1=region;valid[y0:y1,x0:x1]=True
+ # Exclude only separately added cave, native sign and their labels.
+ for k in ('cave','plaque'):
+  b=v['ls'][k];x0=max(0,int(b['x']-host['x'])-6);x1=min(w,int(b['x']+b['w']-host['x'])+8);y0=max(0,int(b['y']-host['y'])-6);y1=min(h,int(b['y']+b['h']-host['y'])+8)
+  if x1>x0 and y1>y0:valid[y0:y1,x0:x1]=False
+ deltas=np.abs(np.asarray(actual,dtype=np.int16)-np.asarray(original,dtype=np.int16))[valid]
+ source_mae=float(deltas.mean());assert valid.sum()>w*h*.19 and source_mae<12,('actual camera pixels do not match source registration',label,source_mae,int(valid.sum()))
+ return {'compositionMAE':round(error,2),'sourceMAE':round(source_mae,2),'registeredSamples':int(valid.sum())}
 
 def waitpan(pg,goal):
  pg.wait_for_function("p=>Math.abs(Number(document.querySelector('#landscape').dataset.pan)-p)<.2",arg=goal,timeout=15000);return geometry(state(pg))
@@ -88,8 +101,8 @@ def run(browser,label,w,h,renderer):
   pg.goto(URL+'?scenePhase=0.5');pg.wait_for_function("document.querySelector('#asset-loader').hidden && document.querySelector('#landscape').dataset.sceneAssets==='ready'",timeout=35000)
   pg.wait_for_function("r=>document.querySelector('#landscape').dataset.renderer===r",arg=renderer,timeout=35000)
   a=home(pg);result={'centerMAE':image_check(pg,a,label+'-center')};assert a['doc']==[w,h];print('CENTER',label,result['centerMAE'],flush=True)
-  # A real pointer swipe/drag of small travel avoids the intentional near
-  # source-edge clamp and measures independent motion of all depth layers.
+  # A real pointer swipe/drag must translate every registered original crop
+  # together; no foreground scenery has an independent depth motion.
   delta=min(34,a['max']*.23);x=w*.6;y=a['host']['y']+a['host']['h']*.55
   if mobile:
    cdp=ctx.new_cdp_session(pg);cdp.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':x,'y':y,'id':1}]})
@@ -98,7 +111,7 @@ def run(browser,label,w,h,renderer):
   else:pg.mouse.move(x,y);pg.mouse.down();pg.mouse.move(x-delta,y,steps=8);pg.mouse.up()
   pg.wait_for_function("Number(document.querySelector('#landscape').dataset.pan)>8",timeout=10000);b=geometry(state(pg));d=b['pan']-a['pan']
   factors={k:round(-(b['ls'][k]['x']-a['ls'][k]['x'])/d,3) for k in ['far','distant','panorama','cityNearWest','cityNearEast','deck','cave','plaque','fore']}
-  for k,expected in [('far',.23),('distant',.78),('panorama',1),('cityNearWest',1.14),('cityNearEast',1.14),('deck',1),('cave',1),('plaque',1),('fore',1.27)]:almost(factors[k],expected,.06)
+  for k in factors:almost(factors[k],1,.02)
   result['factors']=factors;result['panMAE']=image_check(pg,b,label+'-pan');print('PAN',label,factors,flush=True)
   for edge,key in [('left','ArrowLeft'),('right','ArrowRight')]:
    v=goedge(pg,key);result[edge+'MAE']=image_check(pg,v,label+'-'+edge);assert v['hud']==a['hud'],('HUD moved with world',edge);print('EDGE',label,edge,result[edge+'MAE'],flush=True)

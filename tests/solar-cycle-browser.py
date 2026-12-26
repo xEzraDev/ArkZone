@@ -63,7 +63,7 @@ def state(pg):
       return {phase:Number(g.dataset.phase),renderer:g.dataset.renderer,sun:Number(s.style.opacity),moon:Number(m.style.opacity),
         grade:grade.style.background,pan:Number(g.dataset.pan),time:performance.now(),view:document.querySelector('#ark-app').dataset.view,
         qi:Number(q.dataset.value),stones:document.querySelector('#hud-spirit-stones').textContent.trim(),
-        w:g.clientWidth,h:g.clientHeight,sunRect:bounds(s),moonRect:bounds(m),
+        w:g.clientWidth,h:g.clientHeight,worldRect:bounds(g.querySelector('.abode-panorama')),sunRect:bounds(s),moonRect:bounds(m),
         sunPixels:pixels(s),moonPixels:pixels(m),skyPixels:pixels(sky)};
     }""")
 
@@ -91,7 +91,7 @@ def visible_arc(v,body):
         assert rect['w']*.17<rect['y']<horizon*.65,('transit outside upper vault',v)
     if abs(altitude)<.025:
         expected_x=.92 if math.cos(theta)*oppose>0 else .08
-        assert abs(rect['x']/v['w']-expected_x)<.015,('wrong horizon endpoint',v)
+        world=v['worldRect'];assert abs((rect['x']-(world['x']-world['w']/2))/world['w']-expected_x)<.015,('wrong horizon endpoint',v)
         assert abs(rect['y']-horizon)<max(2,v['h']*.011),('wrong horizon height',v)
         assert pixels['top']>3500 and pixels['bottom']<pixels['top']*.35,('not clipped by horizon',v)
     assert (rect['y']<horizon+1 if altitude>0 else rect['y']>horizon-1),('incorrect celestial altitude',v)
@@ -250,7 +250,12 @@ def overrides(browser):
         visible_arc(still,'sun');visible_arc(still,'moon')
         assert first['sunRect']==still['sunRect'] and first['skyPixels']==still['skyPixels'],('fixed override drifted',first,still)
         pg.goto(URL+'?scenePhase=0.5&sceneCycle=180');boot(pg,'paint');start=expect(pg,.5,'paint',.03)
-        pg.clock.fast_forward(90000);end=expect(pg,0,'paint',.03)
+        # The startup has already consumed some accelerated orbit time.
+        # Advance to absolute midnight from the measured phase/time rather
+        # than adding another full half to that loading delay.
+        target=start['time']+(1-start['phase'])*180000
+        delta=round(target-pg.evaluate('performance.now()'));assert delta>0
+        pg.clock.fast_forward(delta);end=expect(pg,0,'paint',.03)
         assert end['sun']<.01 and end['moon']>.99,end
         visible_arc(end,'sun');visible_arc(end,'moon')
         assert not errors,errors

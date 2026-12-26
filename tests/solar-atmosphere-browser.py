@@ -83,11 +83,11 @@ def play(browser,w,h,label,out):
         assert pg.evaluate("reducedCache()")=={'changed':False,'same':True}
         star=pg.evaluate("starProof()")
         assert star['changed']>40 and star['lower']==0 and star['twinkle'],star
-        # The disk geometry is view-relative; near and far pan share a tiny
-        # parallax displacement rather than stretching or pinning to terrain.
+        # The disk follows the exact camera translation without changing
+        # its original world coordinate or stretching.
         left=pg.evaluate("([w,h])=>renderPhase(.5,w,h,-700)",[w,h])
         right=pg.evaluate("([w,h])=>renderPhase(.5,w,h,700)",[w,h])
-        assert left['sun']['centerX']>right['sun']['centerX'] and left['sun']['centerX']-right['sun']['centerX']<min(w*.071,73)
+        assert abs(left['sun']['centerX']-right['sun']['centerX']-1400)<1e-6
         assert left['sun']['centerY']==right['sun']['centerY']
         pg.set_viewport_size({'width':h,'height':w})
         rotated=pg.evaluate("([w,h])=>renderPhase(0,w,h)",[h,w])

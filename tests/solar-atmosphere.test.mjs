@@ -55,7 +55,7 @@ test('the horizon progressively clips both actual sprite rectangles, even on com
   const left=celestialRect({...v,pan:-v.reach},orbit(150000).sun,size);
   const right=celestialRect({...v,pan:v.reach},orbit(150000).sun,size);
   assert.ok(left.centerX>noon.centerX&&noon.centerX>right.centerX);
-  assert.ok(left.centerX-right.centerX<=w*.071&&left.centerX-right.centerX<=72.0001);
+  near(left.centerX-noon.centerX,v.reach);near(noon.centerX-right.centerX,v.reach);
   near(left.centerY,right.centerY);
  }
 });
@@ -82,7 +82,7 @@ test('twilight and sparse stars crossfade smoothly without recoloring a sunny no
 
 
 
-test('neutral camera keeps each responsive transit in a measured open-sky corridor without chasing moving mountains',()=>{
+test('responsive transit uses a fixed original world corridor; input translates every orbit point with the artwork',()=>{
  for(const [w,h] of [[390,745],[1366,625],[844,305],[320,470],[2000,470],[768,1000],[1024,700]]){
   const pw=Math.max(w*1.14,h*1536/658),ph=pw*658/1536;
   const f=Math.max(0,Math.min(1,(pw/w-1.14)/(2.15-1.14))),cx=.5+(757/1536-.5)*f*f*(3-2*f);
@@ -93,10 +93,10 @@ test('neutral camera keeps each responsive transit in a measured open-sky corrid
   assert.ok(Math.abs(vault.x/w-.5)>.045,'transit should pass through a clear corridor, not the central cliff');
   assert.ok(vault.x>w*.18&&vault.x<w*.82&&vault.y>sun.w*.17&&vault.y<h*.244);
   const p=registered.reach*.3,moved={...registered,pan:p,layers:{panorama:{...registered.layers.panorama,x:origin-p}}};
-  const movedVault=celestialVault(moved);near(vault.x,movedVault.x);near(vault.y,movedVault.y);
-  assert.ok(celestialRect(moved,orbit(150000).sun).centerX<sun.centerX);
+  const movedVault=celestialVault(moved);near(vault.x-movedVault.x,p);near(vault.y,movedVault.y);
+  for(let t=0;t<=SOLAR_CYCLE_MS;t+=5000)for(const id of ['sun','moon']){const a=celestialRect(registered,orbit(t)[id]),b=celestialRect(moved,orbit(t)[id]);near(a.centerX-b.centerX,p);near(a.centerY,b.centerY);near(a.w,b.w);near(a.clip,b.clip);}
   let x=Infinity;
   for(let t=0;t<=SOLAR_HALF_MS;t+=5000){const b=celestialRect(registered,orbit(t).sun);assert.ok(b.centerX<=x+1e-10);x=b.centerX}
-  near(celestialRect(registered,orbit(0).sun).centerX/w,.92);near(celestialRect(registered,orbit(300000).sun).centerX/w,.08);
+  near((celestialRect(registered,orbit(0).sun).centerX-origin)/pw,.92);near((celestialRect(registered,orbit(300000).sun).centerX-origin)/pw,.08);
  }
 });

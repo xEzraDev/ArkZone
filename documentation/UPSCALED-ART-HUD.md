@@ -23,7 +23,7 @@ Each landscape derivative is twice the original runtime dimensions and half its 
 
 ## Registration and effects
 
-The world continues to use the original 1536 x 658 logical city design space. The Abode footing stays at approximately (1062, 302), not at a new derivative-pixel coordinate. Preserve framing, camera limits, plaque contact, parallax factors and hit areas. The portrait cave interior painting is unchanged.
+The world continues to use the original 1536 x 658 logical city design space. The Abode footing stays at approximately (1062, 302), not at a new derivative-pixel coordinate. Preserve framing, camera limits, plaque contact, shared original-world registration and hit areas. The portrait cave interior painting is unchanged.
 
 The new rail is a lossless WebP derived from bar.png by cropping source box (40, 1608) to (2002, 2014), clearing alpha at or below 5, and resizing to 1472 x 305; its visible bounding box is (4, 5) to (1467, 300), with fully transparent corners. Fixed caps retain their detail while the quiet center stretches. The HUD implementation uses the existing safe-area frame geometry, two clipped silver-blue motion overlays, CSS-only animation, a static fallback, hidden-tab pausing and reduced-motion support. Asset readiness must include the new art (14 required images). Maintain the current session-only cultivation rules; these effects must never drive Qi income.
 

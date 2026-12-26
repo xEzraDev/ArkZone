@@ -5,6 +5,7 @@ import {solarPhase,skyAt,celestialRect,celestialSize,createCelestialArt,clipCele
 const artBase=new URL('art/abode/',new URL(import.meta.env.BASE_URL,document.baseURI));
 const surface='position:absolute;inset:0;overflow:hidden;pointer-events:none;';
 const layerStyle='position:absolute;left:0;top:0;display:block;max-width:none;user-select:none;pointer-events:none;transform-origin:0 0;';
+// Celestial art and its sky canvas are BELOW every registered terrain crop.
 const slots=['far','sky','sun','moon','distant','panorama','mist','cityNearWest','cityNearEast','deck','cave','plaque','fore'];
 const artFiles={far:'city-sky.webp',distant:'city-distant.webp',panorama:'city-middle.webp',cityNearWest:'city-near-west.webp',cityNearEast:'city-near-east.webp',deck:'city-deck.webp',cave:'cave-match.webp',plaque:'plaque-jade.webp',fore:'fore-match.webp'};
 const assets=Object.keys(artFiles);
@@ -68,7 +69,7 @@ export function mountLandscape(host){
     // group occurs exactly once in the shared depth order.
     if(id==='cave'||id==='plaque'){if(!group.isConnected)paint.append(group);group.append(n);}else paint.append(n);}
   function geometryUpdate(now){
-    const v=sceneGeometry(w,h,pan,aspects,motionTime);pan=v.pan;geometry=v;const b=v.layers.cave,s=v.layers.plaque;
+    const v=sceneGeometry(w,h,pan,aspects);pan=v.pan;geometry=v;const b=v.layers.cave,s=v.layers.plaque;
     const sky=skyAt(phase(now)),t=motionTime,city=v.layers.panorama,cs=celestialSize(v);
     v.layers.sky={x:0,y:0,w,h};
     if(paintAtmosphere(imgs.sky,v,sky,t,reduced.matches)&&mats.sky?.map)mats.sky.map.needsUpdate=true;
@@ -76,10 +77,10 @@ export function mountLandscape(host){
       const r=v.layers[id]=celestialRect(v,sky[id],cs);
       if(clipCelestialArt(imgs[id],r.clip)&&mats[id]?.map)mats[id].map.needsUpdate=true;
     }
-    const mx=Math.sin(t*.063)*w*.018,my=Math.sin(t*.14)*h*.003;
+    const mx=Math.sin(t*.063)*city.w*.018,my=Math.sin(t*.14)*city.h*.003;
     // A few fine clouds over an already empty mist river in the source. Never
     // wash the whole painting just to simulate atmospheric movement.
-    v.layers.mist={x:w*.46-w*.42-pan*.65+mx,y:city.y+city.h*.82+my,w:w*.84,h:h*.09};
+    v.layers.mist={x:city.x+city.w*.04+mx,y:city.y+city.h*.82+my,w:city.w*.84,h:city.h*.09};
     const opacity={sun:sky.sun.opacity,moon:sky.moon.opacity,mist:.115+.09*(1-sky.daylight),fore:.72};
     const key=w+','+h;if(renderer&&key!==previousView){renderer.setSize(w,h,false);camera.right=w;camera.top=h;camera.updateProjectionMatrix();previousView=key;}
     place(group,b);if(caveGroup)caveGroup.position.set(b.x,h-b.y,0);

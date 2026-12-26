@@ -55,7 +55,7 @@ def samples(before,after):
  check(abs(vals['cave']-vals['plaque'])<.007,'plaque drift',vals)
  check(abs(a['plaque']['y']-b['plaque']['y'])<1,'vertical plaque drift',a,b)
  if all(k in vals for k in ('far','panorama','fore')):
-  check(.1<abs(vals['far'])<.45 and .76<abs(vals['distant'])<.80 and .99<abs(vals['panorama'])<1.01 and 1.1<abs(vals['fore'])<1.51,'layer depth factors wrong',vals)
+  check(all(.99<abs(vals[k])<1.01 for k in vals),'original source layers must move together',vals)
  return vals
 def media(pg):
  return pg.evaluate("""()=>Array.from(performance.getEntriesByType('resource')).map(s=>new URL(s.name).pathname)""")

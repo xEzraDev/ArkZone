@@ -7,7 +7,7 @@ const eps=(a,b,e=1e-6)=>assert.ok(Math.abs(a-b)<e,`${a} ≠ ${b}`);
 const shapes={far:1923/818,panorama:1536/658,cave:618/289,plaque:400/879,fore:2172/724};
 const sizes=[[320,500],[390,735],[430,820],[844,335],[1366,650],[2000,470]];
 for(const [w,h] of sizes){
- test(`Abode ${w}×${h}: original scroll edges, platform registration, plaque mount and independent detailed planes`,()=>{
+ test(`Abode ${w}×${h}: original scroll edges, platform registration, plaque mount and one original registered backdrop`,()=>{
   const a=sceneGeometry(w,h,0,shapes),b=sceneGeometry(w,h,a.reach,shapes),c=a.layers.cave,p=a.layers.plaque;
   assert.ok(p.y>=0&&p.y+p.h<=h,'plaque vertically in view');
   const oldH=Math.max(58,Math.min(108,57*a.layers.panorama.w/CITY.w));
@@ -19,18 +19,21 @@ for(const [w,h] of sizes){
   const sun=celestialRect(a,skyAt(.5).sun,celestialSize(a));assert.ok(sun.x+sun.w/2>=0&&sun.x+sun.w/2<=w&&sun.y+sun.h*.34>=0&&sun.y+sun.h*.66<h,'full solar disk above source and within level');
   const palace=a.layers.panorama.x+a.layers.panorama.w*CITY.gateX/CITY.w;assert.ok(Math.abs(palace-w/2)<w*.03,'arrival centers the main city gate');
   assert.ok(withinAbode(p.x+p.w/2,p.y+p.h/2,a));assert.ok(withinAbode(c.x+c.w*.5,c.y+c.h*.7,a));assert.equal(withinAbode(-100,-100,a),false);
-  for(const id of ['deck','cave','plaque','panorama'])eps(b.layers[id].x-a.layers[id].x,-b.pan);
-  eps(b.layers.far.x-a.layers.far.x,-b.pan*RIG.far.factor);eps(b.layers.distant.x-a.layers.distant.x,-b.pan*RIG.distant.factor);eps(b.layers.fore.x-a.layers.fore.x,-b.pan*RIG.fore.factor);
-  const small=sceneGeometry(w,h,a.reach*.2,shapes);eps(small.layers.cityNear.x-a.layers.cityNear.x,-small.pan*RIG.cityNear.factor);
+  for(const id of Object.keys(a.layers)){
+    eps(b.layers[id].x-a.layers[id].x,-b.pan);eps(b.layers[id].y,a.layers[id].y);
+    eps(b.layers[id].w,a.layers[id].w);eps(b.layers[id].h,a.layers[id].h);
+  }
+  assert.deepEqual(sceneGeometry(w,h,0,shapes,99999),a,'time never moves painted artwork');
+  for(const id of ['sun','moon']){const body=skyAt(id==='sun'?.5:0)[id],p=celestialRect(a,body),q=celestialRect(b,body);eps(q.centerX-p.centerX,-b.pan);eps(q.centerY,p.centerY);eps(q.w,p.w);}
   for(const requested of [-Infinity,-20000,0,20000,Infinity]){
     const v=sceneGeometry(w,h,requested,shapes);assert.ok(Math.abs(v.pan)<=v.reach);const f=v.layers.far;assert.ok(f.x<=0&&f.y<=0&&f.x+f.w>=w&&f.y+f.h>=h,'backplate fills viewport');
-    const fg=v.layers.fore;assert.ok(fg.x<0&&fg.x+fg.w>w,'support foreground cut edges are outside frame');eps(fg.y+fg.h,h);
+    const fg=v.layers.fore;assert.ok(fg.x<0&&fg.x+fg.w>w,'support foreground cut edges are outside frame');eps(fg.y+fg.h,v.layers.panorama.y+v.layers.panorama.h);
     const m=v.layers.panorama;assert.ok(m.x<=.001&&m.x+m.w>=w-.001&&m.y<=.001&&m.y+m.h>=h-.001,'original unfeathered city fills the entire viewport');eps(m.w/m.h,CITY.w/CITY.h);
     if(requested===Infinity)eps(m.x+m.w,w);if(requested===-Infinity)eps(m.x,0);
     const n=v.layers.cityNear,scale=m.w/CITY.w;
-    assert.ok(n.x<=.001&&n.x+n.w>=w-.001,'virtual near source edges stay outside viewport at clamps');
+    assert.ok(n.x<=.001&&n.x+n.w>=w-.001,'shared source edges stay outside viewport at clamps');
     eps(n.w/n.h,CITY.w/CITY.h);
-    const farOrigin=m.x+v.pan*(1-RIG.distant.factor);
+    assert.deepEqual(v.layers.far,m);assert.deepEqual(n,m);const farOrigin=m.x;
     for(const [id,box,origin] of [['distant',RIG.distant.crop,farOrigin],['cityNearWest',RIG.cityNear.west,n.x],['cityNearEast',RIG.cityNear.east,n.x]]){
       const [x0,y0,x1,y1]=box,r=v.layers[id];eps(r.x,origin+x0*scale);eps(r.y,m.y+y0*scale);eps(r.w,(x1-x0)*scale);eps(r.h,(y1-y0)*scale);
     }

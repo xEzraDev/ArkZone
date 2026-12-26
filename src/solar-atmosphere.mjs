@@ -8,7 +8,7 @@ const HORIZON=.42;
 // Measured openings in the owner's city matte, in its original (1536x658)
 // untrimmed coordinates. The full disk normally passes through one open vault
 // around transit; real floating mountains are allowed to occlude other parts
-// of both arcs. Keep this independent of the moving foreground artwork.
+// of both arcs. Select once from neutral framing; the orbit remains on the registered artwork.
 const SKY_WINDOWS=[
   [620,78,31],[600,95,32],[606,161,30],[591,174,31],[562,182,32],
   [827,83,16],[827,70,20],[830,23,21],[819,23,17]
@@ -17,6 +17,11 @@ const clamp=(n,lo,hi)=>Math.min(hi,Math.max(lo,n));
 const fract=n=>n-Math.floor(n);
 const smooth=(lo,hi,n)=>{const f=clamp((n-lo)/(hi-lo),0,1);return f*f*(3-2*f)};
 const finite=(n,fallback)=>Number.isFinite(n)?n:fallback;
+// One coordinate system for both the heavens and the registered artwork.
+// The standalone atmosphere fixture has no terrain, so use its viewport as
+// the neutral world; camera panning still means an exact unit translation.
+const worldRect=view=>{const p=view.layers?.panorama;
+  return p&&p.w>0&&p.h>0?p:{x:-finite(view.pan,0),y:0,w:Math.max(1,finite(view.w,1)),h:Math.max(1,finite(view.h,1))};};
 
 export function solarPhase(elapsedMs,cycleMs=SOLAR_CYCLE_MS,initialPhase=.25){
   const cycle=Number.isFinite(cycleMs)&&cycleMs>0?cycleMs:SOLAR_CYCLE_MS;
@@ -43,14 +48,14 @@ export function celestialSize(view){
 }
 
 export function celestialVault(view,size=celestialSize(view)){
-  const w=Math.max(1,finite(view.w,1)),h=Math.max(1,finite(view.h,1));
-  const r=size*.17,horizon=h*HORIZON,p=view.layers?.panorama;
-  const fallback={x:w*.5,y:Math.min(horizon*.65,Math.max(h*.095,size*.20+3))};
-  if(!p||!(p.w>0&&p.h>0))return fallback;
-  // Resolve a sky corridor from neutral city-camera registration, not from
-  // live scrolling: the heavens must not jump between gaps as the player
-  // pans. The portrait crop and ultra-wide crop have different open skies.
-  const neutralX=p.x+finite(view.pan,0),scale=p.w/1536,sourceR=r/scale;
+  const w=Math.max(1,finite(view.w,1)),h=Math.max(1,finite(view.h,1)),p=worldRect(view),pan=finite(view.pan,0);
+  const r=size*.17,horizon=p.y+p.h*HORIZON;
+  const fallback={x:w*.5-pan,y:Math.min(horizon*.65,Math.max(h*.095,size*.20+3))};
+  if(!view.layers?.panorama)return fallback;
+  // Use neutral framing to select a clear transit corridor. Once selected it
+  // is a SOURCE coordinate: camera pan translates the orb exactly as much
+  // as every mountain. No tracking or slipping into a different sky gap.
+  const neutralX=p.x+pan,scale=p.w/1536,sourceR=r/scale;
   let best=null;
   for(const [sx,sy,clearance] of SKY_WINDOWS){
     const x=neutralX+sx*scale,y=p.y+sy*p.h/658;
@@ -58,23 +63,20 @@ export function celestialVault(view,size=celestialSize(view)){
     const score=Math.min(1,clearance/sourceR)-.30*Math.abs(x/w-.5)-.50*Math.abs(y/h-.095);
     if(!best||score>best.score)best={x,y,score};
   }
-  return best?{x:best.x,y:best.y}:fallback;
+  return best?{x:best.x-pan,y:best.y}:fallback;
 }
 
 export function celestialRect(view,body,size=celestialSize(view)){
-  const w=Math.max(1,finite(view.w,1)),h=Math.max(1,finite(view.h,1));
-  const reach=Math.max(1,finite(view.reach,Math.max(Math.abs(finite(view.min,0)),Math.abs(finite(view.max,0)))));
-  const parallax=clamp(finite(view.pan,0)/reach,-1,1)*Math.min(w*.035,36);
-  const cs=Math.max(.5,finite(size,celestialSize(view))),horizon=h*HORIZON,zenith=celestialVault(view,cs);
-  // A smooth perspective projection through the chosen neutral sky vault:
-  // both horizons stay at .08/.92, while the apparent transit can lie east
-  // or west of center. It is monotone throughout the visible upper arc.
-  const u=clamp((finite(body.x,.5)-.08)/.84,0,1),a=clamp((zenith.x/w-.08)/.84,.1,.9),k=(1-a)/a;
-  const centerX=w*(.08+.84*u/(u+k*(1-u)))-parallax;
+  const p=worldRect(view),cs=Math.max(.5,finite(size,celestialSize(view))),horizon=p.y+p.h*HORIZON,zenith=celestialVault(view,cs);
+  // A continuous east-to-west orbit across the ORIGINAL PANORAMA, not the
+  // viewport. Both horizon endpoints and every intermediate world position
+  // stay registered to the same mountain silhouettes during camera input.
+  const u=clamp((finite(body.x,.5)-.08)/.84,0,1),a=clamp(((zenith.x-p.x)/p.w-.08)/.84,.1,.9),k=(1-a)/a;
+  const centerX=p.x+p.w*(.08+.84*u/(u+k*(1-u)));
   const centerY=horizon-(horizon-zenith.y)*clamp(finite(body.altitude,0),-1,1);
   const x=centerX-cs/2,y=centerY-cs/2;
-  // Geometry and alpha both cross the same local horizon. Clipping the
-  // texture below it shows a partial disc at rise/set, rather than a pop.
+  // Natural mountain/structure alpha occludes the body ABOVE this horizon.
+  // Only the lower orbital horizon itself clips the sprite at rise and set.
   return {x,y,w:cs,h:cs,centerX,centerY,horizon,clip:clamp((horizon-y)/cs,0,1)};
 }
 
@@ -165,12 +167,13 @@ export function paintAtmosphere(art,view,sky,motionTime=0,reduced=false){
   const cw=Math.max(1,Math.round(w*dpr)),ch=Math.max(1,Math.round(h*dpr));
   const size=celestialSize(view),sun=celestialRect(view,sky.sun,size),moon=celestialRect(view,sky.moon,size);
   const tick=reduced?0:Math.floor(Math.max(0,finite(motionTime,0))*.75);
-  const key=[cw,ch,Math.round(sky.phase*2048),Math.round(sun.centerX/6),Math.round(moon.centerX/6),tick,reduced?1:0].join(':');
+  const p=worldRect(view);
+  const key=[cw,ch,Math.round(sky.phase*2048),p.x.toFixed(3),p.y.toFixed(3),p.w.toFixed(3),p.h.toFixed(3),tick,reduced?1:0].join(':');
   if(key===state.key)return false;
   state.key=key;
   if(art.width!==cw||art.height!==ch){art.width=cw;art.height=ch}
   const g=state.g;g.setTransform(cw/w,0,0,ch/h,0,0);g.clearRect(0,0,w,h);
-  const night=1-sky.daylight,hz=h*HORIZON;
+  const night=1-sky.daylight,hz=p.y+p.h*HORIZON;
   const base=g.createLinearGradient(0,0,0,h);
   // Night's main indigo wash is shared by terrain AND sky below. A small
   // additional sky tint gives depth without making the same pale cloud jump
@@ -180,16 +183,15 @@ export function paintAtmosphere(art,view,sky,motionTime=0,reduced=false){
   g.fillStyle=base;g.fillRect(0,0,w,h);
   // The sun remains a coherent source through twilight, with a broad low
   // pigment wash instead of a global red flash. Blue hour follows sunset.
-  ellipseGlow(g,sun.centerX,hz,w*.64,h*.22,[227,155,100],.31*sky.twilight,.51);
-  ellipseGlow(g,sun.centerX,hz-h*.03,w*.39,h*.16,[248,199,139],.18*sky.twilight,.42);
-  if(sky.blueHour>.001)ellipseGlow(g,w*.52,h*.04,w*.90,h*.48,[73,106,145],.17*sky.blueHour,.55);
+  ellipseGlow(g,sun.centerX,hz,p.w*.64,p.h*.22,[227,155,100],.31*sky.twilight,.51);
+  ellipseGlow(g,sun.centerX,hz-p.h*.03,p.w*.39,p.h*.16,[248,199,139],.18*sky.twilight,.42);
+  if(sky.blueHour>.001)ellipseGlow(g,p.x+p.w*.52,p.y+p.h*.04,p.w*.90,p.h*.48,[73,106,145],.17*sky.blueHour,.55);
   ellipseGlow(g,moon.centerX,moon.centerY,size*1.35,size*1.10,[187,215,222],.11*night*sky.moon.opacity,.38);
   // Stars are painted behind actual mountains and in the upper vault only.
   if(sky.stars>.001){
     g.save();g.beginPath();g.rect(0,0,w,hz*.94);g.clip();
-    const shift=-(finite(view.pan,0)/Math.max(1,finite(view.reach,1)))*Math.min(w*.018,22);
     for(const star of STARS){
-      const x=w*star.x+shift,y=h*star.y;
+      const x=p.x+p.w*star.x,y=p.y+p.h*star.y;
       const pulse=reduced?1:.90+.10*Math.sin(tick*.44+star.phase);
       const a=star.a*sky.stars*pulse;
       if(star.bright)ellipseGlow(g,x,y,star.r*2.35,star.r*2.35,[208,224,218],a*.20,.35);
@@ -205,8 +207,9 @@ export function paintAtmosphere(art,view,sky,motionTime=0,reduced=false){
 // expensive sky canvas remains below the mountain/structure layers.
 export function terrainGrade(sky,view){
   const n=1-sky.daylight,tw=sky.twilight;
-  const w=Math.max(1,finite(view.w,1)),h=Math.max(1,finite(view.h,1));
-  const sun=celestialRect(view,sky.sun),moon=celestialRect(view,sky.moon);
-  const sx=(sun.centerX/w*100).toFixed(2),mx=(moon.centerX/w*100).toFixed(2),my=(moon.centerY/h*100).toFixed(2);
-  return `radial-gradient(ellipse at ${sx}% 42%,${rgba(223,155,101,.21*tw)},${rgba(239,184,125,.045*tw)} 38%,transparent 72%), radial-gradient(ellipse at ${mx}% ${my}%,${rgba(166,197,211,.10*n*sky.moon.opacity)},transparent 65%), linear-gradient(180deg,${rgba(29,45,76,.71*n)},${rgba(35,48,70,.45*n)} 58%,${rgba(23,40,61,.36*n)})`;
+  const p=worldRect(view),sun=celestialRect(view,sky.sun),moon=celestialRect(view,sky.moon);
+  // World-space illumination uses explicit world-scaled radii, also when a
+  // body is off-screen. Panning cannot move a light relative to its orb.
+  const px=v=>v.toFixed(2)+'px',radius=`${px(p.w*.8)} ${px(p.h*.75)}`;
+  return `radial-gradient(ellipse ${radius} at ${px(sun.centerX)} ${px(sun.horizon)},${rgba(223,155,101,.21*tw)},${rgba(239,184,125,.045*tw)} 38%,transparent 72%), radial-gradient(ellipse ${radius} at ${px(moon.centerX)} ${px(moon.centerY)},${rgba(166,197,211,.10*n*sky.moon.opacity)},transparent 65%), linear-gradient(180deg,${rgba(29,45,76,.71*n)},${rgba(35,48,70,.45*n)} 58%,${rgba(23,40,61,.36*n)})`;
 }

@@ -107,7 +107,7 @@ ArkZone/
 │   ├── engine.mjs          Session and simulation orchestration
 │   ├── progression.mjs     Realms, Qi and mastery rules
 │   ├── scene.mjs           Floating-city rendering
-│   ├── abode-rig.mjs       Parallax and world-space registration
+│   ├── abode-rig.mjs       Fixed world-space registration and celestial occlusion
 │   ├── interior-scene.mjs  Abode presentation
 │   ├── asset-loading.mjs   Startup asset loading
 │   ├── combat.mjs          Future combat system

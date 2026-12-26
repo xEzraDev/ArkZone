@@ -343,9 +343,8 @@ logical_layers={n:Image.open(ART/n).convert('RGBA').resize((b[2]-b[0],b[3]-b[1])
 for view,vw in [('phone',350),('wide',1250)]:
  for f in (-1,-.75,-.5,-.25,0,.25,.5,.75,1):
   origin=(vw-W)/2;p=(W-vw)/2*f;canvas=Image.new('RGBA',(vw,H))
-  for n,factor in [('city-sky.webp',.23),('city-distant.webp',.78),('city-middle.webp',1),('city-near-west.webp',1.14),('city-near-east.webp',1.14),('city-deck.webp',1)]:
-   x=origin-p*factor;box=planes[n][1]
-   if 'city-near-' in n:x=min(0,max(vw-W,x))
+  for n in ('city-sky.webp','city-distant.webp','city-middle.webp','city-near-west.webp','city-near-east.webp','city-deck.webp'):
+   x=origin-p;box=planes[n][1]
    canvas.alpha_composite(logical_layers[n],(round(x+box[0]),box[1]))
   canvas.save(QA/(f'{view}-{f:+.2f}.png'))
 manifest={n:{'crop':b,'size':Image.open(ART/n).size,'bytes':(ART/n).stat().st_size,'sha256':hashlib.sha256((ART/n).read_bytes()).hexdigest()} for n,(_,b) in planes.items()}
