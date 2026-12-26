@@ -44,14 +44,19 @@ def enter(page):
 
 def hud_geometry(page,notch):
     g=page.evaluate("""()=>{const r=e=>{const b=e.getBoundingClientRect();return [b.x,b.y,b.width,b.height]},
-      q=s=>document.querySelector(s),box=s=>r(q(s)),style=s=>getComputedStyle(q(s));
+      q=s=>document.querySelector(s),box=s=>r(q(s)),style=s=>getComputedStyle(q(s)),
+      plate=getComputedStyle(q('.player-rail'),'::before'),bounds=box('.player-rail'),
+      insets=[plate.left,plate.top,plate.right,plate.bottom].map(parseFloat);
       return {viewport:[innerWidth,innerHeight],rail:box('.player-rail'),dock:box('.bottom-rail'),
       avatar:box('.player-avatar'),title:box('.player-title'),realm:box('.realm-tag'),qi:box('#hud-qi'),icon:box('.qi-icon'),
       slots:[...q('.dock-slots').children].map(r),fonts:['.player-title','.realm-tag','#hud-qi'].map(s=>style(s).fontFamily),
-      art:[getComputedStyle(q('.player-rail'),'::before').borderImageSource,style('.player-avatar').backgroundImage,
+      art:[plate.borderImageSource==='none'?plate.backgroundImage:plate.borderImageSource,style('.player-avatar').backgroundImage,
        style('.avatar-portrait').backgroundImage,getComputedStyle(q('.player-avatar'),'::after').backgroundImage,
        style('.qi-icon').backgroundImage,getComputedStyle(q('.bottom-rail'),'::before').borderImageSource,
        style('.dock-slots > span').backgroundImage],
+      plate:{insets,insetBox:[insets[0],bounds[1]+insets[1],bounds[2]-insets[0]-insets[2],bounds[3]-insets[1]-insets[3]],
+        border:parseFloat(plate.borderLeftWidth)||0,mode:plate.borderImageSource==='none'?'whole':'slices',
+        bg:style('.player-rail').backgroundImage,background:style('.player-rail').backgroundColor},
       pointer:style('.dock-slots').pointerEvents,interactive:q('.bottom-rail').querySelectorAll('button,a,[tabindex]').length,
       full:q('#hud-qi-full').textContent};}""")
     W,H=g['viewport'];top,bottom=g['rail'],g['dock']
@@ -59,8 +64,23 @@ def hud_geometry(page,notch):
     assert top[0]==bottom[0]==0 and top[2]==bottom[2]==W and abs(sum((bottom[1],bottom[3]))-H)<.65,g
     for key in ['title','realm','qi','icon']:
         x,y,w,h=g[key];assert x>=0 and x+w<=W+.65 and y>=safe_top-.65 and y+h<=top[1]+top[3]+.65,('clipped status',key,g)
-    x,y,w,h=g['avatar'];assert abs(w-h)<.1 and w>=54 and x>=0 and y>=safe_top-2.1,g
-    assert g['title'][0]>=x+w-1 and g['title'][1]<g['realm'][1]<g['qi'][1],('wrong stacked status order',g)
+    x,y,w,h=g['avatar'];assert abs(w-h)<.1 and w>=54 and x>=-2.1 and y>=safe_top-2.1,g
+    assert abs((y+h/2)-(safe_top+(top[3]-safe_top)*.565))<.7,g
+    assert y+h>top[1]+top[3],('avatar no longer overlaps panel silhouette',g)
+    assert g['title'][0]>=x+w*.87 and g['title'][1]<g['realm'][1]<g['qi'][1],('wrong stacked status order',g)
+    assert abs(g['realm'][0]-g['icon'][0])<.65 and g['realm'][0]>g['title'][0],('realm and crystal reference indent lost',g)
+    ax,ay,aw,ah=g['plate']['insetBox'];scale=ah/305
+    assert abs(ax+96*scale)<.1 and abs(ay+26*scale-safe_top)<.1,g
+    assert abs(ay+249*scale-top[3])<.1,g
+    if W<=520 and H>W:
+        assert g['plate']['mode']=='whole' and abs(aw/ah-1472/305)<.003,g
+        assert abs(aw/1472-W/1284)<.0002,('phone plate no longer proportional to reference',g)
+        assert abs(g['title'][0]/W-210/1125)<.008,('name shifted away from original avatar edge',g)
+        assert abs(g['realm'][0]/W-228/1125)<.008,('realm shifted away from original mockup',g)
+        assert abs((x+w/2)/W-110/1125)<.012,g
+    else:
+        assert g['plate']['mode']=='slices' and abs(g['plate']['border']/ah-400/305)<.005,g
+    assert g['plate']['background']=='rgba(0, 0, 0, 0)' and ay+ah>top[3]+4,g
     assert len(g['slots'])==4 and g['interactive']==0 and g['pointer']=='none',g
     for x,y,w,h in g['slots']:
         assert abs(w-h)<.1 and x>=-.1 and x+w<=W+.1 and y>=bottom[1]-.65 and y+h<=H-safe_bottom+.65,('misplaced/noncircular slot',g)
@@ -89,6 +109,44 @@ def visibility_pixels(page,g):
         box=tuple(round(t) for t in [x+w*.40,y+h*.4,x+w*.60,y+h*.6])
         assert sum(ImageStat.Stat(image.crop(box)).mean)/3<90,('empty circle missing charcoal fill',box)
     return image
+
+def exact_phone_plate_pixels(page,g):
+    # The source image is registered by its rectangular frame, not stretched
+    # to an arbitrary header box. Compare real painted pixels to the exact
+    # source projected at the measured scale, including transparent smoke
+    # over the existing cave below the plate.
+    if g['plate']['mode']!='whole':return None
+    W,H=g['viewport'];x,y,w,h=g['plate']['insetBox']
+    last=min(H,round(y+h+2));clip={'x':0,'y':0,'width':W,'height':last}
+    def shot():return Image.open(io.BytesIO(page.screenshot(clip=clip,scale='css',timeout=20000))).convert('RGBA')
+    profile=page.add_style_tag(content='.player-id{visibility:hidden!important}')
+    try:
+        dressed=shot()
+        mask=page.add_style_tag(content='.player-rail::before{visibility:hidden!important}')
+        try:bare=shot()
+        finally:mask.evaluate('e=>e.remove()')
+    finally:profile.evaluate('e=>e.remove()')
+    original=Image.open(ROOT/'public/art/hud/bottom-rail.webp').convert('RGBA')
+    # Like CSS image painting, rasterize the source at its destination
+    # dimensions with antialiasing before clipping at the viewport edges.
+    # The DOM retains subpixel registration; snapping the full destination
+    # avoids sampling an aliased source at a subpixel phase on 320px phones.
+    left,top,right,bottom=map(round,(x,y,x+w,y+h))
+    over=Image.new('RGBA',(W,last))
+    over.paste(original.resize((right-left,bottom-top),Image.Resampling.LANCZOS),(left,top))
+    expected=Image.alpha_composite(bare,over)
+    diff=ImageChops.difference(dressed.convert('RGB'),expected.convert('RGB'))
+    mae=sum(ImageStat.Stat(diff).mean)/3
+    assert mae<8.0,('top art differs from its natural reference projection',mae,g)
+    # Real world shows through the overhanging plume's transparent gaps.
+    start=round(g['rail'][3])+1
+    delta=ImageChops.difference(dressed.convert('RGB'),bare.convert('RGB'))
+    alpha=over.getchannel('A')
+    fringe=list(zip(alpha.crop((0,start,W,last)).getdata(),delta.crop((0,start,W,last)).getdata()))
+    holes=[rgb for a,rgb in fringe if a<=2];ink=[rgb for a,rgb in fringe if a>=150]
+    assert len(holes)>50 and sum(max(rgb)<=4 for rgb in holes)/len(holes)>.95,('opaque strip behind smoke',len(holes),g)
+    assert len(ink)>20 and sum(max(rgb)>8 for rgb in ink)/len(ink)>.65,('original smoke lost off-world edge',len(ink),g)
+    return {'meanRGBError':round(mae,2),'worldThroughHoles':len(holes),'overhangSmoke':len(ink)}
 
 def cave_layout(page):
     v=page.evaluate("""()=>{const b=s=>document.querySelector(s).getBoundingClientRect(),f=b('.interior-meditator'),
@@ -142,13 +200,14 @@ def play(browser,files,name,w,h,paint,notch,out):
         assert cave['slots']==city['slots'] and cave['avatar']==city['avatar'],('HUD differs across scenes',name)
         layout=cave_layout(page)
         shot=visibility_pixels(page,cave)
+        top_proof=exact_phone_plate_pixels(page,cave)
         if out:shot.save(out/(name+'-abode.png'))
         proof=amounts(page) if name=='desktop' else None
         if out and proof:page.screenshot(path=out/(name+'-qi-compact.png'),scale='css')
         page.get_by_role('button',name='Back to city').click()
         assert page.locator('#ark-app').get_attribute('data-view')=='city'
         assert not errors,errors
-        print('PASS',name,'avatar',cave['avatar'],'slots',cave['slots'][0],'layout',layout,'Qi',proof,flush=True)
+        print('PASS',name,'avatar',cave['avatar'],'slots',cave['slots'][0],'layout',layout,'Qi',proof,'topPlateProof',top_proof,flush=True)
     finally:page.close()
 
 if __name__=='__main__':

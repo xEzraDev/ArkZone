@@ -19,36 +19,46 @@ button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:tran
 /* Both ornamental plates use the same approved transparent artwork. Stretch
    only the quiet middle slice, with native-ratio smoke caps at either edge. */
 .game-shell{
- --rail-height:clamp(90px,12vmin,110px);--avatar-size:calc(var(--rail-height) + 2px);
+ --rail-height:clamp(72px,10.6vmin,90px);--avatar-size:calc(var(--rail-height)*1.17);
+ --rail-bleed-top:calc(var(--rail-height)*.116592);--rail-bleed-bottom:calc(var(--rail-height)*.251121);
  --dock-height:clamp(30px,4.5vmin,46px);--dock-slot:clamp(60px,8.5vmin,86px);
  --dock-reserve:calc(max(var(--dock-height),var(--dock-slot)) + var(--safe-b));
  width:100%;height:100vh;height:100dvh;overflow:hidden;isolation:isolate;display:grid;
  grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) var(--dock-reserve);
  grid-template-areas:'rail' 'world' 'dock';background:#293e35}
 .player-rail,.bottom-rail{position:relative;z-index:3;isolation:isolate;color:#f5f3ef}
+/* The supplied mockup aligns the plate's straight bronze rectangle to the
+   game edges, not the transparent smoke's bounding box. Source registration:
+   1472×305 raster; rectangle x=96..1380, y=26..249 (1284×223).
+   A portrait phone uses the entire image at its measured natural scale;
+   desktop extends the quiet center slice only. Let original smoke overlap
+   the actual world below the plate instead of filling the fringe with CSS. */
 .player-rail{
- --rail-cap:min(40vw,calc((var(--rail-height) + 4px)*1.311475));--rail-edge-x:calc(var(--rail-cap)*-.20);
- grid-area:rail;min-width:0;height:calc(var(--rail-height) + var(--safe-t));
- padding:var(--safe-t) max(10px,calc(var(--safe-r) + 6px)) 0 max(8px,calc(var(--safe-l) + 5px));
- display:flex;align-items:center;background:#1b2025}
-.player-rail::before{content:'';position:absolute;inset:calc(var(--safe-t) - 2px) var(--rail-edge-x) -2px;z-index:-1;
- pointer-events:none;border:solid transparent;border-width:0 var(--rail-cap);
+ --rail-cap:calc(var(--rail-height)*1.793722);
+ --rail-edge-left:calc(var(--rail-height)*-.430493);
+ --rail-edge-right:calc(var(--rail-height)*-.412556);
+ grid-area:rail;min-width:0;height:calc(var(--rail-height) + var(--safe-t));padding-top:var(--safe-t);
+ background:linear-gradient(#1b2025 var(--safe-t),transparent var(--safe-t))}
+.player-rail::before{content:'';position:absolute;
+ inset:calc(var(--safe-t) - var(--rail-bleed-top)) var(--rail-edge-right) calc(0px - var(--rail-bleed-bottom)) var(--rail-edge-left);
+ z-index:-1;pointer-events:none;border:solid transparent;border-width:0 var(--rail-cap);
  border-image-source:var(--hud-dock);border-image-slice:0 400 fill;border-image-repeat:stretch}
-.player-id{display:flex;align-items:center;gap:clamp(4px,1.3vw,16px);min-width:0;max-width:100%;height:100%}
-.player-avatar{position:relative;flex:0 0 auto;width:var(--avatar-size);aspect-ratio:1;
- background:var(--hud-circle) center/contain no-repeat;pointer-events:none}
+.player-id{position:relative;width:100%;height:var(--rail-height);min-width:0}
+.player-avatar{position:absolute;left:calc(var(--safe-l) - 2px);top:calc(var(--rail-height)*-.02);
+ width:var(--avatar-size);aspect-ratio:1;background:var(--hud-circle) center/contain no-repeat;pointer-events:none}
 .avatar-portrait{position:absolute;inset:19%;border-radius:50%;overflow:hidden;
  background:var(--hud-avatar) center 10%/230% auto no-repeat}
 .player-avatar::after{content:'';position:absolute;inset:15%;pointer-events:none;
  background:var(--hud-circle-trim) center/contain no-repeat}
-.player-info{min-width:0;display:grid;gap:clamp(0px,.45vmin,3px);align-content:center}
-.player-title,.realm-tag,#hud-qi{font-family:var(--body);line-height:1.08;white-space:nowrap;text-shadow:0 1px 3px #0c1318;
- font-variant-numeric:tabular-nums}
-.player-title{font-size:clamp(17px,1.65vw,24px);font-weight:600}
-.realm-tag{font-size:clamp(13px,1.3vw,19px);font-weight:400;color:#f0f0ee}
-.qi-resource{display:flex;align-items:center;gap:3px;min-width:0;color:#f5f6f5}
-.qi-icon{display:block;width:clamp(22px,3.4vmin,27px);aspect-ratio:1;flex:none;background:var(--hud-qi-icon) center/112% auto no-repeat}
-#hud-qi{font-size:clamp(14px,1.3vw,20px);font-weight:600}
+.player-info{position:absolute;left:calc(var(--safe-l) + var(--rail-height)*1.076);right:calc(var(--safe-r) + 8px);top:52%;
+ transform:translateY(-50%);min-width:0;display:grid;justify-items:start;gap:calc(var(--rail-height)*.018)}
+.player-title,.realm-tag,#hud-qi{font-family:var(--body);line-height:1.1;white-space:nowrap;text-shadow:0 1px 2px #0c1318;
+ font-variant-numeric:tabular-nums;font-weight:400}
+.player-title{font-size:clamp(13.5px,calc(var(--rail-height)*.225),23px)}
+.realm-tag{font-size:clamp(12px,calc(var(--rail-height)*.19),18px);color:#f0f0ee;margin-inline-start:calc(var(--rail-height)*.084)}
+.qi-resource{display:flex;align-items:center;gap:1px;min-width:0;color:#f5f6f5;margin-inline-start:calc(var(--rail-height)*.084)}
+.qi-icon{display:block;width:clamp(16px,calc(var(--rail-height)*.265),25px);aspect-ratio:1;flex:none;background:var(--hud-qi-icon) center/112% auto no-repeat}
+#hud-qi{font-size:clamp(12.5px,calc(var(--rail-height)*.21),19px)}
 .world-area{position:relative;grid-area:world;min-width:0;min-height:0;overflow:hidden;isolation:isolate;background:#a2b1a4}
 .landscape{position:absolute;inset:0;overflow:hidden;background:linear-gradient(135deg,#cfcebd,#a5b4a8 56%,#637b6e);touch-action:none}
 .landscape:focus-visible{outline-offset:-5px}
@@ -115,7 +125,7 @@ button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:tran
  --qi-seat-gap:clamp(6px,.8vmin,10px);
  padding-bottom:var(--dock-reserve);
  display:grid;justify-items:center;gap:4px;color:#283b32}
-.back-button{position:absolute;z-index:3;top:clamp(4px,1.25vmin,12px);left:max(6px,calc(var(--safe-l) + 6px));
+.back-button{position:absolute;z-index:3;top:max(clamp(4px,1.25vmin,12px),calc(var(--rail-bleed-bottom) + 2px));left:max(6px,calc(var(--safe-l) + 6px));
  width:46px;height:46px;padding:0;display:grid;place-items:center;border:0;background:transparent}
 .back-button span{display:block;width:40px;height:40px;background:var(--back-art) center/contain no-repeat;
  --ink-edge:drop-shadow(0 1px 0 #ffefd5aa) drop-shadow(0 -1px 0 #f7e6c266);
@@ -169,18 +179,19 @@ button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:tran
 @media(forced-colors:active){.action-seal,.back-button{border:1px solid ButtonText}.action-seal{background:ButtonFace;color:ButtonText;text-shadow:none}}
 
 @media(orientation:portrait){
- .game-shell{--rail-height:clamp(74px,20vw,92px);--dock-slot:clamp(52px,19vw,88px)}
- .player-id{gap:5px}.player-title{font-size:clamp(16px,4.6vw,20px)}
- .realm-tag{font-size:clamp(13px,3.8vw,17px)}#hud-qi{font-size:clamp(14px,3.8vw,17px)}
+ .game-shell{--rail-height:clamp(74px,17.367601vw,90px);--dock-slot:clamp(52px,19vw,88px)}
  #cultivation-panel{width:min(360px,calc(100% - var(--safe-l) - var(--safe-r) - 24px))}
 }
-@media(max-width:360px) and (orientation:portrait){
- .player-rail{padding-inline:max(5px,var(--safe-l)) max(5px,var(--safe-r))}
- .player-id{gap:3px}.player-title{font-size:16px}
+/* Exact whole-image registration on phone widths: plate height / game width
+   is 223/1284; the side and vertical offsets above are the source margins.
+   No border-image implementation differences can distort this phone header. */
+@media(max-width:520px) and (orientation:portrait){
+ .game-shell{--rail-height:17.367601vw}
+ .player-rail::before{border:0;border-image:none;background:var(--hud-dock) center/100% 100% no-repeat}
 }
 @media(max-height:520px) and (orientation:landscape){
- .game-shell{--rail-height:52px;--avatar-size:54px;--dock-height:22px;--dock-slot:44px}
- .player-info{gap:0}.player-title{font-size:15px}.realm-tag{font-size:11px}#hud-qi{font-size:12px}.qi-icon{width:16px}
+ .game-shell{--rail-height:48px;--dock-height:22px;--dock-slot:44px}
+ .player-info{gap:0}.player-title{font-size:14px}.realm-tag{font-size:11px}#hud-qi{font-size:12px}.qi-icon{width:15px}
  #cultivation-panel{width:min(450px,62vw,calc(100% - var(--safe-l) - var(--safe-r) - 20px));gap:1px;--qi-seat-gap:4px}
  #cultivation-meter{padding:0 2px 1px;gap:2px}#qi-progress-text{font-size:12px}#qi-rate{font-size:13px}
  .action-row{min-height:48px}.action-seal{width:min(144px,100%);font-size:15px}
@@ -188,6 +199,7 @@ button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:tran
 }
 @media(forced-colors:active){
  .player-rail{background:Canvas;color:CanvasText}.player-rail::before,.player-avatar,.qi-icon,.dock-slots{display:none}
+ .player-info{left:calc(var(--safe-l) + 8px)}
  .realm-tag,.qi-resource,#hud-qi{color:CanvasText;text-shadow:none}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}

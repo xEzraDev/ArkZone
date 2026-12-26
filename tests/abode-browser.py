@@ -68,7 +68,7 @@ def layout(pg,w,h,notch):
  assert 0<=top[1]<bottom[1] and bottom[1]+bottom[3]<=h+.6
  # Decorative rail overlays real world paint and never intercepts input.
  check(abs(bottom[1]+bottom[3]-h)<.65,'gap below bottom bar',bottom,h)
- hud=dock.evaluate("""e=>{const style=getComputedStyle(e,'::before'),top=getComputedStyle(document.querySelector('.player-rail'),'::before');return {art:style.borderImageSource,topArt:top.borderImageSource,slice:style.borderImageSlice,cut:parseFloat(style.bottom),pointer:getComputedStyle(e).pointerEvents,overlays:e.querySelectorAll('.bottom-rail-flow').length}}""")
+ hud=dock.evaluate("""e=>{const style=getComputedStyle(e,'::before'),top=getComputedStyle(document.querySelector('.player-rail'),'::before');return {art:style.borderImageSource,topArt:top.borderImageSource==='none'?top.backgroundImage:top.borderImageSource,slice:style.borderImageSlice,cut:parseFloat(style.bottom),pointer:getComputedStyle(e).pointerEvents,overlays:e.querySelectorAll('.bottom-rail-flow').length}}""")
  check('bottom-rail.webp' in hud['art'] and '/bottom-rail.webp' in hud['topArt'] and hud['slice']=='0 400 fill','wrong top/bottom artwork',hud)
  check(hud['pointer']=='none' and hud['overlays']==2 and hud['cut']<=.1,'inset or interactive ornament',hud)
  assert not dock.inner_text().strip() and dock.locator("button,a,[tabindex]").count()==0
