@@ -1,6 +1,6 @@
 # Abode lobby — layered panorama
 
-> Historical v0.3 rig and generated city milestone. The current city painting is the owner’s exact uploaded JPEG; see [City source and registration](CITY-SOURCE.md) and [City visual QA](CITY-QA.md). The previous generated painting is not the active city texture.
+> Historical v0.3 rig and generated city milestone. The current city painting is the owner’s approved upscaled runtime derivative; see [City source and registration](CITY-SOURCE.md) and [City visual QA](CITY-QA.md). The previous generated painting is not the active city texture.
 The game opens directly into the cultivation lobby (no landing page). A wide hand-painted Chinese mountain panorama can be explored left and right with touch on mobile, a mouse on desktop, or keyboard navigation. Portrait iOS remains the primary layout, with a landscape desktop layout.
 
 ## Art and scene direction

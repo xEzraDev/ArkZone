@@ -123,13 +123,13 @@ ArkZone/
 └── README.md
 ```
 
-Working reference and upscaled artwork belongs in [`art/`](art/README.md). Only artwork approved for the game should be moved to `public/art/` and included in the published build.
+Working reference and upscaled artwork and local examples belong in [`art/`](art/README.md). Only artwork approved for the game should be moved to `public/art/` and included in the published build.
 
 ## Quality & testing
 
 Development follows a build, test, QA, compare and improve cycle. Changes should be validated at the engine level and in the actual browser experience, including small portrait screens and desktop layouts.
 
-The current playtest's regression report covers complete cultivation journeys, asset-loading failures and recovery, transparency, touch and keyboard input, day/night motion, WebGL fallback and reduced motion. See the [latest QA report](documentation/LOADING-AND-ALPHA-QA.md) for reproducible test steps and results. Mobile browser emulation is covered; validation on physical iPhone Safari remains a separate testing goal.
+The current playtest's regression report covers complete cultivation journeys, asset-loading failures and recovery, transparency, touch and keyboard input, day/night motion, WebGL fallback and reduced motion. See the [latest QA report](documentation/UPSCALED-ART-HUD.md) for reproducible test steps and results. Mobile browser emulation is covered; validation on physical iPhone Safari remains a separate testing goal.
 
 ## Documentation
 
@@ -140,7 +140,7 @@ See the [documentation index](documentation/README.md) for all project guides an
 | Game systems and future engine design | [Engine design](documentation/ENGINE.md) |
 | Current lobby and world registration | [Floating city](documentation/ABODE-LOBBY.md) |
 | Cultivation scene and interactions | [Abode interior](documentation/ABODE-INTERIOR.md) |
-| Artwork, assets and effects | [Art and Qi update](documentation/ART-LOADING-QI.md) |
+| Artwork, assets and effects | [Upscaled art and HUD](documentation/UPSCALED-ART-HUD.md) |
 | UI and gesture design | [Cultivation HUD](documentation/CULTIVATION-HUD.md) |
 | Test strategy | [QA plan](documentation/QA-PLAN.md) |
 | Deployment | [GitHub Pages](documentation/PAGES.md) |

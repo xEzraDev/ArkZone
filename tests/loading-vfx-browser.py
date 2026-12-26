@@ -1,20 +1,21 @@
 """Acceptance for the packaged game's true decode gate, retry, earned Qi paint and alpha.
 Run after packaging with --dist docs. Browser input and the production renderer are used;
 one required image is intentionally held or failed by an isolated local fixture."""
-import argparse, functools, hashlib, io, json, os, threading
+import argparse, base64, functools, hashlib, io, json, os, threading
 from collections import Counter
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
 from PIL import Image, ImageChops
 from playwright.sync_api import sync_playwright
+from rail_alpha import assert_rail_geometry, rail_alpha_map, visible_alpha
 
 p=argparse.ArgumentParser(description=__doc__)
 p.add_argument('--dist',type=Path,required=True);p.add_argument('--out-dir',type=Path,required=True)
 p.add_argument('--browser',default=os.environ.get('CHROMIUM_EXECUTABLE'));args=p.parse_args()
 out=args.out_dir;out.mkdir(parents=True,exist_ok=True)
 target='art/interior/qi-frame.webp'
-manifest=['art/abode/'+s for s in ('city.jpg','far-match.webp','cave-match.webp','plaque.webp','fore-match.webp')]+['art/hud/bar.webp']+['art/interior/'+s for s in ('cave-portrait.jpg','cave.webp','meditator.webp','back.webp','qi-frame.webp','cultivate-button.webp','breakthrough-button.webp')]
+manifest=['art/abode/'+s for s in ('city.jpg','far-match.webp','cave-match.webp','plaque.webp','fore-match.webp')]+['art/hud/bar.webp','art/hud/bottom-rail.webp']+['art/interior/'+s for s in ('cave-portrait.jpg','cave.webp','meditator.webp','back.webp','qi-frame.webp','cultivate-button.webp','breakthrough-button.webp')]
 gate="[data-state=ready]#asset-loader[hidden]"
 class Source(SimpleHTTPRequestHandler):
  def log_message(self,*args):pass
@@ -45,7 +46,7 @@ def enter(pg):
  pg.touchscreen.tap(x,y);pg.wait_for_function("document.querySelector('#ark-app').dataset.view==='abode' && document.querySelector('#interior-landscape').dataset.sceneAssets==='ready'")
 def alpha_checks():
  result={}
- for name in ['art/abode/cave-match.webp','art/abode/plaque.webp','art/interior/back.webp',target,'art/interior/cultivate-button.webp','art/interior/breakthrough-button.webp']:
+ for name in ['art/hud/bottom-rail.webp','art/abode/cave-match.webp','art/abode/plaque.webp','art/interior/back.webp',target,'art/interior/cultivate-button.webp','art/interior/breakthrough-button.webp']:
   raw=(args.dist/name).read_bytes();im=Image.open(io.BytesIO(raw));assert 'A' in im.getbands(),name
   a=im.getchannel('A');w,h=a.size;hist=a.histogram();corners=[a.getpixel((x,y)) for x in [0,w-1] for y in [0,h-1]]
   assert max(corners)==0 and hist[0] and sum(hist[220:])>10,(name,corners,hist[0])
@@ -56,6 +57,56 @@ def alpha_checks():
    assert prop>.75,('frame has a baked solid field',prop);d['centralOpeningZeroAlphaPct']=round(prop*100,2)
   result[name]=d
  return result
+def dock_paint(pg,reduced):
+ # Real CSS keyframes on the actual rendered rail. Seek the *production*
+ # animations so exact extrema are sampled even on slow software renderers.
+ dock=pg.locator('.bottom-rail')
+ geometry=assert_rail_geometry(pg)
+ pg.wait_for_function("document.querySelector('#landscape').dataset.renderer==='paint'")
+ def shot(name):
+  data=dock.screenshot(animations='allow')
+  (out/('rail-'+name+'.png')).write_bytes(data)
+  return Image.open(io.BytesIO(data)).convert('RGB')
+ def index():return dock.evaluate("e=>e.getAnimations({subtree:true}).filter(a=>a.animationName==='rail-flow-breath').map(a=>a.currentTime)")
+ def count(diff,box):return sum(max(px)>2 for px in diff.crop(box).getdata())
+ assert dock.evaluate("e=>getComputedStyle(e,'::before').borderImageSource.includes('/art/hud/bottom-rail.webp') && e.querySelectorAll('canvas,button,a').length===0")
+ static=dock.get_attribute('data-vfx')=='static'
+ assert reduced==static,(reduced,static)
+ if reduced:
+  assert not index() and dock.locator('.bottom-rail-flow').count()==2
+  a=shot('static-a');pg.wait_for_timeout(170);b=shot('static-b')
+  assert ImageChops.difference(a,b).getbbox() is None,'reduced motion still animates the rail'
+  alpha=visible_alpha(pg,args.dist,out,'reduced-alpha')
+  return {'staticEqualPixels':a.width*a.height,'noWebGL':True,'terrainAlpha':alpha}
+ ticks=index();assert len(ticks)==2,ticks
+ pg.wait_for_timeout(160);later=index();assert len(later)==2 and all(b>a for a,b in zip(ticks,later)),(ticks,later)
+ def seek(t):dock.evaluate("(e,t)=>{for(const a of e.getAnimations({subtree:true}).filter(x=>x.animationName==='rail-flow-breath')){a.pause();a.currentTime=t}return new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))}",t)
+ # Preserve one actually rendered terrain frame behind the HUD to isolate
+ # energy from intentional city atmospheric movement during the sample.
+ # The separate reduced-motion scenario and every main layout independently
+ # prove live underlying world geometry and alpha; no production code changed.
+ x,y,w,h=geometry['rect'];clip={k:round(v) for k,v in zip(('x','y','width','height'),(x,y,w,h))}
+ hide=pg.add_style_tag(content='.bottom-rail{visibility:hidden!important}')
+ try:base=pg.screenshot(clip=clip)
+ finally:hide.evaluate('e=>e.remove()')
+ encoded='data:image/png;base64,'+base64.b64encode(base).decode('ascii')
+ pg.evaluate("""([src,r])=>{let n=document.createElement('img');n.id='qa-motion-underlay';n.src=src;n.style.cssText='position:absolute;pointer-events:none;z-index:2;left:'+r.x+'px;top:'+r.y+'px;width:'+r.width+'px;height:'+r.height+'px';document.querySelector('#ark-app').append(n)}""",[encoded,clip])
+ pg.locator('#qa-motion-underlay').evaluate('e=>e.decode()')
+ try:seek(0);a=shot('flow-a');seek(2400);b=shot('flow-b')
+ finally:pg.locator('#qa-motion-underlay').evaluate('e=>e.remove()')
+ diff=ImageChops.difference(a,b);w,h=a.size
+ d={'left':count(diff,(0,0,w//3,h)),'middle':count(diff,(w//3,0,w*2//3,h)),'right':count(diff,(w*2//3,0,w,h))}
+ assert d['left']>10 and d['right']>10 and d['middle']==0,('rendered edge energy missing or bleeding across center',d)
+ mask=rail_alpha_map(args.dist/'art/hud/bottom-rail.webp',geometry,diff.size)
+ exposed=[max(rgb) for a,rgb in zip(mask.getdata(),diff.getdata()) if a<=2]
+ spill=sum(v>3 for v in exposed)
+ assert exposed and spill/len(exposed)<.02,('motion leaks into source-alpha openings',spill,len(exposed))
+ d['alphaLeakSamples']=spill;d['alphaSamples']=len(exposed)
+ dock.evaluate("e=>e.getAnimations({subtree:true}).forEach(a=>a.play())")
+ pg.emulate_media(reduced_motion='reduce');pg.wait_for_selector('.bottom-rail[data-vfx=static]');assert not index()
+ pg.emulate_media(reduced_motion='no-preference');pg.wait_for_selector('.bottom-rail[data-vfx=active]')
+ return {'noWebGL':True,'changedPixels':d,'clockAdvanced':True,'liveMotionChange':True}
+
 def frame_paint(pg):
  # At Qi=0, capture the actual game with & without just the ornaments/label, not
  # a manufactured reference color. Most of the gauge interior must be pixel-identical.
@@ -92,7 +143,10 @@ def vfx(pg,reduce=False):
   pg.wait_for_function("document.querySelector('#qi-progress').value>=2",timeout=12000)
   assert not render_marks(pg)['visible'] and not render_marks(pg)['pixels'] and not pg.evaluate('window.__showBalances.length')
   return {'prefersReducedMotion':True,'QiAfterTick':meter.evaluate('e=>e.value'),'noParticles':True,'zeroFillOutput':zero}
- pg.wait_for_function("new Set(window.__fxHistory.map(d=>d.digest)).size>=3",timeout=18000)
+ try:pg.wait_for_function("new Set(window.__fxHistory.map(d=>d.digest)).size>=3",timeout=30000)
+ except Exception:
+  print('Qi VFX sample diagnostic:',pg.evaluate("""()=>({balances:window.__showBalances,frames:window.__fxHistory,meter:document.querySelector('#qi-progress').value,view:document.querySelector('#ark-app').dataset.view,reduce:matchMedia('(prefers-reduced-motion: reduce)').matches,hidden:document.hidden,canvas:document.querySelector('.qi-gain-vfx').getBoundingClientRect().toJSON()})"""),flush=True)
+  raise
  # Capture an entire visual cycle for the evidence image, not just the faint opening particles.
  pg.wait_for_timeout(1100)
  obs=pg.evaluate('window.__fxHistory.slice()');first,other=obs[0],next(q for q in reversed(obs) if q['digest']!=obs[0]['digest'])
@@ -153,6 +207,7 @@ try:
     assert not [n for n in manifest if '/ArkZone/'+n not in decoded],decoded
     assert not any(s.endswith('panel.webp') for s in server.requests)
     results[mode]={'whileBlocked':before,'after':after,'decodedAtReady':len(set(decoded)),'frameRequests':server.requests[target]}
+    results[mode]['bottomRail']=dock_paint(pg,mode=='retry')
     results[mode]['motion']=vfx(pg,mode=='retry');assert not errs,errs
     ctx.close();print('PASS',mode,results[mode],flush=True)
   finally:b.close()

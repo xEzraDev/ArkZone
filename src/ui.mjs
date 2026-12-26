@@ -12,6 +12,13 @@ export function mountUI(engine) {
   const cultivate=interior.querySelector('[data-action=cultivate]'), ascend=interior.querySelector('[data-action=breakthrough]'), progress=el('qi-progress');
   const gain=mountQiGainVfx(progress.parentElement,progress);
   root.style.setProperty('--hud-brush',art('hud/bar.webp'));
+  root.style.setProperty('--hud-dock',art('hud/bottom-rail.webp'));
+  const dock=root.querySelector('.bottom-rail'), dockMotion=matchMedia('(prefers-reduced-motion: reduce)');
+  // The ornament is ambient, not a Qi meter: real gains remain in the cave gauge.
+  // Pause decorative motion while hidden or reduced-motion; the decoded art stays.
+  const syncDockMotion=()=>{dock.dataset.vfx=document.hidden||dockMotion.matches?'static':'active'};
+  syncDockMotion();document.addEventListener('visibilitychange',syncDockMotion);
+  dockMotion.addEventListener('change',syncDockMotion);
   const destroyCity=mountLandscape(landscape);
   let room=null, atHome=false, wasReady=false;
   const text=(id,value)=>{const node=el(id); if(node.textContent!==value) node.textContent=value};
@@ -76,6 +83,8 @@ export function mountUI(engine) {
   return ()=>{
     landscape.removeEventListener('abode:enter',enter);back.removeEventListener('click',leave);
     cultivate.removeEventListener('click',initiate);ascend.removeEventListener('click',breakthrough);root.removeEventListener('keydown',key);
+    document.removeEventListener('visibilitychange',syncDockMotion);dockMotion.removeEventListener('change',syncDockMotion);
+    delete dock.dataset.vfx;
     unsubscribe();gain.dispose();room?.dispose();destroyCity();
   };
 }

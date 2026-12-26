@@ -2,16 +2,16 @@
   "format": 1,
   "files": {
     "art/abode/cave-match.webp": {
-      "bytes": 60136,
-      "sha256": "5d70082e0c544d57e729a70473299c6c26038dad4a08ca58e846c17302e9be48"
+      "bytes": 161674,
+      "sha256": "341cb2fe878b3610cd638d0175093d19faaa4a388539d8b11747009bb38d1411"
     },
     "art/abode/city.jpg": {
-      "bytes": 283587,
-      "sha256": "dc2eef8004eac1a9999ae55221ca796639d47bfc19a548caa88db9758c946ad9"
+      "bytes": 1158785,
+      "sha256": "96e55d008dcbdde2ffff7c60ce279caba2ba189a968e3fdf8872e8ced7ca18f6"
     },
     "art/abode/far-match.webp": {
-      "bytes": 12664,
-      "sha256": "375c7d65299df64da6aa8e4054ad779c744c75423619ee54e42878e4f619f63e"
+      "bytes": 97826,
+      "sha256": "3a55b9adca83a7aede90de4fd230b263aa3475babbbf48c058ccfda5aa551596"
     },
     "art/abode/fore-match.webp": {
       "bytes": 54610,
@@ -24,6 +24,10 @@
     "art/hud/bar.webp": {
       "bytes": 15160,
       "sha256": "1bcb82b7af37df4cc19be2aa6b07042b8063e4d2fe4896e78fbfc092f5f1e81f"
+    },
+    "art/hud/bottom-rail.webp": {
+      "bytes": 337078,
+      "sha256": "436a44cfdf5a89dde08e6d3c0bd8e7ee1ecb936dbb5ea47e26c0c813de1e0928"
     },
     "art/interior/back.webp": {
       "bytes": 3288,
@@ -53,21 +57,21 @@
       "bytes": 17636,
       "sha256": "6622d2bc17aa91323626ccc3b298cc2f690ad90e0479b8ee603b9bce73e6b38d"
     },
-    "assets/index-4tDzQBIA.js": {
-      "bytes": 34015,
-      "sha256": "cf3f7a50388c461179786cbb7422413d4898f581e1b0bb45ec0761e0d2d5252f"
+    "assets/index-Dl2uN14m.css": {
+      "bytes": 13287,
+      "sha256": "6dff2cedca71025542dc3ac6f7d5f47fe6fdac8d51fc72f531c8394a9fcf8dc4"
     },
-    "assets/index-WfhgVITF.css": {
-      "bytes": 11204,
-      "sha256": "0563f84257a6c3849b30a8b93899acf7ab81ec258d917515e982a5b3eeb348e5"
+    "assets/index-DoSliB_K.js": {
+      "bytes": 34448,
+      "sha256": "58dfae09db60fc6e250b1565924a3ac082b7a35c416ef5d854e08c64c0c63dd9"
     },
     "assets/three.module-Dcbj-bkz.js": {
       "bytes": 704691,
       "sha256": "ff8d2693deb85f3107947c50bb68802a4b72346b16ad8ca29c58897887c2d443"
     },
     "index.html": {
-      "bytes": 3740,
-      "sha256": "844d0beb16b55116164e2738ded0bb99a2f3f62ad74ac08fea0b85d87c2e1cae"
+      "bytes": 3917,
+      "sha256": "845083c22c34a2570abfb4912612074b3b04efc8f90200d929b88cf66597ddab"
     },
     "third-party/three-LICENSE.txt": {
       "bytes": 1081,

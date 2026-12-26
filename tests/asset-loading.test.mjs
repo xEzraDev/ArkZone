@@ -8,8 +8,9 @@ function deferred(){let resolve,reject;const promise=new Promise((r,j)=>{resolve
 const base='https://example.invalid/ArkZone/';
 
 test('required art exists and covers both scenes, transparent frame, actions, and no retired panel', async()=>{
-  assert.equal(REQUIRED_ART.length,new Set(REQUIRED_ART).size);
-  for(const key of ['art/abode/city.jpg','art/abode/cave-match.webp','art/abode/plaque.webp','art/interior/cave-portrait.jpg','art/interior/cave.webp','art/interior/back.webp','art/interior/qi-frame.webp','art/interior/cultivate-button.webp','art/interior/breakthrough-button.webp','art/hud/bar.webp'])assert.ok(REQUIRED_ART.includes(key),key);
+  assert.equal(REQUIRED_ART.length,14);
+  assert.equal(REQUIRED_ART.length,new Set(REQUIRED_ART).size,'duplicate asset');
+  for(const key of ['art/abode/city.jpg','art/abode/cave-match.webp','art/abode/plaque.webp','art/interior/cave-portrait.jpg','art/interior/cave.webp','art/interior/back.webp','art/interior/qi-frame.webp','art/interior/cultivate-button.webp','art/interior/breakthrough-button.webp','art/hud/bar.webp','art/hud/bottom-rail.webp'])assert.ok(REQUIRED_ART.includes(key),key);
   assert.ok(!REQUIRED_ART.includes('art/interior/panel.webp'));
   await Promise.all(REQUIRED_ART.map(path=>access(new URL('../public/'+path,import.meta.url))));
 });

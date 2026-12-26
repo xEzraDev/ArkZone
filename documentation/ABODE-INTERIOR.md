@@ -1,9 +1,9 @@
 # City and Abode interior (current playtest)
 
 ## Owner's direction
-The default screen is the exact uploaded floating-city painting. It offers world swiping and the Abode interaction, not an extra menu. The fixed top status strip and bottom ornamental frame remain. No floating cultivation drawer, visible "Swipe to explore" prompt, Retreat / Hunt / Workshop / Satchel buttons, or other gameplay panels are exposed in the city.
+The default screen uses an optimized runtime derivative of the approved owner-supplied upscaled floating-city painting. It offers world swiping and the Abode interaction, not an extra menu. The fixed top status strip and bottom ornament remain. The corrected bottom frame overlays the real painting with its own alpha only; the scene continues behind it and the cultivation controls remain above its reserved safe area. No floating cultivation drawer, visible "Swipe to explore" prompt, Retreat / Hunt / Workshop / Satchel buttons, or other gameplay panels are exposed in the city.
 
-Tap the **ABODE** plaque/cave in world space to enter the dwelling. The interior is a separate game scene with the owner-supplied portrait cave artwork on phones, the matching landscape painting on desktop, and a cultivator meditating on a dais. The centered transparent Qi frame and live text display Qi, per-second gain, and conditional actions; see [current art polish](ART-LOADING-QI.md). The generated Back icon sits independently below the top rail on the left; there is no visible Abode title. Back returns to the city without resetting its camera or interrupting cultivation.
+Tap the **ABODE** plaque/cave in world space to enter the dwelling. The interior is a separate game scene with the owner-supplied portrait cave artwork on phones, the matching landscape painting on desktop, and a cultivator meditating on a dais. The centered transparent Qi frame and live text display Qi, per-second gain, and conditional actions; see [current art and HUD](UPSCALED-ART-HUD.md). The generated Back icon sits independently below the top rail on the left; there is no visible Abode title. Back returns to the city without resetting its camera or interrupting cultivation.
 
 ## One-time action, no player saves
 - Fresh page session starts in the city with zero Qi and no cultivation running.
@@ -12,10 +12,10 @@ Tap the **ABODE** plaque/cave in world space to enter the dwelling. The interior
 - Player state is held only in memory. There is no player save, restore, localStorage or sessionStorage access, offline reward claim, or automatic progression across reloads. A refresh is a new player. Core economy/combat/mastery/save modules may remain tested for later development, but are not exposed or called by the session-only playtest.
 
 ## Standing ArkZone art direction
-**All future generated assets must use the actual uploaded city Background Art Style and Textures as the visual reference:** restrained original Chinese ink-and-mineral-pigment painting, simple irregular charcoal outlines, muted limestone gray, slate-blue and subdued jade colors, smooth washes and paper texture. Avoid glossy 3D, noisy synthetic detail or neon/modern SaaS graphics. Keep additions distinct from and visually consistent with the exact city JPEG. Use generated raster art for game panels and button icons, not emoji or SVG replacements.
+**All future generated assets must use the actual uploaded city Background Art Style and Textures as the visual reference:** restrained original Chinese ink-and-mineral-pigment painting, simple irregular charcoal outlines, muted limestone gray, slate-blue and subdued jade colors, smooth washes and paper texture. Avoid glossy 3D, noisy synthetic detail or neon/modern SaaS graphics. Keep additions distinct from and consistent with the supplied city painting. Use generated raster art for game panels and button icons, not emoji or SVG replacements.
 
 ## Technical boundaries
-The city source JPEG, matching cave exterior, parented world plaque and pan geometry are retained. The interior's art and character render on separate layers; the presentation has no control over the simulation clock. Desktop landscape and iOS portrait use responsive framing. Local testing can emulate iPhone dimensions and gestures, but physical iPhone Safari is a separate acceptance step.
+The original logical city coordinate system, matching cave exterior, parented world plaque and pan geometry are retained under the upscaled runtime derivatives. The interior's art and character render on separate layers; the presentation has no control over the simulation clock. Desktop landscape and iOS portrait use responsive framing. Local testing can emulate iPhone dimensions and gestures, but physical iPhone Safari is a separate acceptance step.
 
 ## Interior artwork
 

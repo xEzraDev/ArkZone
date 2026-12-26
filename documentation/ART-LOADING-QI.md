@@ -1,6 +1,8 @@
 # Art, startup and cultivation polish
 
-## Current behavior
+> December 25 alpha-cleanup milestone. See [latest art and HUD integration](UPSCALED-ART-HUD.md) for superseding assets and effects.
+
+## Behavior at this milestone
 
 The game's default scene remains the owner-supplied original city; the Abode uses the exact supplied portrait cave and the existing wide counterpart. Only the exterior plaque, cave entrance, and Back icon were cleaned: their original RGB values, canvas sizes, and attachment geometry are retained while transparent boundaries and antialiased edges eliminate the old matte. The portrait and landscape paintings remain intact.
 
@@ -8,7 +10,7 @@ Startup now waits until all 13 active art assets have loaded and decoded and the
 
 The cultivation panel has no painted plate or empty solid track. Its newly generated raster Qi frame has a transparent opening; only earned Qi fills that opening. Both actions have new illustrated frames, live text, and centered layout. Cultivate remains a one-time session action; Breakthrough remains gated by the exact requirement. The Qi gain canvas emits brief jade and gold wisps from genuine whole-second gain receipts and stays quiet when idle, hidden, or reduced motion is requested. No saves are implemented.
 
-## Active assets
+## Assets at this milestone
 
 | File | Dimensions | Bytes | SHA-256 |
 | --- | --- | ---: | --- |

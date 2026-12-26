@@ -4,6 +4,7 @@ from PIL import Image, ImageChops, ImageStat
 from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+from rail_alpha import assert_rail_geometry, visible_alpha
 p=argparse.ArgumentParser();p.add_argument('--dist',type=Path,default=Path(__file__).resolve().parents[1]/'dist');p.add_argument('--browser',default=os.environ.get('CHROMIUM_EXECUTABLE'),help='Chromium executable path (or set CHROMIUM_EXECUTABLE)');p.add_argument('--out-dir',type=Path,help='Screenshot and JSON evidence directory; defaults to a new temporary directory');p.add_argument('--case',nargs='*',default=['phone','desktop','large','night','fallback','small','notch','compact','cycle','loss']);args=p.parse_args()
 if not (args.dist/'index.html').is_file():raise SystemExit('Build the game with npm run build first.')
 BASE=args.out_dir or Path(tempfile.mkdtemp(prefix='arkzone-abode-qa-'));BASE.mkdir(parents=True,exist_ok=True);print('Evidence:',BASE,flush=True)
@@ -15,7 +16,13 @@ class Quiet(SimpleHTTPRequestHandler):
   self.path=self.path[len('/ArkZone'):]
   return super().do_GET()
 s=ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Quiet,directory=str(args.dist)));threading.Thread(target=s.serve_forever,daemon=True).start();url=f'http://127.0.0.1:{s.server_port}/ArkZone/';log=[]
-CITY_SHA='dc2eef8004eac1a9999ae55221ca796639d47bfc19a548caa88db9758c946ad9'
+# Independent approved release fixtures. Do not read expectations from the build.
+APPROVED_UPSCALES={
+ 'city.jpg':((3072,1316),'96e55d008dcbdde2ffff7c60ce279caba2ba189a968e3fdf8872e8ced7ca18f6'),
+ 'far-match.webp':((3846,1636),'3a55b9adca83a7aede90de4fd230b263aa3475babbbf48c058ccfda5aa551596'),
+ 'cave-match.webp':((1236,578),'341cb2fe878b3610cd638d0175093d19faaa4a388539d8b11747009bb38d1411'),
+}
+CITY_SHA=APPROVED_UPSCALES['city.jpg'][1]
 PORTRAIT_CAVE_SHA='f0b22a9c2c546034ddc3dc3bc11142dd25aa9e53411de4781c4e8e41950b52c7'
 WIDE_CAVE_SHA='53bb2750c91ab7a667847493a454bbdb7f595eb96987e013716d5b66414a14c5'
 def check(condition,*data):
@@ -59,6 +66,11 @@ def layout(pg,w,h,notch):
  top,bottom=bounds(rail),bounds(dock)
  assert all(v[0]>=-.6 and v[0]+v[2]<=w+.6 and v[2]>=w-1 and v[3]>0 for v in (top,bottom)), (top,bottom)
  assert 0<=top[1]<bottom[1] and bottom[1]+bottom[3]<=h+.6
+ # Decorative rail overlays real world paint and never intercepts input.
+ check(abs(bottom[1]+bottom[3]-h)<.65,'gap below bottom bar',bottom,h)
+ hud=dock.evaluate("""e=>{const style=getComputedStyle(e,'::before'),top=getComputedStyle(document.querySelector('.player-rail'),'::before');return {art:style.borderImageSource,topArt:top.borderImageSource,slice:style.borderImageSlice,cut:parseFloat(style.bottom),pointer:getComputedStyle(e).pointerEvents,overlays:e.querySelectorAll('.bottom-rail-flow').length}}""")
+ check('bottom-rail.webp' in hud['art'] and '/bar.webp' in hud['topArt'] and hud['slice']=='0 400 fill','wrong top/bottom artwork',hud)
+ check(hud['pointer']=='none' and hud['overlays']==2 and abs(hud['cut']-(notch or {}).get('bottom',0))<1,'unsafe or interactive ornament',hud)
  assert not dock.inner_text().strip() and dock.locator("button,a,[tabindex]").count()==0
  for css in ('[data-tab]','#panel-toggle','.pan-tip','#save-warning','#offline-note','nav.command-dock','#command-scroll'):
   assert pg.locator(css).count()==0,('stale UI remains in DOM',css)
@@ -70,7 +82,7 @@ def layout(pg,w,h,notch):
   x,y,ww,hh=bounds(el)
   check(x>=-.6 and x+ww<=w+.6 and y>=-.6 and y+hh<=h+.6,'status out of viewport',x,y,ww,hh)
   if notch:check(y>=notch['top']-.6,'HUD inside notch',y,notch)
- return {'top':top,'bottom':bottom}
+ return {'top':top,'bottom':bottom,'ornament':hud,'alphaGeometry':assert_rail_geometry(pg)}
 
 def button_size(btn,w,h,notch):
  x,y,ww,hh=bounds(btn)
@@ -95,6 +107,8 @@ def cultivation_layout(pg,w,h,notch,action=None):
  assert not re.search(r'(?im)^\s*abode\s*$',pg.locator('#abode-interior').inner_text()),'visible Abode label still present'
  assert pg.locator('#cultivation-meter').is_visible() and pg.locator('#qi-progress').is_visible()
  char,bar,rate=(bounds(pg.locator(sel)) for sel in ('.interior-meditator','#qi-progress','#qi-rate'))
+ dock_top=bounds(pg.locator('.bottom-rail'))[1]
+ assert rate[1]+rate[3]<=dock_top+.65,('Qi rate occluded by bottom rail',rate,dock_top)
  center=lambda r:r[0]+r[2]/2
  assert abs(center(char)-center(bar))<=9 and abs(center(bar)-center(rate))<=3,('Qi controls off-center',char,bar,rate)
  assert char[1]+char[3]<=bar[1]+1 and bar[1]+bar[3]<=rate[1]+1,('wrong Qi stack order',char,bar,rate)
@@ -105,6 +119,7 @@ def cultivation_layout(pg,w,h,notch,action=None):
  if action:
   button=pg.locator(f'[data-action="{action}"]');button_size(button,w,h,notch);box=bounds(button)
   assert abs(center(bar)-center(box))<=3 and rate[1]+rate[3]<=box[1]+1,('action is not centered below rate',bar,rate,box)
+  assert box[1]+box[3]<=dock_top+.65,('action intersects visible bottom dock',box,dock_top)
   assert button.get_attribute('type')=='button'
   # Require the requested generated raster in the visible button's paint tree, not only in the network log.
   srcs=button.evaluate("""e=>[e,...e.querySelectorAll('*')].flatMap(n=>[n.currentSrc,...[null,'::before','::after'].map(p=>getComputedStyle(n,p).backgroundImage)]).filter(Boolean)""")
@@ -223,6 +238,7 @@ def journey(pg,cdp,w,h,mobile,notch,webgl,label,cave_responses):
  assert qi()==0
  inner=enter(ref)
  pixel=first_paint(pg,args.dist) if not webgl else None
+ alpha_cave=visible_alpha(pg,args.dist,BASE,label+'-abode-alpha') if label in ('phone','desktop','fallback','notch') else None
  check(pg.locator('#abode-interior').is_visible() and not pg.locator('#city-lobby').is_visible(),'not a separate interior')
  idle_layout=cultivation_layout(pg,w,h,notch,'cultivate')
  assert not bt.is_visible() and pg.locator('button:visible').count()==2
@@ -323,7 +339,7 @@ def journey(pg,cdp,w,h,mobile,notch,webgl,label,cave_responses):
   check(back.evaluate('e=>document.activeElement===e'),'back lost entry focus')
   pg.keyboard.press('Escape');assert current()=='city'
   check(pg.locator('#landscape').evaluate('e=>document.activeElement===e'),'focus did not return to city')
- return {'caveHashes':checks,'caveRegistration':registration,'terminalRealmVerified':final_verified,'idleLayout':idle_layout,'readyLayout':ready_layout,'breakthroughStates':[{'realm':'Mortal','Qi':[0,1,59,60],'rate':1},{'realm':'Breath Gathering','Qi':[0,299,300],'rate':2}],'sessionQi':[0,first,second,0],'returnedPan':float(returned['d']['pan']),'beforeEnterPan':old_pan,'meditator':csrc,'figureBox':charbox,'panelBox':panelbox,'interiorRenderer':expected_renderer,'interiorPlate':art_name,'firstReadyFallbackPixels':pixel,'storageAttempts':0}
+ return {'caveHashes':checks,'caveRegistration':registration,'terminalRealmVerified':final_verified,'idleLayout':idle_layout,'readyLayout':ready_layout,'breakthroughStates':[{'realm':'Mortal','Qi':[0,1,59,60],'rate':1},{'realm':'Breath Gathering','Qi':[0,299,300],'rate':2}],'sessionQi':[0,first,second,0],'returnedPan':float(returned['d']['pan']),'beforeEnterPan':old_pan,'meditator':csrc,'figureBox':charbox,'panelBox':panelbox,'interiorRenderer':expected_renderer,'interiorPlate':art_name,'firstReadyFallbackPixels':pixel,'alphaCave':alpha_cave,'storageAttempts':0}
 
 def case(browser,label,w,h,webgl,phase,mobile,notch=None):
  c=browser.new_context(viewport={'width':w,'height':h},device_scale_factor=1,is_mobile=mobile,has_touch=mobile,reduced_motion=('no-preference' if label=='cycle' else 'reduce'))
@@ -335,11 +351,11 @@ def case(browser,label,w,h,webgl,phase,mobile,notch=None):
    for k,v in notch.items():ss=re.sub(r'env\(safe-area-inset-'+k+r'(?:,\s*[^)]*)?\)',str(v)+'px',ss)
    route.fulfill(response=res,body=ss)
   c.route('**/*.css',css)
- pg=c.new_page();errs=[];req=[];fail=[];seen=[];city_responses=[];cave_responses=[]
+ pg=c.new_page();errs=[];req=[];fail=[];seen=[];art_responses=[];cave_responses=[]
  pg.on('pageerror',lambda err:errs.append(str(err)))
  pg.on('response',lambda r:req.append((r.url,r.status)) if r.status>=400 else None)
  pg.on('response',lambda r:seen.append(r.url.partition('?')[0]))
- pg.on('response',lambda r:city_responses.append(r) if r.url.split('?')[0].endswith('/art/abode/city.jpg') else None)
+ pg.on('response',lambda r:art_responses.append(r) if r.url.partition('?')[0].endswith(tuple('/art/abode/'+n for n in APPROVED_UPSCALES)) else None)
  pg.on('response',lambda r:cave_responses.append(r) if '/art/interior/' in r.url and r.url.split('?')[0].rsplit('/',1)[-1] in ('cave-portrait.jpg','cave.webp','cave-portrait.webp') else None)
  pg.on('requestfailed',lambda r:fail.append([r.url,r.failure]))
  try:
@@ -353,15 +369,25 @@ def case(browser,label,w,h,webgl,phase,mobile,notch=None):
   check(before['doc']==[w,h],'viewport overflow',before)
   g=before['scene'];cdp=c.new_cdp_session(pg);info={'id':label,'viewport':[w,h],'renderer':before['d']['renderer'],'default':before,'layout':met,'assets':sorted(set(media(pg)+seen)),'states':{}}
   if label in ('phone','desktop','fallback'):info['inputGuards']=input_guard(pg,cdp,mobile)
-  for suffix in ('far-match.webp','city.jpg','cave-match.webp','fore-match.webp','plaque.webp','bar.webp'):check(any(i.endswith(suffix) for i in info['assets']),'missing art',suffix,info['assets'])
-  check(city_responses and all(r.ok and hashlib.sha256(r.body()).hexdigest()==CITY_SHA for r in city_responses),'city response bytes must equal the owner-selected original')
+  for suffix in ('far-match.webp','city.jpg','cave-match.webp','fore-match.webp','plaque.webp','bar.webp','bottom-rail.webp'):check(any(i.endswith(suffix) for i in info['assets']),'missing art',suffix,info['assets'])
+  verified={}
+  for response in art_responses:
+   name=response.url.partition('?')[0].rsplit('/',1)[-1];size,digest=APPROVED_UPSCALES[name]
+   raw=response.body();actual=hashlib.sha256(raw).hexdigest()
+   with Image.open(io.BytesIO(raw)) as im: dim=im.size
+   check(response.ok and dim==size and actual==digest,'wrong runtime upscale',name,dim,actual)
+   verified[name]={'size':dim,'sha256':actual}
+  check(verified.keys()==APPROVED_UPSCALES.keys(),'not all selected upscales delivered',verified)
+  info['upscaledRuntimeArt']=verified
   check(not any(i.endswith('/panorama.webp') or i.endswith('/art/abode/cave.webp') for i in info['assets']),'old generated city/cave still requested')
   decoded_city=pg.locator('.abode-panorama').evaluate("e=>[e.currentSrc||e.src,e.naturalWidth,e.naturalHeight]")
-  check(decoded_city[0].endswith('/art/abode/city.jpg') and decoded_city[1:]==[1536,658] and before['d'].get('citySource')=='city.jpg','wrong actual city texture',decoded_city)
+  check(decoded_city[0].endswith('/art/abode/city.jpg') and decoded_city[1:]==list(APPROVED_UPSCALES['city.jpg'][0]) and before['d'].get('citySource')=='city.jpg','wrong actual city texture',decoded_city)
   info['source_city_sha256']=CITY_SHA
+  if label in ('phone','desktop','fallback','notch'):info['alphaCity']=visible_alpha(pg,args.dist,BASE,label+'-city-alpha')
   for name in ['cave','plaque']:
    check(before['ls'][name]['w']>4,'missing auxiliary world attachment',name)
   registered=before['ls']['panorama'];cv=before['ls']['cave']
+  # The source registration basis is logically 1536x658 at every texture resolution.
   foot=[(cv['x']+.5*cv['w']-registered['x'])*1536/registered['w'],(cv['y']+(280/289)*cv['h']-registered['y'])*658/registered['h']]
   check(abs(foot[0]-1062)<.25 and abs(foot[1]-302)<.25,'wrong source platform',foot)
   info['source_platform_foot']=foot

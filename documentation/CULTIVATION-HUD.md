@@ -1,7 +1,9 @@
 # Cultivation HUD and input behavior
 
 > Previous HUD design and art history. See [current startup and Qi polish](ART-LOADING-QI.md) for the transparent frame, new buttons and gain effects.
-The city remains the default lobby and preserves the exact uploaded painting, bounded horizontal world pan, and Abode entry. The upper-left Back icon inside the cave is positioned below the top status rail; the former visible "Abode" label is removed.
+The city remains the default lobby and preserves the supplied painting and its original logical registration, bounded horizontal world pan, and Abode entry. The upper-left Back icon inside the cave is positioned below the top status rail; the former visible "Abode" label is removed.
+
+The bottom ornament is a transparent cutout over continuous scenery, not a panel plate; the cultivation stack preserves a safe-bottom reserve for its controls.
 
 Inside the cave, the centered group below the meditating character follows the owner's layout:
 - Qi progress bar, showing current and required Qi.

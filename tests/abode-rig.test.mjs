@@ -29,8 +29,17 @@ for(const [w,h] of sizes){
   }
  });
 }
-test('city asset is the exact user file; not a regenerated panorama',()=>{
- const input=readFileSync(new URL('../public/art/abode/city.jpg',import.meta.url));assert.equal(input.length,283587);assert.equal(createHash('sha256').update(input).digest('hex'),'dc2eef8004eac1a9999ae55221ca796639d47bfc19a548caa88db9758c946ad9');
+test('selected production art matches the reviewed source derivatives byte for byte',()=>{
+ const approved=[
+  ['abode/city.jpg',1158785,'96e55d008dcbdde2ffff7c60ce279caba2ba189a968e3fdf8872e8ced7ca18f6'],
+  ['abode/far-match.webp',97826,'3a55b9adca83a7aede90de4fd230b263aa3475babbbf48c058ccfda5aa551596'],
+  ['abode/cave-match.webp',161674,'341cb2fe878b3610cd638d0175093d19faaa4a388539d8b11747009bb38d1411'],
+  ['hud/bottom-rail.webp',337078,'436a44cfdf5a89dde08e6d3c0bd8e7ee1ecb936dbb5ea47e26c0c813de1e0928']
+ ];
+ for(const [file,length,sha] of approved){
+  const bytes=readFileSync(new URL('../public/art/'+file,import.meta.url));
+  assert.equal(bytes.length,length,file);assert.equal(createHash('sha256').update(bytes).digest('hex'),sha,file);
+ }
 });
 test('local solar time: midnight, dawn, noon, dusk and seamless wrap',()=>{
  eps(solarPhase(new Date(2026,11,25,12)),.5);eps(solarPhase(new Date(2026,11,25,6)),.25);
