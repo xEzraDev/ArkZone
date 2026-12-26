@@ -9,6 +9,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 from PIL import Image, ImageChops, ImageStat
 from playwright.sync_api import sync_playwright
+from qi_browser_fixture import normal_rate_bundle
 
 parser=argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--dist',type=Path,required=True)
@@ -155,7 +156,7 @@ def play(browser,label,w,h,mode,reduce):
         if rel=='__qa/ComicNeueSansID.ttf' and args.local_body_font:
             route.fulfill(content_type='font/ttf',body=args.local_body_font.read_bytes());return
         f=dist/(rel or 'index.html')
-        if f.is_file():route.fulfill(content_type=('text/javascript' if f.suffix=='.js' else guess_type(str(f))[0] or 'application/octet-stream'),body=f.read_bytes())
+        if f.is_file():route.fulfill(content_type=('text/javascript' if f.suffix=='.js' else guess_type(str(f))[0] or 'application/octet-stream'),body=normal_rate_bundle(f.read_bytes()) if f.name==entry.name else f.read_bytes())
         else:route.fulfill(status=404,body='')
     pg.route('http://arkzone.test/**',serve)
     ctx.add_init_script("""window.__qaStorage=[];for(const name of ['localStorage','sessionStorage','indexedDB','caches']){Object.defineProperty(window,name,{configurable:true,get(){window.__qaStorage.push(name);throw Error(name+' not allowed')}})};Object.defineProperty(document,'cookie',{configurable:true,get(){window.__qaStorage.push('cookie');return ''},set(v){window.__qaStorage.push('cookie')}})""")
@@ -214,19 +215,19 @@ def play(browser,label,w,h,mode,reduce):
         advance(30000);progress(60,60,1)
         result['readyLayout']=geometry(pg,label,'breakthrough');result['breakthroughPaint']=button_proof(pg,label,'breakthrough');result['full']=fill_proof(pg,label+'-full',1)
         pg.screenshot(path=out/(label+'-ready.png'))
-        pg.get_by_role('button',name='Breakthrough').click();progress(0,300,2)
-        assert pg.locator('#record-realm').inner_text()=='Breath Gathering'
+        pg.get_by_role('button',name='Breakthrough').click();progress(0,65,5)
+        assert pg.locator('#record-realm').inner_text()=='Qi Gathering Realm I'
         pg.wait_for_function("document.querySelector('.qi-gauge').dataset.qiEffect==='idle'",timeout=8000)
         result['spent']=fill_proof(pg,label+'-spent',0);result['afterPromotionLayout']=geometry(pg,label)
         pg.screenshot(path=out/(label+'-promoted.png'))
-        advance(1000);progress(2,300,2)
-        assert pg.locator('#session-qi').get_attribute('data-value')=='2'
+        advance(1000);progress(5,65,5)
+        assert pg.locator('#session-qi').get_attribute('data-value')=='5'
         assert pg.locator('#hud-spirit-stones').inner_text()=='0' and pg.locator('#hud-spirit-stones-full').text_content()=='0 Spirit Stones'
         assert not errors and not pg.evaluate('window.__qaStorage'),(errors,pg.evaluate('window.__qaStorage'))
         pg.get_by_role('button',name='Back to city').click()
         assert pg.locator('#ark-app').get_attribute('data-view')=='city'
         pg.reload();pg.wait_for_function("document.querySelector('#asset-loader').hidden",timeout=20000)
-        assert pg.locator('#record-realm').inner_text()=='Mortal'
+        assert pg.locator('#record-realm').inner_text()=='Mortal Realm'
         print('PASS',label,json.dumps(result),flush=True)
         return result
     finally:ctx.close()

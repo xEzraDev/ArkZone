@@ -176,13 +176,13 @@ def amounts(page):
         assert result['currency']==['0','0','0 Spirit Stones','0 Spirit Stones','0 Spirit Stones'],result
         assert not result['stoneMutations'],result
         return result
-    advance(999000);assert state()['qi']==['999','Cultivation Qi: 999','999 / 60',60,60,'999 of 60 Qi','Mortal','+1/s Qi']
-    advance(1000000);assert state()['qi']==['1000','Cultivation Qi: 1,000','1K / 60',60,60,'1,000 of 60 Qi','Mortal','+1/s Qi']
-    advance(1500000);assert state()['qi']==['1500','Cultivation Qi: 1,500','1.5K / 60',60,60,'1,500 of 60 Qi','Mortal','+1/s Qi']
+    advance(999);assert state()['qi']==['0','Cultivation Qi: 0','0 / 60',0,60,'0 of 60 Qi','Mortal Realm','+10K/s Qi']
+    advance(1000);assert state()['qi']==['10000','Cultivation Qi: 10,000','10K / 60',60,60,'10,000 of 60 Qi','Mortal Realm','+10K/s Qi']
+    advance(2000);assert state()['qi']==['20000','Cultivation Qi: 20,000','20K / 60',60,60,'20,000 of 60 Qi','Mortal Realm','+10K/s Qi']
     page.get_by_role('button',name='Breakthrough',exact=True).press('Enter')
-    assert state()['qi']==['1440','Cultivation Qi: 1,440','1.4K / 300',300,300,'1,440 of 300 Qi','Breath Gathering','+2/s Qi']
+    assert state()['qi']==['19940','Cultivation Qi: 19,940','19.9K / 65',65,65,'19,940 of 65 Qi','Qi Gathering Realm I','+50K/s Qi']
     page.get_by_role('button',name='Breakthrough',exact=True).press('Enter')
-    assert state()['qi']==['1140','Cultivation Qi: 1,140','1.1K / 1.2K',1140,1200,'1,140 of 1,200 Qi','Jade Foundation','+4/s Qi']
+    assert state()['qi']==['19875','Cultivation Qi: 19,875','19.8K / 90',90,90,'19,875 of 90 Qi','Qi Gathering Realm II','+60K/s Qi']
     return state()
 
 def play(browser,files,name,w,h,paint,notch,out):
@@ -219,8 +219,8 @@ def play(browser,files,name,w,h,paint,notch,out):
         page.get_by_role('button',name='Back to city').click()
         assert page.locator('#ark-app').get_attribute('data-view')=='city'
         if proof:
-            page.evaluate("window.__qaQiClock=1501000;window.dispatchEvent(new Event('pageshow'))")
-            assert page.locator('#session-qi').get_attribute('data-value')=='1144'
+            page.evaluate("window.__qaQiClock=3000;window.dispatchEvent(new Event('pageshow'))")
+            assert page.locator('#session-qi').get_attribute('data-value')=='79875'
             assert page.locator('#hud-spirit-stones').inner_text()=='0'
             assert page.locator('#hud-spirit-stones').get_attribute('title')=='0 Spirit Stones'
             assert not page.evaluate('window.__qaStoneMutations')

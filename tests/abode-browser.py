@@ -5,6 +5,7 @@ from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 from rail_alpha import assert_rail_geometry, visible_alpha
+from qi_browser_fixture import normal_rate_route, realms, compact
 p=argparse.ArgumentParser();p.add_argument('--dist',type=Path,default=Path(__file__).resolve().parents[1]/'dist');p.add_argument('--browser',default=os.environ.get('CHROMIUM_EXECUTABLE'),help='Chromium executable path (or set CHROMIUM_EXECUTABLE)');p.add_argument('--out-dir',type=Path,help='Screenshot and JSON evidence directory; defaults to a new temporary directory');p.add_argument('--case',nargs='*',default=['phone','desktop','large','night','fallback','small','notch','compact','cycle','loss']);args=p.parse_args()
 if not (args.dist/'index.html').is_file():raise SystemExit('Build the game with npm run build first.')
 BASE=args.out_dir or Path(tempfile.mkdtemp(prefix='arkzone-abode-qa-'));BASE.mkdir(parents=True,exist_ok=True);print('Evidence:',BASE,flush=True)
@@ -240,7 +241,7 @@ def journey(pg,cdp,w,h,mobile,notch,webgl,label,cave_responses):
   if mobile:button.tap()
   else:button.focus();pg.keyboard.press('Space')
  def rate(expected):
-  value=pg.locator('#qi-rate').inner_text();assert re.search(r'\+\s*'+str(expected)+r'\s*/\s*s\b',value,re.I),(expected,value)
+  value=pg.locator('#qi-rate').inner_text();assert value==f'+{compact(expected)}/s Qi' and int(pg.locator('#qi-rate').get_attribute('data-value'))==expected,(expected,value)
  def meter(current,max_value):
   state=progress.evaluate('el=>[el.value,el.max]');assert state==[current,max_value],(state,[current,max_value])
  def advance(ms):
@@ -313,21 +314,21 @@ def journey(pg,cdp,w,h,mobile,notch,webgl,label,cave_responses):
  ready_layout=cultivation_layout(pg,w,h,notch,'breakthrough');rate(1);meter(60,60)
  assert pg.locator('button:visible').count()==2
  if label in ('phone','desktop','small'):capture(pg,'breakthrough-'+label)
- press(bt);assert pg.locator('#record-realm').inner_text()=='Breath Gathering'
+ press(bt);assert pg.locator('#record-realm').inner_text()=='Qi Gathering Realm I'
  assert qi()==0 and not bt.is_visible() and not activate.is_visible()
- meter(0,300);rate(2)
- advance(149500);assert qi()==298 and not bt.is_visible();meter(298,300)
- advance(500);assert qi()==300 and bt.is_visible();meter(300,300)
+ meter(0,65);rate(5)
+ advance(12999);assert qi()==60 and not bt.is_visible();meter(60,65)
+ advance(1);assert qi()==65 and bt.is_visible();meter(65,65)
  if label=='phone':capture(pg,'next-realm-ready')
  final_verified=False
  if label=='fallback':
-  for expected,rate_after,cost in [('Jade Foundation',4,1200),('Core Forging',8,4800),('Spirit Awakening',16,19200),('Veil Crossing',32,76800),('Heaven Ascendant',64,None)]:
-   press(bt);assert pg.locator('#record-realm').inner_text()==expected and not bt.is_visible()
-   rate(rate_after);assert qi()==0
-   if cost:
-    advance(int(cost/rate_after*1000));assert bt.is_visible() and qi()==cost
-  advance(15000);assert not bt.is_visible() and not activate.is_visible() and qi()==960
-  assert 'peak' in pg.locator('#qi-progress-text').inner_text().lower()
+  for r in realms()[2:]:
+   bt.press('Enter');assert pg.locator('#record-realm').inner_text()==r['name'] and not bt.is_visible()
+   rate(r['baseQiGain']);assert qi()==0
+   if r['requiredQi'] is not None:
+    advance(r['targetSeconds']*1000);assert bt.is_visible() and qi()==r['requiredQi']
+  advance(1000);assert not bt.is_visible() and not activate.is_visible() and qi()==r['baseQiGain']
+  assert 'MAX REALM' in pg.locator('#qi-progress-text').inner_text()
   final_verified=True
  # The browser may discard resource response bodies on reload; verify the
  # actual bytes while their original document is still active.
@@ -352,11 +353,12 @@ def journey(pg,cdp,w,h,mobile,notch,webgl,label,cave_responses):
   check(back.evaluate('e=>document.activeElement===e'),'back lost entry focus')
   pg.keyboard.press('Escape');assert current()=='city'
   check(pg.locator('#landscape').evaluate('e=>document.activeElement===e'),'focus did not return to city')
- return {'caveHashes':checks,'caveRegistration':registration,'terminalRealmVerified':final_verified,'idleLayout':idle_layout,'readyLayout':ready_layout,'breakthroughStates':[{'realm':'Mortal','Qi':[0,1,59,60],'rate':1},{'realm':'Breath Gathering','Qi':[0,298,300],'rate':2}],'sessionQi':[0,first,second,0],'returnedPan':float(returned['d']['pan']),'beforeEnterPan':old_pan,'meditator':csrc,'figureBox':charbox,'panelBox':panelbox,'interiorRenderer':expected_renderer,'interiorPlate':art_name,'firstReadyFallbackPixels':pixel,'alphaCave':alpha_cave,'storageAttempts':0}
+ return {'caveHashes':checks,'caveRegistration':registration,'terminalRealmVerified':final_verified,'idleLayout':idle_layout,'readyLayout':ready_layout,'breakthroughStates':[{'realm':'Mortal Realm','Qi':[0,1,59,60],'rate':1},{'realm':'Qi Gathering Realm I','Qi':[0,60,65],'rate':5}],'sessionQi':[0,first,second,0],'returnedPan':float(returned['d']['pan']),'beforeEnterPan':old_pan,'meditator':csrc,'figureBox':charbox,'panelBox':panelbox,'interiorRenderer':expected_renderer,'interiorPlate':art_name,'firstReadyFallbackPixels':pixel,'alphaCave':alpha_cave,'storageAttempts':0}
 
 def case(browser,label,w,h,webgl,phase,mobile,notch=None):
  c=browser.new_context(viewport={'width':w,'height':h},device_scale_factor=1,is_mobile=mobile,has_touch=mobile,reduced_motion=('no-preference' if label=='cycle' else 'reduce'))
  req_guard(c)
+ c.route('**/assets/index-*.js',normal_rate_route)
  if not webgl:c.add_init_script("let g=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,...a){return String(t).includes('webgl')?null:g.call(this,t,...a)}")
  if notch:
   def css(route):

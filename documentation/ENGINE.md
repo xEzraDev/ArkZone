@@ -5,7 +5,23 @@
 ## Product direction (confirmed)
 An idle, text-first cultivation RPG with lightweight 2.5D visual presentation. Both PC (landscape) and phones (portrait), prioritizing iOS screen fit. Single-player initially. Original fantasy world and original assets; Tale of Immortal and Overmortal serve as genre references rather than copied content. Start with system functionality, then polished art and content.
 
-## Loop
+## Live cultivation session (current)
+`session-progression.mjs` is the isolated, immutable 81-state player ladder: Mortal Realm (index 0, no stage); Qi Gathering, Foundation Establishment, Golden Core, Soul Formation, Void Amalgamation, Body Integration, Tribulation Transcendent, Mahayana (each stages I–X, indices 1–80). **Mahayana Realm X** has no outgoing cost or transition. All 80 paid transitions are manual (8 major and 72 minor). The legacy `progression.mjs` seven-realm combat/stat/save prototype remains unchanged.
+
+Let `b` denote a state's **normal** base Qi gain/s; numbered realms use zero-based realm index `r=0..7` (Qi Gathering..Mahayana) and stage `s=1..10`.
+
+| State or transition | Normal base or cost |
+| --- | --- |
+| Mortal Realm | `b=1`, outgoing 60 Qi, major transition |
+| Major transition from Mortal or a stage X | New base `5 × previous b` |
+| Minor transition from stage I..IX | New base `previous b + max(1, floor((previous b + 5)/10))` (integer half-up 10%) |
+| Outgoing minor cost at stage I..IX | `b × (13 + 4r + 2(s-1))` Qi |
+| Outgoing major cost at stage X, excluding terminal | `b × (75 + 20r)` Qi |
+| Mahayana Realm X | No cost, no next state; Qi continues to accrue |
+
+`TEST_QI_MULTIPLIER = 10_000` in `src/session-progression.mjs` is a temporary global live-session gain multiplier, currently enabled and clearly identified beside the gain. Set it to 1 for the normal rate. It modifies **only** the amount awarded per full second, never the base rate progression or threshold. The engine pays exact whole-second packets, preserves uncredited partial old-rate work across a paid promotion using private fixed-point arithmetic (credited with the next full-second packet), keeps any surplus, saturates at `Number.MAX_SAFE_INTEGER`, and publishes the immutable paid transition (`sequence`, `kind`, `from`, `to`, `cost`) only after success. UI feedback consumes that receipt's kind. There is no automatic chaining or zero-cost final step. Existing page navigation and visibility behavior continue in memory, but refreshing resets everything. Spirit Stones remain 0; no combat, economy, save, or offline account progression is added.
+
+## Planned prototype loop (not exposed live)
 1. Cultivate and gain Qi over time; manually break through to the next major realm.
 2. Select an enemy and enter a continuous real-time hunt. Independent player and enemy attack clocks, no turn rounds or per-hit log.
 3. A kill awards mastery experience and adds drops to the expedition's unbanked loot; automatically find another enemy of the same species after a short search.
@@ -13,15 +29,15 @@ An idle, text-first cultivation RPG with lightweight 2.5D visual presentation. B
 5. Gather herbs, craft consumables and higher gear, and return to harder hunts.
 
 ## Engine architecture
-- `progression.mjs`: realm definitions, Qi integration, breakthroughs, derived stats, 100 sword mastery levels. Minor 1.5% per level and +18% on a new ten-level rank, +25% on Sword Saint; all values provisional.
+- `progression.mjs`: legacy prototype realm definitions, Qi integration, breakthroughs, derived stats, 100 sword mastery levels. Minor 1.5% per level and +18% on a new ten-level rank, +25% on Sword Saint; all values provisional.
 - `combat.mjs`: deterministic independent microsecond clocks, enemy respawn and loot escrow. No renderer or storage dependency.
 - `economy.mjs`: harvesting, resource inventory, recipes, food, alchemy and crafting.
 - `persistence.mjs`: local versioned JSON save, cap and repair.
-- `engine.mjs`: simulation orchestration, commands and presentation snapshot; 250 ms fixed simulation steps. Away periods are clamped to 24 hours by default, may later be tuned. Cultivation, gathering, hunt and idle lobby are separate activities for this first slice; parallel activities and whether Qi grows during hunts remain design choices.
+- `engine.mjs`: live `createSessionEngine` with whole-second cultivation, immutable paid receipts and no storage; separate legacy simulation orchestration retains 250 ms fixed simulation steps. Away periods are clamped to 24 hours by default, may later be tuned. Cultivation, gathering, hunt and idle lobby are separate activities for this first slice; parallel activities and whether Qi grows during hunts remain design choices.
 - `ui.mjs`, `ui.css`, `scene.mjs`: full viewport in-game HUD with a swipeable floating-city painting, separate structure and environment layers, world-anchored Abode plaque, and generated HUD icons; Three.js render-only layered 2.5D presentation with DOM fallback. The city scene is independent of the simulation. See [the current city source](CITY-SOURCE.md) and [Abode lobby](ABODE-LOBBY.md). Visual renderer does not change outcomes and can degrade to CSS if WebGL is unavailable.
 
-## First-pass tuning and controls
-Seven test realms, one sword mastery discipline, three enemy types and a small collection of recipes. This is a working engine demonstration, not a balanced content release. Equip the two crafted blade tiers automatically (no loadout screen yet). Local saves stay in the browser and are not synchronized between devices. No account, server, anti-cheat or real-money systems. An uninterrupted single-tab session is supported; cross-tab conflict resolution is a later milestone.
+## Legacy prototype tuning and controls
+The separate prototype has seven test realms, one sword mastery discipline, three enemy types and a small collection of recipes. This is a working engine demonstration, not a balanced content release. Equip the two crafted blade tiers automatically (no loadout screen yet). Local saves stay in the browser and are not synchronized between devices. No account, server, anti-cheat or real-money systems. An uninterrupted single-tab session is supported; cross-tab conflict resolution is a later milestone.
 
 ## Lifecycle
 Build → Test → QA → Compare → Improve → Repeat. Keep game data independent from renderer, add regression tests for every fixed bug, update this document and QA report, validate portrait and landscape before releases. No publish of unreviewed secrets/assets.

@@ -55,7 +55,7 @@ button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:tran
 .player-title,.realm-tag,#hud-spirit-stones{font-family:var(--body);line-height:1.1;white-space:nowrap;text-shadow:0 1px 2px #0c1318;
  font-variant-numeric:tabular-nums;font-weight:400}
 .player-title{font-size:clamp(13.5px,calc(var(--rail-height)*.225),23px)}
-.realm-tag{font-size:clamp(12px,calc(var(--rail-height)*.19),18px);color:#f0f0ee;margin-inline-start:calc(var(--rail-height)*.084)}
+.realm-tag{font-size:clamp(12px,calc(var(--rail-height)*.19),18px);color:#f0f0ee;margin-inline-start:calc(var(--rail-height)*.084);max-width:calc(100% - var(--rail-height)*.084)}
 .spirit-stones-resource{display:flex;align-items:center;gap:1px;min-width:0;color:#f5f6f5;margin-inline-start:calc(var(--rail-height)*.084)}
 .spirit-stones-icon{display:block;width:clamp(16px,calc(var(--rail-height)*.265),25px);aspect-ratio:1;flex:none;background:var(--hud-spirit-stones-icon) center/112% auto no-repeat}
 #hud-spirit-stones{font-size:clamp(12.5px,calc(var(--rail-height)*.21),19px)}
@@ -159,8 +159,32 @@ button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:tran
  -webkit-text-stroke:2.2px #f7efd8;paint-order:stroke fill;font-variant-numeric:tabular-nums;white-space:nowrap}
 #qi-progress-text{font:700 clamp(13px,1.1vw,17px)/1.2 var(--body);text-align:center}
 #qi-rate{font:650 clamp(14px,1.15vw,18px)/1.15 var(--body);text-align:center}
+.qi-rate-row{display:flex;align-items:center;justify-content:center;gap:clamp(4px,.65vw,9px);max-width:100%;min-width:0;white-space:nowrap}
+.qi-test-indicator{font:600 clamp(9px,.76vw,11px)/1 var(--body);letter-spacing:.035em;color:#59492f;
+ border:1px solid #b89b638c;border-radius:3px;padding:2px 3px;background:#efe2c6b0;text-shadow:0 0 1px #fff6da;white-space:nowrap}
+/* A paid transition's decorative feedback never paints the Qi reservoir.
+   Both canvas paths and the no-canvas DOM path use the same light seal. */
+.qi-breakthrough-vfx{position:absolute;z-index:4;inset:12% 1%;pointer-events:none;color:#bde8c3;overflow:visible;opacity:1}
+.qi-breakthrough-vfx::before,.qi-breakthrough-vfx::after{content:'';position:absolute;inset:0;border-radius:45%;pointer-events:none;opacity:0;
+ border:1px solid currentColor;box-shadow:0 0 5px currentColor,inset 0 0 3px currentColor;transform:scale(.96,.88)}
+.qi-breakthrough-vfx[data-kind=minor]{color:#a9e3b9;--burst-duration:.58s;--burst-travel:12px;--burst-glow:5px}
+.qi-breakthrough-vfx[data-kind=major]{color:#f8d58b;--burst-duration:1.32s;--burst-travel:26px;--burst-glow:10px}
+.qi-breakthrough-vfx[data-motion=active]::before{animation:qi-ascension-seal var(--burst-duration) ease-out both}
+.qi-breakthrough-vfx[data-kind=major][data-motion=active]::after{border:1px solid #f4e1b8;animation:qi-ascension-echo 1.2s .09s ease-out both}
+.qi-breakthrough-vfx[data-motion=static]::before{opacity:.62;transform:none;box-shadow:0 0 3px currentColor}
+.qi-breakthrough-vfx i{position:absolute;left:var(--x);top:var(--y);width:var(--spark-size,2px);height:var(--spark-size,2px);border-radius:50%;background:currentColor;
+ box-shadow:0 0 var(--burst-glow,4px) currentColor;opacity:0;pointer-events:none}
+.qi-breakthrough-vfx[data-motion=active] i{animation:qi-ascension-spark var(--burst-duration) var(--delay) ease-out both}
+.qi-breakthrough-vfx[data-kind=minor] i:nth-child(n+7){display:none}
+.qi-breakthrough-vfx[data-kind=major] i{--spark-size:3px}
+@keyframes qi-ascension-seal{0%{opacity:0;transform:scale(.96,.72)}22%{opacity:.86}100%{opacity:0;transform:scale(1.035,1.5)}}
+@keyframes qi-ascension-echo{0%{opacity:0;transform:scale(.965,.72)}30%{opacity:.66}100%{opacity:0;transform:scale(1.055,1.95)}}
+@keyframes qi-ascension-spark{0%,5%{opacity:0;transform:translate(0,0) scale(.4)}25%{opacity:.95}100%{opacity:0;transform:translate(var(--dx),calc(var(--dy)*var(--burst-travel))) scale(.3)}}
+@media(prefers-reduced-motion:reduce){.qi-breakthrough-vfx i,.qi-breakthrough-vfx::after{display:none!important}}
+
 @media(forced-colors:active){
  .qi-fluid-vfx,.qi-gain-vfx,.qi-empty-track,.qi-material-fallback,.qi-gauge::after{display:none!important}
+ .qi-breakthrough-vfx{color:Highlight}.qi-test-indicator{color:CanvasText;background:Canvas;border-color:CanvasText}
  #qi-progress{appearance:auto;-webkit-appearance:auto;forced-color-adjust:auto;opacity:1;background:Canvas;z-index:4}
  #qi-progress-text,#qi-rate{forced-color-adjust:auto;-webkit-text-stroke:0;text-shadow:none;color:CanvasText}}
 /* Both original action plaques share the same 3:1 transparent canvas.
@@ -187,6 +211,7 @@ button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:tran
    No border-image implementation differences can distort this phone header. */
 @media(max-width:520px) and (orientation:portrait){
  .game-shell{--rail-height:17.367601vw}
+ .realm-tag{font-size:clamp(11px,3.0vw,12px)}
  .player-rail::before{border:0;border-image:none;background:var(--hud-dock) center/100% 100% no-repeat}
 }
 @media(max-height:520px) and (orientation:landscape){

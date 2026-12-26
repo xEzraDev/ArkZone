@@ -24,3 +24,16 @@ test('Full Qi text stays unabbreviated and internal state is not modified',()=>{
     assert.equal(formatQi(v),'0');assert.equal(fullQi(v),'0');
   }
 });
+
+test('approved late-stage costs, accelerated per-second income and capped balance retain exact accessible amounts',()=>{
+  const cases=[
+    [22_982_286_969,'22.9B','22,982,286,969'],
+    [443_517_819,'443.5M','443,517,819'],
+    [4_435_178_190_000,'4.4T','4,435,178,190,000'],
+    [999_999_999_999,'999.9B','999,999,999,999'],
+    [999_999_999_999_999,'999.9T','999,999,999,999,999'],
+    [1_000_000_000_000_000,'1Qa','1,000,000,000,000,000'],
+    [Number.MAX_SAFE_INTEGER,'9Qa','9,007,199,254,740,991']
+  ];
+  for(const [value,compact,full] of cases){assert.equal(formatQi(value),compact);assert.equal(fullQi(value),full);}
+});

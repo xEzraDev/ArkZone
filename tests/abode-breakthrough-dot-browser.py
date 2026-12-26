@@ -1,7 +1,8 @@
 """Live city Abode plaque breakthrough marker browser acceptance.
 
-Uses the real production bundle and session engine, with only the engine's
-injected clock advanced by the fixture. No test sets readiness or balances.
+Uses the real production bundle and session engine's normal-rate constructor
+fixture plus an injected clock. The live-multiplier journey is tested separately.
+No test sets readiness or balances.
 """
 import argparse
 import base64
@@ -37,7 +38,7 @@ def built_files():
             if f.is_file():files[f.relative_to(ROOT/'public').as_posix()]=f.read_bytes()
     entry,=[k for k in files if k.startswith('assets/index-') and k.endswith('.js')]
     needle=b'now:()=>performance.now()';assert files[entry].count(needle)==1,'engine clock fixture changed'
-    files[entry]=files[entry].replace(needle,b'now:()=>window.__qaBadgeClock')
+    files[entry]=files[entry].replace(needle,b'now:()=>window.__qaBadgeClock,qiMultiplier:1')
     return files
 
 FILES=built_files()
@@ -155,12 +156,12 @@ def run(browser,label,w,h,renderer):
         enter(pg,mobile,at_badge=True)
         expect(pg,60,60,True,False)
         pg.get_by_role('button',name='Breakthrough',exact=True).click()
-        expect(pg,0,300,False,False)
-        back(pg);show(pg);spent=expect(pg,0,300,False,False)
+        expect(pg,0,65,False,False)
+        back(pg);show(pg);spent=expect(pg,0,65,False,False)
         result['spentPaint']=red_pixels(pg,spent,label+'-spent',False)
         # Second requirement is different; never hardcode first threshold.
-        advance(149999);expect(pg,298,300,False,False)
-        advance(1);again=expect(pg,300,300,True,True)
+        advance(12999);expect(pg,60,65,False,False)
+        advance(1);again=expect(pg,65,65,True,True)
         result['secondThreshold']=geometry(again)
         assert not errors,errors
         print('PASS',label,json.dumps(result),flush=True);return result

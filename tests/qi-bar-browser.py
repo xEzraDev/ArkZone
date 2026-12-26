@@ -7,6 +7,7 @@ from pathlib import Path
 from PIL import Image,ImageChops
 from playwright.sync_api import sync_playwright
 from rail_alpha import assert_rail_geometry
+from qi_browser_fixture import normal_rate_route
 
 p=argparse.ArgumentParser(description=__doc__)
 p.add_argument('--dist',type=Path,required=True)
@@ -117,7 +118,7 @@ def play(browser,label,w,h,webgl,reduce):
  ctx=browser.new_context(viewport={'width':w,'height':h},device_scale_factor=1,has_touch=h>w,is_mobile=h>w,reduced_motion='reduce' if reduce else 'no-preference')
  ctx.add_init_script("""window.__qaStorage=[];for(const name of ['localStorage','sessionStorage','indexedDB','caches']){Object.defineProperty(window,name,{configurable:true,get(){window.__qaStorage.push(name);throw Error(name+' not allowed')}})};Object.defineProperty(document,'cookie',{configurable:true,get(){window.__qaStorage.push('cookie');return ''},set(v){window.__qaStorage.push('cookie')}})""")
  if not webgl:ctx.add_init_script("let old=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,...a){return String(t).includes('webgl')?null:old.call(this,t,...a)}")
- pg=ctx.new_page();errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))
+ pg=ctx.new_page();pg.route('**/assets/index-*.js',normal_rate_route);errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))
  result={}
  try:
   pg.goto(url,wait_until='networkidle')
@@ -173,7 +174,7 @@ def play(browser,label,w,h,webgl,reduce):
   result['gainVfx']=particle_proof(pg,'gain',not reduce)
   assert not pg.evaluate("window.__qaQiEffects.some(q=>q.state==='breakthrough')"),'premature breakthrough surge'
   pg.screenshot(path=out/(label+'-full.png'))
-  pg.get_by_role('button',name='Breakthrough').click();progress(pg,0,300)
+  pg.get_by_role('button',name='Breakthrough').click();progress(pg,0,65)
   if not reduce:
    pg.wait_for_function("window.__qaQiEffects.some(q=>q.state==='breakthrough')",timeout=5000)
    pg.wait_for_timeout(250)
@@ -182,17 +183,17 @@ def play(browser,label,w,h,webgl,reduce):
   result['breakthroughVfx']=particle_proof(pg,'breakthrough',not reduce)
   if not reduce:
    assert result['breakthroughVfx']['frames']>=3 and result['breakthroughVfx']['maxPixels']>20,('surge did not produce a visible animated burst',result['breakthroughVfx'])
-  assert pg.locator('#record-realm').inner_text()=='Breath Gathering'
+  assert pg.locator('#record-realm').inner_text()=='Qi Gathering Realm I'
   wait_ratio(pg,0);pg.wait_for_timeout(1500)
   assert state(pg)['effect']=='idle'
   result['emptyAfterSpend']=isolated_paint(pg,label+'-spent',0)
   assert state(pg)['target']==0
   # Normal fill remains meaningful in fallback even after losing GL context.
-  advance(75000);progress(pg,150,300);wait_ratio(pg,.5)
+  advance(6000);progress(pg,30,65);wait_ratio(pg,30/65)
   if webgl:
    pg.locator('.qi-fluid-vfx').evaluate("""e=>{const g=e.getContext('webgl2')||e.getContext('webgl');const ex=g&&g.getExtension('WEBGL_lose_context');if(!ex)throw Error('no context loss fixture');ex.loseContext()}""")
    pg.wait_for_function("document.querySelector('.qi-gauge').dataset.qiRenderer==='canvas2d'",timeout=8000)
-   wait_ratio(pg,.5);result['afterGLloss']=isolated_paint(pg,label+'-lost',.5)
+   wait_ratio(pg,30/65);result['afterGLloss']=isolated_paint(pg,label+'-lost',30/65)
   # Deterministic visibility event fixture: the browser may not actually
   # foreground/background headless tabs. Trigger the same DOM visibility
   # contract while granting real passive Qi; visual receipts must be dropped,
@@ -201,14 +202,14 @@ def play(browser,label,w,h,webgl,reduce):
   before=pg.evaluate('window.__qaQiEffects.length')
   pg.evaluate('''()=>{Object.defineProperty(document,'hidden',{configurable:true,value:true});document.dispatchEvent(new Event('visibilitychange'));}''')
   advance(5000);pg.wait_for_timeout(450)
-  assert state(pg)['progress']==160 and state(pg)['effect']=='idle',('hidden page continued to animate a receipt',state(pg))
+  assert state(pg)['progress']==55 and state(pg)['effect']=='idle',('hidden page continued to animate a receipt',state(pg))
   pg.evaluate('''()=>{delete document.hidden;document.dispatchEvent(new Event('visibilitychange'));}''')
-  progress(pg,160,300);wait_ratio(pg,160/300)
+  progress(pg,55,65);wait_ratio(pg,55/65)
   pg.wait_for_timeout(200)
   assert state(pg)['effect']=='idle' and pg.evaluate('window.__qaQiEffects.length')==before,'catch-up particles after visibility return'
   result['simulatedHiddenAndReturn']=True
   pg.get_by_role('button',name='Back to city').click();advance(1000);pg.wait_for_timeout(350)
-  enter(pg);progress(pg,162,300);wait_ratio(pg,162/300)
+  enter(pg);progress(pg,60,65);wait_ratio(pg,60/65)
   assert state(pg)['effect']=='idle','fabricated burst on return'
   assert not pg.evaluate('window.__qaStorage')
   result['layout']=check_clearance(pg)

@@ -8,7 +8,7 @@ export const QI_CAVITY=Object.freeze({x:125/4160,y:72/260,w:3902/4160,h:119/260}
 const REFERENCE_ASPECT=782/119;
 const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
 const ratioOf=progress=>Number.isFinite(progress.value)&&progress.max>0?clamp(progress.value/progress.max):0;
-const GAIN_TIME=.80,SURGE_TIME=1.15,FRAME_MS=33.3;
+const GAIN_TIME=.80,SURGE_TIME=Object.freeze({minor:.72,major:1.5}),FRAME_MS=33.3;
 
 // Critically damped appearance; spending or changing realm may snap down, but
 // an increasing display never passes the simulation's real, accessible target.
@@ -41,7 +41,6 @@ uniform vec4 u_rect;
 uniform float u_time;
 uniform float u_fill;
 uniform float u_velocity;
-uniform float u_surge;
 uniform vec3 DEEP;
 uniform vec3 MID;
 uniform vec3 BRIGHT;
@@ -66,7 +65,7 @@ float fbm(vec2 p){
 float ridge(vec2 p){return pow(max(0.,1.-abs(noise(p)*2.-1.)),4.);}
 void main(){
   float mask=texture(u_mask,v_uv).a;
-  if(mask<=0.|| (u_fill<=0. && u_surge<0.)){pixel=vec4(0.);return;}
+  if(mask<=0.||u_fill<=0.){pixel=vec4(0.);return;}
   vec2 p=(v_uv-u_rect.xy)/u_rect.zw;
   float aspect=u_rect.z*u_resolution.x/max(1.,u_rect.w*u_resolution.y);
   float railUnit=min(1.,6.5714286/max(1.,aspect));
@@ -101,14 +100,9 @@ void main(){
     if(u_fill<.9999)col+=HIGHLIGHT*exp(-abs(dist-.008*railUnit)*165./railUnit)*.98+BRIGHT*exp(-abs(dist)*36./railUnit)*.30;
   }
   col=col/(col+vec3(.85))*1.25;
-  // This is a narrow, brief ascension event, not a second filling animation.
-  float shock=0.;
-  if(u_surge>=0.&&u_surge<=1.){
-    float beam=mix(-.08,1.08,u_surge);
-    shock=exp(-abs(p.x-beam)*36./railUnit)*sin(u_surge*3.14159265);
-    col=mix(col,HIGHLIGHT,clamp(shock*.94,0.,1.));
-  }
-  float alpha=mask*max(fillMask,shock*.85);
+  // The material ALWAYS represents earned Qi. Paid-transition feedback is
+  // composited separately; it cannot manufacture fluid in an empty gauge.
+  float alpha=mask*fillMask;
   pixel=vec4(clamp(col,0.,1.),alpha);
 }`;
 
@@ -156,13 +150,13 @@ function makeGpu(canvas,mask){
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);
     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,mask);
     if(gl.getError()!==gl.NO_ERROR)throw Error('Qi mask texture unavailable');
-    const u=Object.fromEntries(['mask','resolution','rect','time','fill','velocity','surge'].map(k=>[k,gl.getUniformLocation(program,'u_'+k)]));
+    const u=Object.fromEntries(['mask','resolution','rect','time','fill','velocity'].map(k=>[k,gl.getUniformLocation(program,'u_'+k)]));
     const colors=Object.fromEntries(['deep','mid','bright','highlight','accent'].map(k=>[k,gl.getUniformLocation(program,k.toUpperCase())]));
     let lastPalette;
     gl.useProgram(program);gl.uniform1i(u.mask,0);gl.uniform4f(u.rect,QI_CAVITY.x,QI_CAVITY.y,QI_CAVITY.w,QI_CAVITY.h);
     gl.disable(gl.BLEND);gl.disable(gl.DEPTH_TEST);gl.clearColor(0,0,0,0);
     return {clear(){if(!gl.isContextLost()){gl.viewport(0,0,canvas.width,canvas.height);gl.clear(gl.COLOR_BUFFER_BIT)}},
-      draw(time,fill,velocity,surge,palette){
+      draw(time,fill,velocity,palette){
         if(gl.isContextLost())throw Error('Qi WebGL context lost');
         // The fullscreen triangle writes RGBA (including transparent mask
         // pixels) everywhere. No intermediate clear of a committed frame.
@@ -174,7 +168,7 @@ function makeGpu(canvas,mask){
         }
         gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,texture);
         gl.uniform2f(u.resolution,canvas.width,canvas.height);gl.uniform1f(u.time,time);
-        gl.uniform1f(u.fill,fill);gl.uniform1f(u.velocity,velocity);gl.uniform1f(u.surge,surge);
+        gl.uniform1f(u.fill,fill);gl.uniform1f(u.velocity,velocity);
         gl.drawArrays(gl.TRIANGLES,0,3);
       },dispose:cleanup};
   }catch(error){cleanup(true);throw error}
@@ -189,7 +183,7 @@ function clipped(ctx,mask,w,h){
   ctx.save();ctx.globalCompositeOperation='destination-in';ctx.globalAlpha=1;
   ctx.drawImage(mask,0,0,w,h);ctx.restore();
 }
-function paintFluid(ctx,mask,w,h,t,f,surge,c){
+function paintFluid(ctx,mask,w,h,t,f,c){
   ctx.clearRect(0,0,w,h);
   const r=box(w,h);
   if(f>0){
@@ -221,13 +215,6 @@ function paintFluid(ctx,mask,w,h,t,f,surge,c){
       ctx.stroke();ctx.shadowBlur=0;
     }
     ctx.restore();
-  }
-  if(surge>=0&&surge<=1){
-    const x=r.x+r.w*(-.08+1.16*surge),d=Math.max(3,Math.min(r.w,r.h*REFERENCE_ASPECT)*.045);
-    const g=ctx.createLinearGradient(x-d,0,x+d,0);
-    [0,.45,.5,1].forEach((n,i)=>g.addColorStop(n,c.surge[i]));
-    ctx.save();ctx.globalCompositeOperation='screen';ctx.globalAlpha=Math.sin(surge*Math.PI);
-    ctx.fillStyle=g;ctx.fillRect(x-d,0,d*2,h);ctx.restore();
   }
   clipped(ctx,mask,w,h);
 }
@@ -269,7 +256,7 @@ function arc(ctx,r,x,age,seed,c){
   ctx.globalAlpha=Math.sin(k*Math.PI)*.36;ctx.strokeStyle=c.arc[0];ctx.lineWidth=Math.max(1.8,r.h*.10);ctx.stroke();
   ctx.globalAlpha=Math.sin(k*Math.PI)*.94;ctx.strokeStyle=c.arc[1];ctx.lineWidth=Math.max(.65,r.h*.029);ctx.stroke();
 }
-function paintEffects(ctx,mask,w,h,f,gainAge,surgeAge,seq,c){
+function paintEffects(ctx,mask,w,h,f,gainAge,surgeAge,kind,seq,c){
   ctx.clearRect(0,0,w,h);
   const r=box(w,h),x=r.x+r.w*clamp(f),seed=seq*29.17;
   ctx.save();ctx.globalCompositeOperation='lighter';
@@ -281,13 +268,17 @@ function paintEffects(ctx,mask,w,h,f,gainAge,surgeAge,seq,c){
       if(q>0&&q<1)spark(ctx,r,x,r.y+r.h*(.22+seeded(seed+i)*.58),q,seed+i*5.1,c);
     }
   }
-  if(surgeAge>=0&&surgeAge<SURGE_TIME){
-    const k=surgeAge/SURGE_TIME,waveX=r.x+r.w*clamp(-.08+1.16*k);
-    smoke(ctx,r,waveX,k,seed+81,c);arc(ctx,r,waveX,surgeAge,seed+52,c);
-    for(let i=0;i<18;i++){
+  const duration=SURGE_TIME[kind]??0;
+  if(surgeAge>=0&&surgeAge<duration){
+    const major=kind==='major',k=surgeAge/duration,waveX=r.x+r.w*clamp(-.08+1.16*k);
+    // A minor pulse is a small jade wisp. A major transition has a warmer
+    // golden echo and more ascending pinpoints, never a second fluid fill.
+    const colors=major?{...c,smoke:['#e9cc85','#f9e8b9'],spark:['#ffd88d','#fff0bc'],core:'#fff6dc',arc:['#cdb777','#fff0c2']}:c;
+    smoke(ctx,r,waveX,k,seed+81,colors);if(major)arc(ctx,r,waveX,surgeAge,seed+52,colors);
+    for(let i=0;i<(major?18:6);i++){
       const q=clamp((k-i*.017)/.76);
-      if(q>0&&q<1)spark(ctx,r,r.x+r.w*(.04+.92*seeded(seed+i*3.4)),
-        r.y+r.h*(.15+.70*seeded(seed+i*7.9)),q,seed+i*7.1,c,true);
+      if(q>0&&q<1)spark(ctx,r,r.x+r.w*(major?.04+.92*seeded(seed+i*3.4):clamp(f-.07+.14*seeded(seed+i*3.4))),
+        r.y+r.h*(.15+.70*seeded(seed+i*7.9)),q,seed+i*7.1,colors,major);
     }
   }
   ctx.restore();clipped(ctx,mask,w,h);
@@ -296,12 +287,20 @@ function paintEffects(ctx,mask,w,h,f,gainAge,surgeAge,seq,c){
 export function mountQiBarVfx(gauge,progress,{maskImage,aspect=DEFAULT_QI_ASPECT}={}){
   const meter=createGainMeter(),motion=matchMedia('(prefers-reduced-motion: reduce)');
   let fluid=newCanvas('qi-fluid-vfx'),particle=newCanvas('qi-gain-vfx'),gpu=null,soft=null,pc=null;
-  gauge.append(fluid,particle);
+  // One lightweight, noninteractive seal works with WebGL, 2D or pure DOM.
+  const feedback=document.createElement('div');feedback.className='qi-breakthrough-vfx';feedback.setAttribute('aria-hidden','true');feedback.hidden=true;
+  for(let i=0;i<14;i++){
+    const dot=document.createElement('i'),x=7+86*seeded(i+19),y=24+52*seeded(i+71);
+    dot.style.setProperty('--x',x+'%');dot.style.setProperty('--y',y+'%');
+    dot.style.setProperty('--dx',((seeded(i+39)-.5)*16).toFixed(2)+'px');
+    dot.style.setProperty('--dy',(-.45-.55*seeded(i+43)).toFixed(3));dot.style.setProperty('--delay',(i%5*.024)+'s');feedback.append(dot);
+  }
+  gauge.append(fluid,particle,feedback);
   let mode='dom',initialized=false,active=false,disposed=false,raf=null,last=0,w=0,h=0,backingDpr=0;
   // Renderer selection is not presentation. Keep the masked DOM material
   // available until the selected canvas has drawn a complete, sized frame.
   let frameReady=false,paintedFill=NaN,paintedPalette=null,densityMedia=null;
-  let target=0,current=0,velocity=0,gainStart=null,surgeStart=null,seq=0;
+  let target=0,current=0,velocity=0,gainStart=null,surgeStart=null,surgeKind=null,surgeTimer=null,seq=0;
   const origin=performance.now(),maskReady=!!(maskImage?.naturalWidth&&maskImage?.naturalHeight);
   let aspectKey=resolveQiAspect(aspect)??DEFAULT_QI_ASPECT,palette=QI_ASPECTS[aspectKey];
   function applyAspect(){
@@ -319,12 +318,16 @@ export function mountQiBarVfx(gauge,progress,{maskImage,aspect=DEFAULT_QI_ASPECT
   function stop(){
     if(raf!==null)cancelAnimationFrame(raf);raf=null;last=0;
   }
-  function clearEffects(){
-    gainStart=surgeStart=null;hideParticles();
+  function clearSurge(){
+    if(surgeTimer!==null)clearTimeout(surgeTimer);surgeTimer=null;surgeStart=surgeKind=null;
+    feedback.hidden=true;delete feedback.dataset.kind;delete feedback.dataset.motion;
   }
-  function publish(effect='idle'){
+  function clearEffects(){
+    gainStart=null;clearSurge();hideParticles();
+  }
+  function publish(effect=surgeKind?'breakthrough':gainStart!==null?'gain':'idle'){
     const state={qiRenderer:frameReady?mode:'dom',qiFill:current.toFixed(6),
-      qiTarget:target.toFixed(6),qiEffect:effect,qiMotion:moving()?'active':'static'};
+      qiTarget:target.toFixed(6),qiEffect:effect,qiBreakthroughKind:surgeKind??'none',qiMotion:moving()?'active':'static'};
     for(const [key,value] of Object.entries(state))if(gauge.dataset[key]!==value)gauge.dataset[key]=value;
   }
   function fallback(){
@@ -386,27 +389,26 @@ export function mountQiBarVfx(gauge,progress,{maskImage,aspect=DEFAULT_QI_ASPECT
     if(backingDpr!==pixelRatio())resizeBuffers();
     if(soft?.isContextLost?.())abandonSoft();
     if(!moving()){
-      current=target;velocity=0;clearEffects();
+      current=target;velocity=0;gainStart=null;hideParticles();
       // A static unchanged balance already has a valid committed frame.
       if(frameReady&&paintedFill===current&&paintedPalette===palette){publish();return}
     }
     let gainAge=age(gainStart,now),surgeAge=age(surgeStart,now);
     if(gainAge>=GAIN_TIME){gainStart=null;gainAge=-1}
-    if(surgeAge>=SURGE_TIME){surgeStart=null;surgeAge=-1}
-    const phase=surgeAge<0?-1:surgeAge/SURGE_TIME;
+    if(surgeAge>=(SURGE_TIME[surgeKind]??Infinity)){clearSurge();surgeAge=-1}
     const t=motion.matches?0:(now-origin)/1000;
-    if(gpu){try{gpu.draw(t,current,velocity,phase,palette)}catch{fallback()}}
+    if(gpu){try{gpu.draw(t,current,velocity,palette)}catch{fallback()}}
     if(soft){
-      try{if(soft.isContextLost?.())throw Error('Qi Canvas2D context lost');paintFluid(soft,maskImage,w,h,t,current,phase,palette.css)}
-      catch{abandonSoft();current=target;velocity=0;clearEffects();gainAge=surgeAge=-1}
+      try{if(soft.isContextLost?.())throw Error('Qi Canvas2D context lost');paintFluid(soft,maskImage,w,h,t,current,palette.css)}
+      catch{abandonSoft();current=target;velocity=0;gainStart=null;hideParticles();gainAge=surgeAge=-1}
     }
     // Draw/resize/fallback are synchronous. Only publish the live canvas
     // after a complete frame (and keep a DOM fallback on failed contexts).
-    if(mode==='dom'){current=target;velocity=0;clearEffects();gainAge=surgeAge=-1}
+    if(mode==='dom'){current=target;velocity=0;gainStart=null;hideParticles();gainAge=surgeAge=-1}
     frameReady=true;paintedFill=current;paintedPalette=palette;show(fluid,mode!=='dom');
-    const effect=surgeAge>=0?'breakthrough':gainAge>=0?'gain':'idle';
-    if(effect!=='idle'&&pc&&mode!=='dom'){
-      try{if(pc.isContextLost?.())throw Error('Qi effects context lost');paintEffects(pc,maskImage,w,h,current,gainAge,surgeAge,seq,palette.css);show(particle,true)}
+    const effect=surgeKind?'breakthrough':gainAge>=0?'gain':'idle';
+    if(moving()&&(gainAge>=0||surgeAge>=0)&&pc&&mode!=='dom'){
+      try{if(pc.isContextLost?.())throw Error('Qi effects context lost');paintEffects(pc,maskImage,w,h,current,gainAge,surgeAge,surgeKind,seq,palette.css);show(particle,true)}
       catch{pc=null;show(particle,false)}
     }else hideParticles();
     publish(effect);
@@ -456,17 +458,23 @@ export function mountQiBarVfx(gauge,progress,{maskImage,aspect=DEFAULT_QI_ASPECT
       if(!permitted()){updateStatic();return}
       ensure();
       if(enter||!w||!h)measure();
-      if(moving()&&earned){gainStart=performance.now();seq++}
+      if(moving()&&earned&&!surgeKind){gainStart=performance.now();seq++}
       if(!moving()){current=target;velocity=0;render(performance.now());return}
       if(enter||target===0||raf===null)render(performance.now());
-      publish(surgeStart!==null?'breakthrough':gainStart!==null?'gain':'idle');wake();
+      publish();wake();
     },
-    breakthrough(){
-      // The caller invokes this only after a successful engine action. Never
-      // infer ascension from a full meter or change the engine/progress value.
-      if(!moving())return;
-      gainStart=null;surgeStart=performance.now();seq++;current=target;velocity=0;
-      render(surgeStart);wake();
+    breakthrough(kind){
+      // This kind comes exclusively from a newly paid transition event.
+      // Restart rather than enqueue effects on consecutive paid actions.
+      if(!permitted()||!Object.hasOwn(SURGE_TIME,kind))return;
+      clearEffects();surgeKind=kind;seq++;current=target;velocity=0;
+      const now=performance.now(),reduced=motion.matches;
+      // Layout only this tiny decoration to restart its CSS animation even
+      // for two consecutive minor transitions. No gauge resize or redraw gap.
+      void feedback.offsetWidth;feedback.dataset.kind=kind;feedback.dataset.motion=reduced?'static':'active';feedback.hidden=false;
+      surgeStart=moving()?now:null;
+      surgeTimer=setTimeout(()=>{clearSurge();hideParticles();publish();if(permitted()&&measure())render(performance.now())},reduced?350:Math.round(SURGE_TIME[kind]*1000));
+      if(measure())render(now);publish();wake();
     },
     // Visual choice only: don't alter the engine, fill, or effect timestamps.
     // There are deliberately no aspects exposed as gameplay controls yet.
@@ -484,8 +492,8 @@ export function mountQiBarVfx(gauge,progress,{maskImage,aspect=DEFAULT_QI_ASPECT
       ro?.disconnect();window.removeEventListener('resize',onResize);densityMedia?.removeEventListener('change',onDensity);
       document.removeEventListener('visibilitychange',onVisibility);motion.removeEventListener('change',onMotion);
       fluid.removeEventListener('webglcontextlost',onLost);fluid.removeEventListener('contextlost',onSoftLost);gpu?.dispose(true);gpu=null;
-      fluid.remove();particle.remove();
-      for(const key of ['qiRenderer','qiFill','qiTarget','qiEffect','qiMotion','qiAspect'])delete gauge.dataset[key];
+      fluid.remove();particle.remove();feedback.remove();
+      for(const key of ['qiRenderer','qiFill','qiTarget','qiEffect','qiBreakthroughKind','qiMotion','qiAspect'])delete gauge.dataset[key];
       gauge.style.removeProperty('--qi-fallback-material');
     }
   };

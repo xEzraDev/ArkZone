@@ -8,7 +8,7 @@ Tap the **ABODE** plaque/cave in world space to enter the dwelling. The interior
 ## One-time action, no player saves
 - Fresh page session starts in the city with zero Qi and no cultivation running.
 - On the first entry to the cave, a new player can press **Cultivate** once. It starts idle Qi accumulation; the action is not repeated on re-entering the cave in that session.
-- The Qi bar and per-second rate remain visible inside the cave. Breakthrough appears only when the current realm's required Qi is reached after cultivation starts. It spends the required Qi, carries any excess, advances the realm and rate, and disappears until the next threshold. Other game features remain unexposed.
+- The Qi bar and per-second rate remain visible inside the cave. Breakthrough appears only when the current realm's required Qi is reached after cultivation starts. It spends the exact required Qi, carries excess, and advances exactly one stage or realm; it remains available only when the new threshold is also met. Minor paid transitions use a jade pulse and major paid transitions a stronger golden particle seal. The temporary TEST ×10,000 gain is labelled next to the actual gain; thresholds are unchanged. At Mahayana Realm X the gauge reports MAX REALM, cultivation continues, and neither a breakthrough button nor a city readiness marker appears. Other game features remain unexposed.
 - Player state is held only in memory. There is no player save, restore, localStorage or sessionStorage access, offline reward claim, or automatic progression across reloads. A refresh is a new player. Core economy/combat/mastery/save modules may remain tested for later development, but are not exposed or called by the session-only playtest.
 
 ## Standing ArkZone art direction

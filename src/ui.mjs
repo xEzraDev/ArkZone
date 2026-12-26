@@ -31,12 +31,28 @@ export function mountUI(engine) {
   syncDockMotion();document.addEventListener('visibilitychange',syncDockMotion);
   dockMotion.addEventListener('change',syncDockMotion);
   const destroyCity=mountLandscape(landscape);
-  let room=null, atHome=false, wasReady=false;
+  let room=null, atHome=false, wasReady=false,lastPaidSequence=0;
   const text=(id,value)=>{const node=el(id); if(node.textContent!==value) node.textContent=value};
   const attr=(node,name,value)=>{if(node.getAttribute(name)!==value)node.setAttribute(name,value)};
+  // Keep this single line within the existing ornamental rail even with
+  // long Roman-stage names, unusual safe-area widths or the local Comic face.
+  const realmLabel=el('record-realm'),playerInfo=realmLabel.parentElement;
+  let fitKey='',disposed=false;
+  function fitRealm(force=false){
+    if(disposed)return;
+    const width=playerInfo.clientWidth,key=width+'|'+realmLabel.textContent;
+    if(!width||(!force&&key===fitKey))return;fitKey=key;
+    realmLabel.style.removeProperty('font-size');
+    const style=getComputedStyle(realmLabel),available=Math.max(1,width-(parseFloat(style.marginInlineStart)||0)),base=parseFloat(style.fontSize)||12;
+    const natural=realmLabel.scrollWidth;
+    if(natural>available)realmLabel.style.fontSize=Math.max(9,base*available/natural-.25)+'px';
+  }
+  const realmFitObserver=typeof ResizeObserver==='function'?new ResizeObserver(()=>fitRealm()):null;
+  realmFitObserver?.observe(playerInfo);document.fonts?.ready.then(()=>fitRealm(true));
+  window.addEventListener('resize',fitRealm);
   function render(v) {
     root.dataset.activity=v.activity;
-    text('record-realm',v.realm.name);text('record-mastery',v.mastery.title);
+    text('record-realm',v.realm.name);attr(realmLabel,'title',v.realm.name);fitRealm();text('record-mastery',v.mastery.title);
     const stones=Number.isSafeInteger(v.spiritStones)&&v.spiritStones>=0?v.spiritStones:0;
     const exactStones=fullAmount(stones)+' Spirit Stones', vitality=number(v.hp)+' / '+number(v.maxHp);
     text('hud-spirit-stones',formatAmount(stones));text('hud-spirit-stones-full',exactStones);
@@ -48,22 +64,34 @@ export function mountUI(engine) {
     text('session-qi','Cultivation Qi: '+number(v.qi));attr(el('session-qi'),'data-value',String(v.qi));
     text('record-hp',vitality);
     el('ark-app').querySelector('.player-info').title='Sword mastery: '+v.mastery.title+' · Vitality: '+vitality+' · Cultivation Qi: '+number(v.qi);
-    const started=v.hasCultivated===true, ready=v.canBreakthrough===true;
+    const started=v.hasCultivated===true,final=v.realm.isFinal===true,ready=!final&&v.canBreakthrough===true;
     landscape.dataset.breakthroughReady=String(ready);
     cultivate.hidden=started;ascend.hidden=!ready;
-    const final=v.realm.isFinal, target=v.realm.requiredQi, amount=Math.max(0,v.qi||0);
+    const target=v.realm.requiredQi,amount=Math.max(0,v.qi||0),kind=v.realm.nextBreakthroughKind;
+    attr(root,'data-max-realm',String(final));
+    attr(ascend,'data-breakthrough-kind',kind??'none');
+    text('breakthrough-detail',final?'Maximum cultivation realm attained.':`${kind==='major'?'Major':'Minor'} breakthrough. Spend ${number(target)} Qi; surplus carries forward.`);
+    // A completed realm is a full attainment indicator, not a fictitious
+    // threshold. Its native 0..1 sentinel is explained with exact ARIA text.
     progress.max=final?1:target;progress.value=final?1:Math.min(amount,target);
+    attr(progress,'aria-label',final?'Maximum cultivation realm attained':'Cultivation Qi');
+    attr(progress,'data-required-qi',final?'':String(target));
     const ratio=Math.min(1,Math.max(0,progress.value/progress.max));
     const clip=ratio<=0?100:ratio>=1?0:100*(1-QI_CAVITY.x-QI_CAVITY.w*ratio);
     gauge.style.setProperty('--qi-fill-clip',clip+'%');
-    const caption=final?formatQi(amount)+' Qi · Peak realm':formatQi(amount)+' / '+formatQi(target);
+    const caption=final?formatQi(amount)+' Qi \u00b7 MAX REALM':formatQi(amount)+' / '+formatQi(target);
     text('qi-progress-text',caption);
-    const fullCaption=final?number(amount)+' Qi · Peak realm':number(amount)+' of '+number(target)+' Qi';
+    const fullCaption=final?number(amount)+' Qi. Maximum realm attained; cultivation continues.':number(amount)+' of '+number(target)+' Qi';
     el('qi-progress-text').title=fullCaption;
-    progress.setAttribute('aria-valuetext',fullCaption);
+    attr(progress,'aria-valuetext',fullCaption);
     text('qi-rate','+'+formatQi(v.realm.qiPerSecond)+'/s Qi');
-    el('qi-rate').title='+'+number(v.realm.qiPerSecond)+' Qi per second';
-    if(atHome&&ready&&!wasReady)text('cultivation-notice','Your Qi is full. Breakthrough is ready.');
+    const exactRate='+'+number(v.realm.qiPerSecond)+' Qi per second';
+    attr(el('qi-rate'),'title',exactRate);text('qi-rate-full',exactRate);attr(el('qi-rate'),'data-value',String(v.realm.qiPerSecond));
+    const testTag=el('qi-test-indicator'),test=v.isTestMode===true,multiplier=number(v.qiMultiplier??1);
+    testTag.hidden=!test;
+    if(test){text('qi-test-indicator','TEST \u00d7'+multiplier);attr(testTag,'title','Temporary test mode: Qi gain multiplied by '+multiplier);}
+    attr(root,'data-qi-test-mode',String(test));
+    if(atHome&&ready&&!wasReady)text('cultivation-notice',`${kind==='major'?'Major':'Minor'} breakthrough is ready.`);
     gain.observe(v,atHome);
     wasReady=ready;root.dataset.cultivated=String(started);
   }
@@ -98,8 +126,13 @@ export function mountUI(engine) {
   function breakthrough(event) {
     if(!atHome||event.detail>1||!engine.getView().canBreakthrough)return;
     if(engine.action('breakthrough')) {
-      gain.breakthrough();
-      text('cultivation-notice','Breakthrough successful. You reached '+engine.getView().realm.name+'.');
+      const view=engine.getView(),paid=view.lastBreakthrough;
+      // Feedback consumes the newly published paid event, never the next
+      // realm's predicted type/threshold. No duplicate or speculative surge.
+      if(paid&&paid.sequence>lastPaidSequence&&(paid.kind==='minor'||paid.kind==='major')){
+        lastPaidSequence=paid.sequence;gain.breakthrough(paid.kind);
+        text('cultivation-notice',`${paid.kind==='major'?'Major':'Minor'} breakthrough successful. You reached ${paid.to}.`);
+      }
       if(ascend.hidden)back.focus({preventScroll:true});
     }
   }
@@ -114,7 +147,7 @@ export function mountUI(engine) {
     landscape.removeEventListener('abode:enter',enter);back.removeEventListener('click',leave);
     cultivate.removeEventListener('click',initiate);ascend.removeEventListener('click',breakthrough);root.removeEventListener('keydown',key);
     document.removeEventListener('visibilitychange',syncDockMotion);dockMotion.removeEventListener('change',syncDockMotion);
-    delete dock.dataset.vfx;
+    delete dock.dataset.vfx;disposed=true;realmFitObserver?.disconnect();window.removeEventListener('resize',fitRealm);
     unsubscribe();gain.dispose();room?.dispose();destroyCity();
   };
 }

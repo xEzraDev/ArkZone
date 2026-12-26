@@ -23,8 +23,8 @@ The game pairs a 2.5D, ink-wash presentation with a text-first interface. It is 
 ## Play the current build
 
 1. Explore Quiet Reach by swiping or dragging across the city. Find the vertical **Abode** plaque.
-2. Enter the Abode and select **Cultivate** once to begin accumulating **1 Qi per second**.
-3. When you reach **60 Qi**, select **Breakthrough** to advance from Mortal to Breath Gathering and increase your cultivation rate.
+2. Enter the Abode and select **Cultivate** once. Mortal Realm normally earns 1 Qi per second; the temporary, explicitly labelled **TEST ×10,000** multiplier is currently enabled, so the live starting gain is 10,000 Qi per second.
+3. When you have **60 Qi**, select **Breakthrough** to advance from Mortal Realm to Qi Gathering Realm I. Continue manually through each Roman-numbered stage; costs are paid exactly and surplus is carried.
 4. Return to the city whenever you like. Cultivation continues within the same session.
 
 | Action | Mobile | Desktop |
@@ -41,8 +41,8 @@ The game pairs a 2.5D, ink-wash presentation with a text-first interface. It is 
 
 | System | Current status | Direction |
 | --- | --- | --- |
-| World exploration | Playable | Painted floating city, independently moving mountain, structure and foreground layers, five-minute animated day and night phases (ten-minute full orbit) and world-anchored Abode |
-| Cultivation | Playable | Passive Qi, a transparent progression gauge, manual breakthroughs and seven configured realms |
+| World exploration | Playable | Painted floating city with every extracted structure in its original position, background celestial occlusion, five-minute animated day and night phases (ten-minute full orbit) and world-anchored Abode |
+| Cultivation | Playable | Passive Qi, a transparent progression gauge, 80 manual transitions across Mortal and eight ten-stage cultivation realms (81 states) |
 | Presentation | Playable | Three.js 2.5D scenery, responsive HUD, asset preloading and retry, Qi effects, reduced-motion support |
 | Real-time auto-combat | Engine prototype | Repeated monster encounters; voluntary retreat banks pending loot, defeat forfeits unbanked loot |
 | Martial mastery | Engine prototype | Sword mastery from level 1 to 100, rank bonuses and the Sword Saint title |
@@ -51,9 +51,9 @@ The game pairs a 2.5D, ink-wash presentation with a text-first interface. It is 
 
 ### Cultivation realms
 
-Mortal → Breath Gathering → Jade Foundation → Core Forging → Spirit Awakening → Veil Crossing → Heaven Ascendant
+Mortal Realm has no stage. Each following realm has stages **I through X**: Qi Gathering, Foundation Establishment, Golden Core, Soul Formation, Void Amalgamation, Body Integration, Tribulation Transcendent, and Mahayana. A major breakthrough enters a new realm; a minor breakthrough advances within the current realm. Each paid step preserves surplus Qi. At **Mahayana Realm X** cultivation continues but no further breakthrough is available.
 
-Each successful breakthrough consumes the required Qi, preserves any surplus and increases the passive cultivation rate. Realm names, progression values and future systems remain subject to balancing during development.
+Normal base gain starts at 1 Qi/s with a 60-Qi Mortal threshold. Minor advancements increase the previous base gain by 10% rounded half-up (minimum +1), while major advancements multiply it by five. Outgoing thresholds derive only from the normal base rate, never the temporary test multiplier. Detailed threshold formulas, the exact clock, and the isolated test switch are in [Engine overview](documentation/ENGINE.md). The test multiplier can be returned to normal by changing `TEST_QI_MULTIPLIER` in `src/session-progression.mjs` to 1. No save, combat, or economy features are introduced by this ladder.
 
 ## Technology
 
@@ -105,7 +105,8 @@ Publishing is separate from building. See the [GitHub Pages deployment guide](do
 ArkZone/
 ├── src/                    Game runtime, rendering and UI
 │   ├── engine.mjs          Session and simulation orchestration
-│   ├── progression.mjs     Realms, Qi and mastery rules
+│   ├── progression.mjs     Legacy prototype realms, Qi and mastery rules
+│   ├── session-progression.mjs Live 81-state cultivation ladder and test gain
 │   ├── scene.mjs           Floating-city rendering
 │   ├── abode-rig.mjs       Fixed world-space registration and celestial occlusion
 │   ├── interior-scene.mjs  Abode presentation

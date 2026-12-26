@@ -2,8 +2,8 @@ import {createProgression,tickCultivation,breakthrough,getRealm,getMastery,gainM
 import {createCombat,startCombat,advanceCombat,leaveCombat,ENEMIES} from './combat.mjs';
 import {createEconomy,gather,craft,consume,addLoot,RECIPES,CONSUMABLES,ITEM_NAMES,canCraft,INVENTORY_CAP,HARVEST_SECONDS} from './economy.mjs';
 import {load,save,OFFLINE_CAP_SECONDS} from './persistence.mjs';
+import {TEST_QI_MULTIPLIER,SESSION_SECOND_US,sessionQiMultiplier,createSessionProgression,getSessionRealm,creditSessionQi,retainSessionPartialQi,advanceSessionRealm} from './session-progression.mjs';
 const STEP_MS=250;
-const SECOND_MS=1000;
 const allowedActivities=new Set(['cultivate','gather','combat','lobby']);
 const bounded=(v,min,max)=>Number.isFinite(v)?Math.min(max,Math.max(min,v)):min;
 const stock=(v)=>Math.floor(bounded(v,0,INVENTORY_CAP));
@@ -64,55 +64,72 @@ function getView(s,warning,offlineSeconds){
     recipes:Object.values(RECIPES).map(r=>({id:r.id,name:r.name,description:Object.entries(r.cost).map(([k,n])=>n+' '+ITEM_NAMES[k]).join(' · '),available:canCraft(s.economy,r.id)})),
     consumables:Object.entries(CONSUMABLES).map(([id,v])=>({id,name:v.name,heal:v.hp})),warning,offlineSeconds,lastOutcome:s.lastOutcome};
 }
-// Live City preview: one page document owns one cultivation session. New documents
-// never read, write, remove or migrate a save. Navigation only changes the scene.
-// Tabs suspended while the document survives catch up from this in-memory clock.
-export function createSessionEngine({now=()=>Date.now()}={}){
-  const progression=createProgression(),listeners=new Set();
-  // Future economy currency. The current session does not earn, spend or
-  // persist Spirit Stones; they are deliberately separate from cultivation Qi.
+// Live City preview: one document owns one session. Only this engine uses the
+// 81-stage cultivation ladder; the save/combat prototype below is untouched.
+// Quantize absolute timestamps (not each poll delta) to the nearest microsecond
+// so arbitrary polling partitions never change how much Qi the player earns.
+// Split whole milliseconds before BigInt conversion to avoid overflow even for
+// very large finite clock samples. Nothing fixed-point leaves engine memory.
+function microseconds(at){
+  if(!Number.isFinite(at))return null;
+  const ms=Math.floor(at);
+  return BigInt(ms)*1000n+BigInt(Math.round((at-ms)*1000));
+}
+export function createSessionEngine({now=()=>Date.now(),qiMultiplier=TEST_QI_MULTIPLIER}={}){
+  const progression=createSessionProgression(),listeners=new Set();
+  const multiplier=sessionQiMultiplier(qiMultiplier);
+  // Spirit Stones are a future currency, not a source or sink of cultivation Qi.
   const spiritStones=0;
-  let started=false,disposed=false,lastTick=now();
-  const ready=realm=>started&&!realm.isFinal&&progression.qi>=realm.requiredQi;
+  let started=false,disposed=false,lastTick=microseconds(now()),lastSeen=lastTick;
+  let pendingWork=0n,sequence=0,lastBreakthrough=null;
+  const getRealm=()=>getSessionRealm(progression,multiplier);
+  const ready=realm=>started&&!realm.isFinal&&realm.requiredQi!==null&&progression.qi>=realm.requiredQi;
   const snapshot=()=>{
-    const realm=getRealm(progression);
+    const realm=getRealm();
     return {
       hasCultivated:started,canBreakthrough:ready(realm),activity:started?'cultivate':'lobby',
       qi:progression.qi,spiritStones,realm,mastery:getMastery(progression),
+      baseQiGain:realm.baseQiGain,qiPerSecond:realm.qiPerSecond,isTestMode:multiplier!==1,qiMultiplier:multiplier,
+      isMaxRealm:realm.isMaxRealm,nextBreakthroughKind:realm.nextBreakthroughKind,lastBreakthrough,
       hp:100,maxHp:100,offlineSeconds:0,warning:''
     };
   };
   const emit=()=>{const v=snapshot();for(const f of listeners)f(v);};
-  function tick(at=now(),notify=true){
-    if(disposed||!Number.isFinite(at)||at<lastTick)return;
-    if(started){
-      // Pay one whole realm-rate packet per second; polling cadence never
-      // changes a +2/s realm into two separate +1 gains.
-      const seconds=Math.floor((at-lastTick)/SECOND_MS);
-      if(seconds){
-        tickCultivation(progression,seconds);
-        lastTick+=seconds*SECOND_MS; // keep the unfinished second on the clock
-        if(notify)emit();
-      }
-    }else lastTick=at; // idle time is never credit
+  const validTime=at=>{const us=microseconds(at);return us===null||(lastSeen!==null&&us<lastSeen)?null:us;};
+  function payThrough(us,notify){
+    if(disposed||us===null)return 0;
+    lastSeen=us;
+    if(!started||lastTick===null){lastTick=us;return 0;}
+    const seconds=(us-lastTick)/SESSION_SECOND_US;
+    if(seconds<=0n)return 0;
+    const payment=creditSessionQi(progression,seconds,multiplier,pendingWork);
+    pendingWork=payment.carryNumerator;
+    lastTick+=seconds*SESSION_SECOND_US;
+    // A saturated balance earns nothing: do not manufacture gain events/VFX.
+    if(notify&&payment.awarded)emit();
+    return payment.awarded;
   }
+  function tick(at=now(),notify=true){payThrough(validTime(at),notify);}
   function action(kind){
     if(disposed)return false;
     if(kind==='cultivate'&&!started){
-      tick(now(),false);
-      started=true;emit();return true;
+      const us=validTime(now());if(us===null)return false;
+      payThrough(us,false);started=true;emit();return true;
     }
     if(kind!=='breakthrough'||!started)return false;
-    const at=now();
-    tick(at,false);
-    if(!ready(getRealm(progression)))return false;
-    // Settle partial time once at the old rate so promotion preserves all
-    // earned surplus. The new realm's first full payout is one second later.
-    if(Number.isFinite(at)&&at>lastTick){
-      tickCultivation(progression,(at-lastTick)/SECOND_MS);
-      lastTick=at;
-    }
-    if(!breakthrough(progression))return false;
+    const us=validTime(now());if(us===null)return false;
+    const awarded=payThrough(us,false);
+    if(!ready(getRealm())){if(awarded)emit();return false;}
+    // Preserve the elapsed partial old-rate work exactly, but do not issue a
+    // visible fractional/mid-second gain. At the next complete new-rate
+    // second, its own income plus retained whole old Qi are credited together.
+    // If several paid clicks occur at the same time, elapsed work is zero;
+    // the pending numerator is neither repriced nor credited a second time.
+    pendingWork=retainSessionPartialQi(progression,us-lastTick,pendingWork,multiplier);
+    const receipt=advanceSessionRealm(progression);
+    if(!receipt){if(awarded)emit();return false;}
+    lastTick=us;
+    lastBreakthrough=Object.freeze({sequence:++sequence,...receipt});
     emit();return true;
   }
   return {getView:snapshot,action,tick,

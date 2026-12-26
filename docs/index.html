@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#192d2a">
   <title>ArkZone · Quiet Reach</title>
-  <script type="module" crossorigin src="./assets/index-CpqXOd6A.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-DQGoyCiU.css">
+  <script type="module" crossorigin src="./assets/index-Ct-r0UNq.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-BC_NtVG2.css">
 </head>
 <body>
 <section id="asset-loader" data-state="loading" aria-labelledby="load-name" aria-describedby="asset-load-note">
@@ -26,7 +26,7 @@
       <div class="player-avatar" aria-hidden="true"><span class="avatar-portrait"></span></div>
       <div class="player-info">
         <span class="player-title">Wandering Cultivator</span>
-        <strong id="record-realm" class="realm-tag">Mortal</strong>
+        <strong id="record-realm" class="realm-tag">Mortal Realm</strong>
         <div class="spirit-stones-resource" title="0 Spirit Stones">
           <span class="spirit-stones-icon" aria-hidden="true"></span>
           <strong id="hud-spirit-stones" aria-hidden="true" data-value="0" title="0 Spirit Stones">0</strong>
@@ -48,18 +48,19 @@
     <button id="back-to-city" class="back-button" type="button" aria-label="Back to city"><span aria-hidden="true"></span></button>
     <div id="cultivation-panel" role="group" aria-label="Cultivation">
       <div id="cultivation-meter">
-        <span id="qi-progress-text" aria-hidden="true">0 / 60</span>
+        <span id="qi-progress-text" aria-hidden="true">0 / 0</span>
         <div class="qi-gauge" data-qi-renderer="dom">
           <div class="qi-empty-track" aria-hidden="true"></div>
           <div class="qi-material-fallback" aria-hidden="true"></div>
-          <progress id="qi-progress" aria-label="Cultivation Qi" value="0" max="60"></progress>
+          <progress id="qi-progress" aria-label="Cultivation Qi" value="0" max="1"></progress>
         </div>
-        <span id="qi-rate">+1/s Qi</span>
+        <div class="qi-rate-row"><span id="qi-rate" aria-hidden="true">+0/s Qi</span><span id="qi-rate-full" class="sr-only">0 Qi per second</span><span id="qi-test-indicator" class="qi-test-indicator" hidden></span></div>
       </div>
       <div class="action-row">
         <button type="button" class="action-seal cultivate-button" data-action="cultivate">Cultivate</button>
-        <button type="button" class="action-seal breakthrough-button" data-action="breakthrough" hidden>Breakthrough</button>
+        <button type="button" class="action-seal breakthrough-button" data-action="breakthrough" aria-describedby="breakthrough-detail" hidden>Breakthrough</button>
       </div>
+      <p class="sr-only" id="breakthrough-detail"></p>
       <p class="sr-only" id="cultivation-notice" role="status"></p>
     </div>
   </section>

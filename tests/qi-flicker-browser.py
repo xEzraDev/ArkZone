@@ -8,6 +8,7 @@ from mimetypes import guess_type
 from urllib.parse import urlsplit
 from PIL import Image, ImageStat
 from playwright.sync_api import sync_playwright
+from qi_browser_fixture import normal_rate_bundle
 
 ROOT=Path(__file__).resolve().parents[1]
 p=argparse.ArgumentParser(description=__doc__)
@@ -38,7 +39,7 @@ renderer.observe({qi:n,hasCultivated:true,realm:{name:'Mortal',qiPerSecond:1}},v
 window.qaLeave=()=>{visible=false;renderer.reset();document.querySelector('#stage').hidden=true};
 window.qaEnter=()=>{visible=true;document.querySelector('#stage').hidden=false;window.qaSetFill(v,m)};
 window.qaResize=(width)=>{gauge.style.width=width+'px'};
-window.qaBreak=()=>{window.qaSetFill(0,300);renderer.breakthrough()};
+window.qaBreak=()=>{window.qaSetFill(0,300);renderer.breakthrough('major')};
 window.qaDispose=()=>renderer.dispose();
 window.qaSetFill(0);window.qaRenderer=renderer;
 </script></body>"""
@@ -197,7 +198,7 @@ def game(browser,label):
     def route(r):
         name=urlsplit(r.request.url).path.removeprefix('/ArkZone/').lstrip('/')
         f=dist/(name or 'index.html')
-        if f.is_file():r.fulfill(content_type='text/javascript' if f.suffix=='.js' else guess_type(str(f))[0] or 'application/octet-stream',body=f.read_bytes())
+        if f.is_file():r.fulfill(content_type='text/javascript' if f.suffix=='.js' else guess_type(str(f))[0] or 'application/octet-stream',body=normal_rate_bundle(f.read_bytes()) if f.name.startswith('index-') and f.suffix=='.js' else f.read_bytes())
         else:r.fulfill(status=404,body='')
     pg.route('http://arkzone.test/**',route)
     def enter():
@@ -248,15 +249,15 @@ def game(browser,label):
         result['threshold']=retain(pg,label+'-full','webgl',12)
         pg.screenshot(path=out/(label+'-ready.png'))
         pg.get_by_role('button',name='Breakthrough').click()
-        progress(0,300);await_fill(pg,0,'webgl')
+        progress(0,65);await_fill(pg,0,'webgl')
         pg.wait_for_function("document.querySelector('.qi-gauge').dataset.qiEffect==='idle'",timeout=8000)
         spent=pg.evaluate(PROBE,8)
         assert all(x['alpha']==0 and x['fill']==0 for x in spent),('stale earned material after spend',spent)
-        assert pg.locator('#qi-rate').inner_text()=='+2/s Qi'
-        advance(1000);progress(2,300)
-        advance(74000);progress(150,300);await_fill(pg,.5,'webgl')
+        assert pg.locator('#qi-rate').inner_text()=='+5/s Qi'
+        advance(1000);progress(5,65)
+        advance(5000);progress(30,65);await_fill(pg,30/65,'webgl')
         pg.locator('.qi-fluid-vfx').evaluate("e=>e.getContext('webgl2').getExtension('WEBGL_lose_context').loseContext()")
-        await_fill(pg,.5,'canvas2d');frames(pg,3)
+        await_fill(pg,30/65,'canvas2d');frames(pg,3)
         result['contextLoss']=retain(pg,label+'-lost','canvas2d',8)
         result['lossPaint']=paint_samples(pg,label+'-lost',empty,3)
         assert not errors,errors
