@@ -17,6 +17,12 @@ Tap the **ABODE** plaque/cave in world space to enter the dwelling. The interior
 ## Technical boundaries
 The original logical city coordinate system, matching cave exterior, parented world plaque and pan geometry are retained under the upscaled runtime derivatives. The interior's art and character render on separate layers; the presentation has no control over the simulation clock. Desktop landscape and iOS portrait use responsive framing. Local testing can emulate iPhone dimensions and gestures, but physical iPhone Safari is a separate acceptance step.
 
+## First-open character proportions and renderer handoff
+
+The seated character always preserves its 530×580 source proportions. Its subtle breathing is uniform scaling around the same painted hem in both rendering paths. The paint path stays visible during startup and sizing until a correctly sized GPU frame can replace only the foreground; the cave illustration remains on its own permanent layer. The GPU canvas uses the camera's measured dimensions rather than independently stretching with CSS.
+
+Run `python tests/interior-first-open-browser.py` to exercise desktop WebGL, phone WebGL with delayed art decoding and first draw, compact painted/reduced-motion mode, and an orientation change immediately after entering the Abode. The test uses actual game-entry controls and an in-memory Vite production build, checks the character and canvas dimensions frame by frame, compares rendered screenshot pixels to the source artwork, and verifies Qi gauge and compact action clearance. All four Chromium cases passed on the development computer; physical iPhone Safari is not yet verified by this test.
+
 ## Interior artwork
 
 The portrait cave was directly supplied by the owner on December 25 and is used as the original, byte-exact JPEG, without recoloring or redrawing. The earlier generated portrait is superseded. Other assets were generated with the actual city background as the visual reference. Wide and portrait backgrounds depict a limestone grotto, lantern, pine-framed opening and meditation dais. The transparent meditator preserves its seated ground anchor. The back arrow is generated raster UI art; the earlier panel was superseded by a transparent Qi frame. The Back icon was alpha-cleaned.

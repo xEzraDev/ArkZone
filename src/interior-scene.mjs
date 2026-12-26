@@ -9,6 +9,7 @@ const ART={
   tall:{file:'cave-portrait.jpg',w:864,h:1536,x:434/864,y:1070/1536,daisEnd:1190/1536,figure:.415}
 };
 const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
+const FIGURE_ASPECT=530/580;
 export function interiorGeometry(w,h,floorNeeded=0) {
   const a=w/h<1?ART.tall:ART.wide;
   // The long cultivation HUD now sits on the platform just below the seated
@@ -20,7 +21,7 @@ export function interiorGeometry(w,h,floorNeeded=0) {
   const bx=clamp(w*.5-bw*a.x,w-bw,0);
   const by=clamp(h-floor-bh*a.y,h-bh,0);
   const x=bx+a.x*bw,y=by+a.y*bh;
-  const cw=Math.min(bw*a.figure,h*.53*(530/580),Math.max(1,y-h*.025)*(530/580)),ch=cw*580/530;
+  const cw=Math.min(bw*a.figure,h*.53*FIGURE_ASPECT,Math.max(1,y-h*.025)*FIGURE_ASPECT),ch=cw/FIGURE_ASPECT;
   return {file:a.file,daisBottom:by+bh*a.daisEnd,room:{x:bx,y:by,w:bw,h:bh},seat:{x,y},figure:{x:x-cw*.5,y:y-ch*.995,w:cw,h:ch},
     shadow:{x:x-cw*.51,y:y-ch*.025,w:cw*1.02,h:ch*.065}};
 }
@@ -43,7 +44,8 @@ export function mountInterior(host,{hud=null}={}) {
   host.dataset.renderer='paint';host.dataset.sceneAssets='loading';
   let active=false,disposed=false,g,w=0,h=0,stackH=-1,figure,background,wanted='',rev=0;
   let T,renderer,scene,cam,quad,contextLost=false,gpuAttempted=false,frameId=0,last=0,age=0;
-  let modelReady=false,needsRender=true;
+  let modelReady=false,paintReady=false,needsRender=true,paintedFile='',gpuW=0,gpuH=0;
+  const measure=()=>{const b=host.getBoundingClientRect();return {W:b.width,H:b.height,stack:hud?.offsetHeight??0}};
   const picture=(file,cls)=>{if(!cache.has(file))cache.set(file,load(file,cls));return cache.get(file)};
   const stop=()=>{cancelAnimationFrame(frameId);frameId=0;last=0};
   const wake=()=>{if(!disposed&&active&&!document.hidden&&modelReady&&!frameId)frameId=requestAnimationFrame(frame)};
@@ -84,12 +86,16 @@ export function mountInterior(host,{hud=null}={}) {
     }catch{contextLost=true;wantedPaint()}
   }
   function lost(e){e.preventDefault();contextLost=true;wantedPaint();needsRender=true;wake()}
-  function restored(){contextLost=false;gpuSize();needsRender=true;wake()}
-  function gpuSize(){
+  function restored(){contextLost=false;gpuSize(true);needsRender=true;wake()}
+  function gpuSize(force=false){
     if(!renderer||!cam)return;
-    // Resizing clears the canvas. Keep the painted foreground as well until
-    // the next correct GPU frame is ready, including orientation changes.
-    wantedPaint();renderer.setSize(w,h,false);cam.right=w;cam.top=h;cam.updateProjectionMatrix();
+    // A CSS-only 100% canvas can scale an old framebuffer when the host
+    // resizes, before the camera has caught up. Match its display dimensions
+    // to the actual viewport used by the renderer; hand off only after drawing.
+    wantedPaint();
+    if(!force&&gpuW===w&&gpuH===h)return;
+    renderer.setSize(w,h,true);gpuW=w;gpuH=h;
+    cam.right=w;cam.top=h;cam.updateProjectionMatrix();
   }
   function applyLayout(){
     if(!g||!figure||!background)return;
@@ -99,27 +105,33 @@ export function mountInterior(host,{hud=null}={}) {
   }
   async function layout() {
     if(!active||disposed)return;
-    const W=host.clientWidth,H=host.clientHeight;if(!W||!H)return;
-    const stack=hud?.offsetHeight??0;
-    if(W===w&&H===h&&stack===stackH&&g&&wanted===g.file&&modelReady){needsRender=true;wake();return}
-    w=W;h=H;stackH=stack;g=interiorGeometry(w,h,hud?stack+16:0);gpuSize();
+    const {W,H,stack}=measure();if(!W||!H)return;
+    if(W===w&&H===h&&stack===stackH&&g&&wanted===g.file&&paintedFile===g.file&&modelReady){needsRender=true;wake();return}
+    w=W;h=H;stackH=stack;g=interiorGeometry(w,h,hud?stack+16:0);
+    wantedPaint();gpuSize();
     if(hud) {
       hud.style.setProperty('--stack-height',stack+'px');
       hud.style.setProperty('--dais-bottom',g.daisBottom+'px');
       hud.style.setProperty('--seat-bottom',g.seat.y+'px');
     }
     const newFile=g.file;
-    if(newFile!==wanted||!modelReady){
-      wanted=newFile;const current=++rev;
+    if(newFile!==wanted||newFile!==paintedFile||!modelReady){
+      if(newFile===wanted&&rev&&host.dataset.sceneAssets==='loading')return;
+      wanted=newFile;paintReady=false;host.dataset.sceneAssets='loading';const current=++rev;
       try {
         const [bg,person]=await Promise.all([picture(newFile,'interior-background'),picture('meditator.webp','interior-meditator')]);
         if(disposed||current!==rev)return;
-        background=bg;figure=person;paint.replaceChildren(background,shadow,figure);modelReady=true;
+        background=bg;figure=person;paint.replaceChildren(background,shadow,figure);
+        modelReady=true;paintedFile=newFile;
         host.dataset.painting=newFile;
         applyLayout();initGPU();
         // A network load alone does not guarantee the fallback was composited.
         // Publish readiness after decoded pixels have been laid out and painted.
-        requestAnimationFrame(()=>requestAnimationFrame(()=>{if(!disposed&&current===rev)host.dataset.sceneAssets='ready'}));
+        requestAnimationFrame(()=>requestAnimationFrame(()=>{
+          if(!disposed&&current===rev){
+            paintReady=true;host.dataset.sceneAssets='ready';needsRender=true;wake();
+          }
+        }));
       }catch{if(!disposed&&current===rev){host.dataset.sceneAssets='unavailable';wantedPaint()}}
     }else applyLayout();
   }
@@ -127,12 +139,19 @@ export function mountInterior(host,{hud=null}={}) {
   function frame(t) {
     frameId=0;if(!active||document.hidden||disposed||!modelReady)return;
     if(!needsRender && t-last<40){if(!reduce.matches)wake();return}
+    // Recheck the actual host layout before making a GPU frame visible. A
+    // resize may happen after booking a frame but before ResizeObserver fires.
+    const {W,H,stack}=measure();
+    if(W!==w||H!==h||stack!==stackH){wantedPaint();layout();return}
+    if(!g||paintedFile!==g.file)return;
     const dt=last?Math.min(.08,(t-last)/1000):0;last=t;age+=dt;
-    const breath=reduce.matches?0:.0035*Math.sin(age*1.12);
-    // Scale around the seated hem, never slide or levitate over the stone.
-    figure.style.transform='scale('+(1-breath*.15)+','+(1+breath)+')';
-    if(renderer&&meshes.length===2&&!contextLost){
-      const r=g.figure,fw=r.w*(1-breath*.15),fh=r.h*(1+breath);
+    const scale=1+(reduce.matches?0:.0035*Math.sin(age*1.12));
+    // Breathe uniformly around the seated hem. Independent x/y scaling
+    // stretches the original drawing, especially during the first handoff.
+    // Paint and WebGL use the same natural aspect and fixed foot anchor.
+    figure.style.transform='scale('+scale+')';
+    if(renderer&&meshes.length===2&&!contextLost&&paintReady){
+      const r=g.figure,fw=r.w*scale,fh=r.h*scale;
       move(meshes[0],g.shadow);move(meshes[1],{x:g.seat.x-fw*.5,y:g.seat.y-fh*.995,w:fw,h:fh});
       try {renderer.render(scene,cam);wantedGPU()}
       catch{contextLost=true;wantedPaint()}

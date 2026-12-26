@@ -72,7 +72,9 @@ void main(){
   float railUnit=min(1.,6.5714286/max(1.,aspect));
   // Retreat the wave inward, never paint a meniscus ahead of the earned fill.
   float taper=smoothstep(0.,.06,u_fill)*(1.-smoothstep(.965,1.,u_fill));
-  float phase=u_time*(2.6+abs(u_velocity)*2.2);
+  // Velocity nudges the local front phase; multiplying absolute session
+  // time by a variable velocity would jump the front after long sessions.
+  float phase=u_time*2.6+min(1.,abs(u_velocity))*.35;
   float ripple=(.5+.3*sin(p.y*13.-phase)+.2*sin(p.y*27.+phase*1.45))*.016*taper*railUnit;
   float front=u_fill-ripple, dist=front-p.x;
   float fillMask=u_fill>=.999999?1.:smoothstep(0.,.008*railUnit,dist);
@@ -115,8 +117,12 @@ function newCanvas(cls){
   c.style.pointerEvents='none';c.style.visibility='hidden';return c;
 }
 function makeGpu(canvas,mask){
+  // The Qi layer is presented at 30 fps (or only on change for reduced
+  // motion), while the scene compositor can refresh at any time. Retain
+  // the last complete frame: a discarded WebGL buffer is transparent on
+  // every skipped RAF and can flash when this layer is recomposited.
   const gl=canvas.getContext('webgl2',{alpha:true,antialias:false,premultipliedAlpha:false,
-    depth:false,stencil:false,preserveDrawingBuffer:false,powerPreference:'low-power'});
+    depth:false,stencil:false,preserveDrawingBuffer:true,powerPreference:'low-power'});
   if(!gl)return null;
   let program,vs,fs,texture,vao,disposed=false;
   const cleanup=(lose=false)=>{
@@ -158,7 +164,9 @@ function makeGpu(canvas,mask){
     return {clear(){if(!gl.isContextLost()){gl.viewport(0,0,canvas.width,canvas.height);gl.clear(gl.COLOR_BUFFER_BIT)}},
       draw(time,fill,velocity,surge,palette){
         if(gl.isContextLost())throw Error('Qi WebGL context lost');
-        gl.viewport(0,0,canvas.width,canvas.height);gl.clear(gl.COLOR_BUFFER_BIT);
+        // The fullscreen triangle writes RGBA (including transparent mask
+        // pixels) everywhere. No intermediate clear of a committed frame.
+        gl.viewport(0,0,canvas.width,canvas.height);
         gl.useProgram(program);gl.bindVertexArray(vao);
         if(palette!==lastPalette){
           for(const k of Object.keys(colors))gl.uniform3fv(colors[k],palette.shader[k]);
@@ -289,7 +297,10 @@ export function mountQiBarVfx(gauge,progress,{maskImage,aspect=DEFAULT_QI_ASPECT
   const meter=createGainMeter(),motion=matchMedia('(prefers-reduced-motion: reduce)');
   let fluid=newCanvas('qi-fluid-vfx'),particle=newCanvas('qi-gain-vfx'),gpu=null,soft=null,pc=null;
   gauge.append(fluid,particle);
-  let mode='dom',initialized=false,active=false,disposed=false,raf=null,last=0,w=0,h=0;
+  let mode='dom',initialized=false,active=false,disposed=false,raf=null,last=0,w=0,h=0,backingDpr=0;
+  // Renderer selection is not presentation. Keep the masked DOM material
+  // available until the selected canvas has drawn a complete, sized frame.
+  let frameReady=false,paintedFill=NaN,paintedPalette=null,densityMedia=null;
   let target=0,current=0,velocity=0,gainStart=null,surgeStart=null,seq=0;
   const origin=performance.now(),maskReady=!!(maskImage?.naturalWidth&&maskImage?.naturalHeight);
   let aspectKey=resolveQiAspect(aspect)??DEFAULT_QI_ASPECT,palette=QI_ASPECTS[aspectKey];
@@ -301,29 +312,42 @@ export function mountQiBarVfx(gauge,progress,{maskImage,aspect=DEFAULT_QI_ASPECT
   const permitted=()=>active&&!disposed&&!document.hidden;
   const moving=()=>permitted()&&!motion.matches&&mode!=='dom';
   const age=(start,now)=>start===null?-1:Math.max(0,(now-start)/1000);
-  const clear2d=(ctx,c)=>{if(!ctx)return;ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,c.width,c.height);ctx.restore()};
+  const pixelRatio=()=>Math.max(1,Math.min(devicePixelRatio||1,2));
+  const show=(c,visible)=>{const value=visible?'visible':'hidden';if(c.style.visibility!==value)c.style.visibility=value};
+  const clear2d=(ctx,c)=>{if(!ctx||ctx.isContextLost?.())return;ctx.save();try{ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,c.width,c.height)}finally{ctx.restore()}};
+  const hideParticles=()=>{if(particle.style.visibility==='visible'){clear2d(pc,particle);show(particle,false)}};
   function stop(){
     if(raf!==null)cancelAnimationFrame(raf);raf=null;last=0;
   }
   function clearEffects(){
-    gainStart=surgeStart=null;clear2d(pc,particle);particle.style.visibility='hidden';
+    gainStart=surgeStart=null;hideParticles();
   }
   function publish(effect='idle'){
-    gauge.dataset.qiRenderer=mode;gauge.dataset.qiFill=current.toFixed(6);
-    gauge.dataset.qiTarget=target.toFixed(6);gauge.dataset.qiEffect=effect;
-    gauge.dataset.qiMotion=moving()?'active':'static';
+    const state={qiRenderer:frameReady?mode:'dom',qiFill:current.toFixed(6),
+      qiTarget:target.toFixed(6),qiEffect:effect,qiMotion:moving()?'active':'static'};
+    for(const [key,value] of Object.entries(state))if(gauge.dataset[key]!==value)gauge.dataset[key]=value;
   }
   function fallback(){
+    frameReady=false;
     if(gpu){fluid.removeEventListener('webglcontextlost',onLost);gpu.dispose(true);gpu=null}
     const replacement=newCanvas('qi-fluid-vfx');fluid.replaceWith(replacement);fluid=replacement;
     try{soft=maskReady?fluid.getContext('2d',{alpha:true}):null}catch{soft=null}
     mode=soft?'canvas2d':'dom';
+    if(soft)fluid.addEventListener('contextlost',onSoftLost);
     if(w&&h)resizeBuffers();
     publish();
   }
   function onLost(e){
     e.preventDefault();if(disposed)return;
-    fallback();if(permitted())render(performance.now());
+    fallback();if(permitted()&&measure()){render(performance.now());wake()}
+  }
+  function abandonSoft(){
+    fluid.removeEventListener('contextlost',onSoftLost);soft=null;mode='dom';frameReady=false;
+  }
+  function onSoftLost(e){
+    if(disposed||!soft||e.currentTarget!==fluid)return;
+    e.preventDefault();abandonSoft();
+    if(permitted()&&measure())render(performance.now());else publish();
   }
   function ensure(){
     if(initialized||!maskReady)return;initialized=true;
@@ -339,38 +363,55 @@ export function mountQiBarVfx(gauge,progress,{maskImage,aspect=DEFAULT_QI_ASPECT
     publish();
   }
   function resizeBuffers(){
-    const dpr=Math.max(1,Math.min(devicePixelRatio||1,2)),W=Math.max(1,Math.round(w*dpr)),H=Math.max(1,Math.round(h*dpr));
+    const dpr=pixelRatio(),W=Math.max(1,Math.round(w*dpr)),H=Math.max(1,Math.round(h*dpr));
+    if(backingDpr!==dpr)frameReady=false;backingDpr=dpr;
     for(const canvas of [fluid,particle]){
-      if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H}
+      // Assign only changed dimensions: even an identical canvas width or
+      // height clears its backing store. Redraw synchronously after resize.
+      if(canvas.width!==W){canvas.width=W;frameReady=false}
+      if(canvas.height!==H){canvas.height=H;frameReady=false}
     }
-    soft?.setTransform(W/w,0,0,H/h,0,0);pc?.setTransform(W/w,0,0,H/h,0,0);
+    if(soft&&!soft.isContextLost?.())soft.setTransform(W/w,0,0,H/h,0,0);
+    if(pc&&!pc.isContextLost?.())pc.setTransform(W/w,0,0,H/h,0,0);
   }
   function measure(){
     if(!permitted())return false;
-    const b=gauge.getBoundingClientRect();if(!b.width||!b.height)return false;
+    const b=gauge.getBoundingClientRect();
+    if(!b.width||!b.height){w=h=0;frameReady=false;show(fluid,false);publish();return false}
+    if(w!==b.width||h!==b.height)frameReady=false;
     w=b.width;h=b.height;resizeBuffers();return true;
   }
   function render(now){
     if(!permitted()||!w||!h)return;
-    if(!moving()){current=target;velocity=0;clearEffects()}
+    if(backingDpr!==pixelRatio())resizeBuffers();
+    if(soft?.isContextLost?.())abandonSoft();
+    if(!moving()){
+      current=target;velocity=0;clearEffects();
+      // A static unchanged balance already has a valid committed frame.
+      if(frameReady&&paintedFill===current&&paintedPalette===palette){publish();return}
+    }
     let gainAge=age(gainStart,now),surgeAge=age(surgeStart,now);
     if(gainAge>=GAIN_TIME){gainStart=null;gainAge=-1}
     if(surgeAge>=SURGE_TIME){surgeStart=null;surgeAge=-1}
     const phase=surgeAge<0?-1:surgeAge/SURGE_TIME;
     const t=motion.matches?0:(now-origin)/1000;
     if(gpu){try{gpu.draw(t,current,velocity,phase,palette)}catch{fallback()}}
-    if(soft)paintFluid(soft,maskImage,w,h,t,current,phase,palette.css);
-    fluid.style.visibility=mode==='dom'?'hidden':'visible';
+    if(soft){
+      try{if(soft.isContextLost?.())throw Error('Qi Canvas2D context lost');paintFluid(soft,maskImage,w,h,t,current,phase,palette.css)}
+      catch{abandonSoft();current=target;velocity=0;clearEffects();gainAge=surgeAge=-1}
+    }
+    // Draw/resize/fallback are synchronous. Only publish the live canvas
+    // after a complete frame (and keep a DOM fallback on failed contexts).
+    if(mode==='dom'){current=target;velocity=0;clearEffects();gainAge=surgeAge=-1}
+    frameReady=true;paintedFill=current;paintedPalette=palette;show(fluid,mode!=='dom');
     const effect=surgeAge>=0?'breakthrough':gainAge>=0?'gain':'idle';
     if(effect!=='idle'&&pc&&mode!=='dom'){
-      paintEffects(pc,maskImage,w,h,current,gainAge,surgeAge,seq,palette.css);
-      particle.style.visibility='visible';
-    }else{
-      clear2d(pc,particle);particle.style.visibility='hidden';
-    }
+      try{if(pc.isContextLost?.())throw Error('Qi effects context lost');paintEffects(pc,maskImage,w,h,current,gainAge,surgeAge,seq,palette.css);show(particle,true)}
+      catch{pc=null;show(particle,false)}
+    }else hideParticles();
     publish(effect);
   }
-  const wake=()=>{if(moving()&&raf===null&&(current>0||target>0||gainStart!==null||surgeStart!==null))raf=requestAnimationFrame(frame)};
+  const wake=()=>{if(moving()&&w&&h&&raf===null&&(current>0||target>0||gainStart!==null||surgeStart!==null))raf=requestAnimationFrame(frame)};
   function frame(now){
     raf=null;if(!moving()){stop();return}
     if(last&&now-last<FRAME_MS){wake();return}
@@ -379,13 +420,20 @@ export function mountQiBarVfx(gauge,progress,{maskImage,aspect=DEFAULT_QI_ASPECT
     render(now);wake();
   }
   function updateStatic(){
-    stop();clearEffects();current=target;velocity=0;
+    stop();clearEffects();current=target;velocity=0;frameReady=false;
     if(permitted()){ensure();if(measure())render(performance.now())}
     publish();
   }
   function onResize(){
     if(permitted()){ensure();if(measure())render(performance.now());wake()}
   }
+  function onDensity(){if(!disposed){watchDensity();onResize()}}
+  function watchDensity(){
+    densityMedia?.removeEventListener('change',onDensity);
+    densityMedia=matchMedia('(resolution: '+(devicePixelRatio||1)+'dppx)');
+    densityMedia.addEventListener('change',onDensity);
+  }
+  watchDensity();
   function onVisibility(){meter.reset();updateStatic();if(permitted())wake()}
   function onMotion(){meter.reset();updateStatic();wake()}
   const ro=typeof ResizeObserver==='function'?new ResizeObserver(onResize):null;
@@ -393,7 +441,7 @@ export function mountQiBarVfx(gauge,progress,{maskImage,aspect=DEFAULT_QI_ASPECT
   document.addEventListener('visibilitychange',onVisibility);motion.addEventListener('change',onMotion);
   function reset(){
     active=false;meter.reset();stop();clearEffects();current=target;velocity=0;
-    gpu?.clear();clear2d(soft,fluid);fluid.style.visibility='hidden';publish();
+    gpu?.clear();clear2d(soft,fluid);frameReady=false;show(fluid,false);publish();
   }
   publish();
   return {
@@ -433,9 +481,9 @@ export function mountQiBarVfx(gauge,progress,{maskImage,aspect=DEFAULT_QI_ASPECT
     reset,
     dispose(){
       if(disposed)return;reset();disposed=true;
-      ro?.disconnect();window.removeEventListener('resize',onResize);
+      ro?.disconnect();window.removeEventListener('resize',onResize);densityMedia?.removeEventListener('change',onDensity);
       document.removeEventListener('visibilitychange',onVisibility);motion.removeEventListener('change',onMotion);
-      fluid.removeEventListener('webglcontextlost',onLost);gpu?.dispose(true);gpu=null;
+      fluid.removeEventListener('webglcontextlost',onLost);fluid.removeEventListener('contextlost',onSoftLost);gpu?.dispose(true);gpu=null;
       fluid.remove();particle.remove();
       for(const key of ['qiRenderer','qiFill','qiTarget','qiEffect','qiMotion','qiAspect'])delete gauge.dataset[key];
       gauge.style.removeProperty('--qi-fallback-material');
