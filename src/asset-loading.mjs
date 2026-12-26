@@ -2,8 +2,8 @@
 // DOM until a load is requested, so the manifest can also be used at build time.
 export const REQUIRED_ART = Object.freeze([
   'art/abode/city.jpg', 'art/abode/far-match.webp', 'art/abode/cave-match.webp',
-  'art/abode/plaque.webp', 'art/abode/fore-match.webp', 'art/hud/bar.webp',
-  'art/hud/bottom-rail.webp',
+  'art/abode/plaque-jade.webp', 'art/abode/fore-match.webp',
+  'art/hud/bottom-rail.webp', 'art/hud/circle.webp', 'art/hud/circle-empty.webp', 'art/hud/spirit-stones.webp',
   'art/interior/cave-portrait.jpg', 'art/interior/cave.webp', 'art/interior/meditator.webp',
   'art/interior/back.webp', 'art/interior/qi-frame-thin.webp', 'art/interior/qi-cavity-thin.webp',
   'art/interior/cultivate-button-ink.webp', 'art/interior/breakthrough-button-ink.webp',

@@ -3,8 +3,8 @@ import {mountInterior} from './interior-scene.mjs';
 import {mountQiBarVfx,QI_CAVITY} from './qi-bar-vfx.mjs';
 import {preparedArt} from './asset-loading.mjs';
 
-const n = new Intl.NumberFormat('en', {maximumFractionDigits:0});
-const number = value => n.format(Math.max(0,Math.floor(value||0)));
+import {formatQi,fullQi} from './number-format.mjs';
+const number = fullQi;
 const assetUrl = name => new URL('art/'+name,new URL(import.meta.env.BASE_URL,document.baseURI)).href;
 const art = name => 'url("' + assetUrl(name) + '")';
 const QI_FRAME='interior/qi-frame-thin.webp', QI_MASK='interior/qi-cavity-thin.webp';
@@ -19,8 +19,11 @@ export function mountUI(engine) {
   interior.style.setProperty('--qi-frame-art',art(QI_FRAME));
   interior.style.setProperty('--qi-mask-art',art(QI_MASK));
   const gain=mountQiBarVfx(gauge,progress,{maskImage:preparedArt(assetUrl(QI_MASK))});
-  root.style.setProperty('--hud-brush',art('hud/bar.webp'));
   root.style.setProperty('--hud-dock',art('hud/bottom-rail.webp'));
+  root.style.setProperty('--hud-circle',art('hud/circle.webp'));
+  root.style.setProperty('--hud-circle-trim',art('hud/circle-empty.webp'));
+  root.style.setProperty('--hud-qi-icon',art('hud/spirit-stones.webp'));
+  root.style.setProperty('--hud-avatar',art('interior/meditator.webp'));
   const dock=root.querySelector('.bottom-rail'), dockMotion=matchMedia('(prefers-reduced-motion: reduce)');
   // The ornament is ambient, not a Qi meter: real gains remain in the cave gauge.
   // Pause decorative motion while hidden or reduced-motion; the decoded art stays.
@@ -33,7 +36,11 @@ export function mountUI(engine) {
   function render(v) {
     root.dataset.activity=v.activity;
     text('record-realm',v.realm.name);text('record-mastery',v.mastery.title);
-    text('hud-qi',number(v.qi));text('record-hp',number(v.hp)+' / '+number(v.maxHp));
+    const exactQi=number(v.qi)+' Qi', vitality=number(v.hp)+' / '+number(v.maxHp);
+    text('hud-qi',formatQi(v.qi));text('hud-qi-full',exactQi);text('record-hp',vitality);
+    const balance=el('hud-qi');balance.dataset.value=String(v.qi);balance.title=exactQi;
+    balance.parentElement.title=exactQi;
+    el('ark-app').querySelector('.player-info').title='Sword mastery: '+v.mastery.title+' · Vitality: '+vitality;
     const started=v.hasCultivated===true, ready=v.canBreakthrough===true;
     cultivate.hidden=started;ascend.hidden=!ready;
     const final=v.realm.isFinal, target=v.realm.requiredQi, amount=Math.max(0,v.qi||0);
@@ -41,10 +48,13 @@ export function mountUI(engine) {
     const ratio=Math.min(1,Math.max(0,progress.value/progress.max));
     const clip=ratio<=0?100:ratio>=1?0:100*(1-QI_CAVITY.x-QI_CAVITY.w*ratio);
     gauge.style.setProperty('--qi-fill-clip',clip+'%');
-    const caption=final?number(amount)+' Qi · Peak realm':number(amount)+' / '+number(target);
+    const caption=final?formatQi(amount)+' Qi · Peak realm':formatQi(amount)+' / '+formatQi(target);
     text('qi-progress-text',caption);
-    progress.setAttribute('aria-valuetext',final?caption:number(amount)+' of '+number(target)+' Qi');
-    text('qi-rate','+'+number(v.realm.qiPerSecond)+'/s Qi');
+    const fullCaption=final?number(amount)+' Qi · Peak realm':number(amount)+' of '+number(target)+' Qi';
+    el('qi-progress-text').title=fullCaption;
+    progress.setAttribute('aria-valuetext',fullCaption);
+    text('qi-rate','+'+formatQi(v.realm.qiPerSecond)+'/s Qi');
+    el('qi-rate').title='+'+number(v.realm.qiPerSecond)+' Qi per second';
     if(atHome&&ready&&!wasReady)text('cultivation-notice','Your Qi is full. Breakthrough is ready.');
     gain.observe(v,atHome);
     wasReady=ready;root.dataset.cultivated=String(started);

@@ -32,8 +32,12 @@ def assert_rail_geometry(pg):
     W,H=g['viewport'];left,top,right,bottom=g['insets']
     assert max(left,right,bottom)<=.1,('art inset from outside edge',g)
     old=17 if W>H and H<=520 else max(24,min(40,.038*min(W,H)))
-    thick=h-g['safeBottom']
-    assert old+3<=thick<=old+12,('modest increased thickness',old,thick,g)
+    # The reserved row now includes the four circles above the painted plate.
+    # Check the plate itself, not the full row, against the original thickness.
+    thick=(h-top-bottom)/1.258-g['safeBottom']
+    assert old+3-.2<=thick<=old+12+.2,('modest plate thickness',old,thick,g)
+    assert pg.locator('.dock-slots > span').count()==4
+    assert h>=pg.locator('.dock-slots').bounding_box()['height']+g['safeBottom']-.65
     return g
 
 def image_from_png(b):
@@ -65,10 +69,15 @@ def visible_alpha(pg,dist,out,label):
         data=pg.screenshot(clip=clip,animations='allow',timeout=20000)
         if out:(out/(label+'-'+name+'.png')).write_bytes(data)
         return image_from_png(data)
-    dressed=shot('rail')
-    hidden=pg.add_style_tag(content='.bottom-rail{visibility:hidden!important}')
-    try:ground=shot('bare-world')
-    finally:hidden.evaluate('e=>e.remove()')
+    # The new circles are tested separately. Isolate the original plate's
+    # alpha so their intentional opaque centers do not count as rail leakage.
+    slots=pg.add_style_tag(content='.dock-slots{visibility:hidden!important}')
+    try:
+        dressed=shot('rail')
+        hidden=pg.add_style_tag(content='.bottom-rail{visibility:hidden!important}')
+        try:ground=shot('bare-world')
+        finally:hidden.evaluate('e=>e.remove()')
+    finally:slots.evaluate('e=>e.remove()')
     alpha=rail_alpha_map(dist/'art/hud/bottom-rail.webp',g,dressed.size)
     delta=ImageChops.difference(dressed,ground)
     # Ignore fractional-resampling transition pixels: compare only source

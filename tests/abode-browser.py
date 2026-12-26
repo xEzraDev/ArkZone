@@ -69,7 +69,7 @@ def layout(pg,w,h,notch):
  # Decorative rail overlays real world paint and never intercepts input.
  check(abs(bottom[1]+bottom[3]-h)<.65,'gap below bottom bar',bottom,h)
  hud=dock.evaluate("""e=>{const style=getComputedStyle(e,'::before'),top=getComputedStyle(document.querySelector('.player-rail'),'::before');return {art:style.borderImageSource,topArt:top.borderImageSource,slice:style.borderImageSlice,cut:parseFloat(style.bottom),pointer:getComputedStyle(e).pointerEvents,overlays:e.querySelectorAll('.bottom-rail-flow').length}}""")
- check('bottom-rail.webp' in hud['art'] and '/bar.webp' in hud['topArt'] and hud['slice']=='0 400 fill','wrong top/bottom artwork',hud)
+ check('bottom-rail.webp' in hud['art'] and '/bottom-rail.webp' in hud['topArt'] and hud['slice']=='0 400 fill','wrong top/bottom artwork',hud)
  check(hud['pointer']=='none' and hud['overlays']==2 and hud['cut']<=.1,'inset or interactive ornament',hud)
  assert not dock.inner_text().strip() and dock.locator("button,a,[tabindex]").count()==0
  for css in ('[data-tab]','#panel-toggle','.pan-tip','#save-warning','#offline-note','nav.command-dock','#command-scroll'):
@@ -212,8 +212,7 @@ def journey(pg,cdp,w,h,mobile,notch,webgl,label,cave_responses):
  start=snap(pg);g=start['scene'];y=g['y']+g['h']*.38
  def current():return pg.locator('#ark-app').get_attribute('data-view')
  def qi():
-  raw=pg.locator('#hud-qi').inner_text().strip().replace(',','')
-  return float(raw.split('/')[0])
+  return float(pg.locator('#hud-qi').get_attribute('data-value'))
  def show_plaque():
   for step in range(14):
    st=snap(pg);pl=st['ls']['plaque'];center=pl['x']+pl['w']/2
@@ -377,7 +376,7 @@ def case(browser,label,w,h,webgl,phase,mobile,notch=None):
   check(before['doc']==[w,h],'viewport overflow',before)
   g=before['scene'];cdp=c.new_cdp_session(pg);info={'id':label,'viewport':[w,h],'renderer':before['d']['renderer'],'default':before,'layout':met,'assets':sorted(set(media(pg)+seen)),'states':{}}
   if label in ('phone','desktop','fallback'):info['inputGuards']=input_guard(pg,cdp,mobile)
-  for suffix in ('far-match.webp','city.jpg','cave-match.webp','fore-match.webp','plaque.webp','bar.webp','bottom-rail.webp'):check(any(i.endswith(suffix) for i in info['assets']),'missing art',suffix,info['assets'])
+  for suffix in ('far-match.webp','city.jpg','cave-match.webp','fore-match.webp','plaque-jade.webp','bottom-rail.webp','circle.webp','circle-empty.webp','spirit-stones.webp'):check(any(i.endswith(suffix) for i in info['assets']),'missing art',suffix,info['assets'])
   verified={}
   for response in art_responses:
    name=response.url.partition('?')[0].rsplit('/',1)[-1];size,digest=APPROVED_UPSCALES[name]

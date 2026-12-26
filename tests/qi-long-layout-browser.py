@@ -191,10 +191,12 @@ def play(browser,label,w,h,mode,reduce):
             node=cdp.send('DOM.querySelector',{'nodeId':root_id,'selector':selector})['nodeId']
             return cdp.send('CSS.getPlatformFontsForNode',{'nodeId':node})['fonts']
         heading=rendered('.player-title');body=rendered('#qi-progress-text')
-        assert any('mashanzheng' in (f.get('familyName','')+f.get('postScriptName','')).replace(' ','').lower() and f.get('isCustomFont') for f in heading),('actual heading font missing',heading)
+        assert pg.locator('.player-title').evaluate("e=>getComputedStyle(e).fontFamily.startsWith('ComicNeueSansID')"),('Wandering Cultivator must use the local-first Comic face',heading)
+        assert heading,('header text not rendered',heading)
         assert pg.locator('#qi-rate').evaluate("e=>getComputedStyle(e).fontFamily.startsWith('ComicNeueSansID')"),'body stack missing exact local face'
         if args.local_body_font:
             assert any('ComicNeueSansID' in f.get('familyName','')+f.get('postScriptName','') for f in body),('exact privately served body font not rendered',body)
+            assert any('ComicNeueSansID' in f.get('familyName','')+f.get('postScriptName','') for f in heading),('exact privately served player-title font not rendered',heading)
         font_proof={'header':heading,'body':body,'privateBodyPreview':bool(args.local_body_font)}
         pg.evaluate("""([file,line,col])=>{const real=performance.now.bind(performance);let t=real();window.__qaSimulationReads=0;
           Object.defineProperty(performance,'now',{configurable:true,value:function(){

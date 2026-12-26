@@ -45,14 +45,19 @@ export function sceneGeometry(w,h,pan=0,aspects={},time=0){
   const cave=layers.cave=rect(anchorX-cw*mount.footX,anchorY-ch*mount.footY,cw,ch);
   // The foot sits inside the painted platform (not on its lip or flag). Hang
   // the sign from the cave roof; never pin either of them to screen space.
-  const signH=clamp(57*pw/CITY.w,58,108),signW=signH*fit(aspects.plaque,415/1750);
-  layers.plaque=rect(cave.x+cw*mount.mountX-signW/2,cave.y+ch*mount.mountY-signH,signW,signH);
+  const signFootX=cave.x+cw*mount.mountX,signFootY=cave.y+ch*mount.mountY;
+  // The broader original jade tablet is intentionally a little taller, but
+  // its unscaled art ratio and cave-roof attachment remain invariant. A very
+  // short landscape viewport may cap height rather than clip the sign above.
+  const signH=Math.min(clamp(67*pw/CITY.w,76,126),Math.max(1,signFootY-4));
+  const signW=signH*fit(aspects.plaque,400/879);
+  layers.plaque=rect(signFootX-signW/2,signFootY-signH,signW,signH);
   const fa=fit(aspects.fore,3),near=RIG.fore.factor,fw=w+(max-min)*near+12,fh=fw/fa;
   layers.fore=rect(min*near-6-p*near+Math.sin(time*.23)*Math.min(3,w*.005),h-fh,fw,fh);
   return {w,h,reach,min,max,pan:p,layers};
 }
 export function withinAbode(x,y,{layers}){
-  const b=layers.cave,s=layers.plaque,pad=Math.max(3,(44-s.w)/2);
-  return (x>=s.x-pad&&x<=s.x+s.w+pad&&y>=s.y-3&&y<=s.y+s.h+3)||
+  const b=layers.cave,s=layers.plaque,padX=Math.max(3,(44-s.w)/2),padY=Math.max(3,(44-s.h)/2);
+  return (x>=s.x-padX&&x<=s.x+s.w+padX&&y>=s.y-padY&&y<=s.y+s.h+padY)||
     (x>=b.x+b.w*.11&&x<=b.x+b.w*.89&&y>=b.y+b.h*.15-7&&y<=b.y+b.h+7);
 }

@@ -1,6 +1,20 @@
 # Cultivation HUD and input behavior
 
-> Previous HUD design and art history. See [current startup and Qi polish](ART-LOADING-QI.md) for the transparent frame, new buttons and gain effects.
+The current shared interface follows the owner's updated portrait HUD reference, in both Quiet Reach and the Abode. The older artwork and button history are retained below; see [startup and Qi polish](ART-LOADING-QI.md) for the transparent cultivation frame and earned gain effects.
+
+## Global status and decorative slots
+
+The upper full-width charcoal-and-smoke plate reuses the approved ornamental rail artwork with native-proportion end caps. A circular portrait uses the existing meditator art inside the supplied filled ring and empty trim. The visible status stacks Wandering Cultivator, the current realm and the Qi balance beside the approved blue crystal icon. Vitality and sword mastery remain available to assistive technology and in the profile hover hint, but do not add extra visible rows. The blue crystal is an icon for existing Qi, not a new currency.
+
+The four centered filled rings above the footer are decorative empty slots, not buttons or new gameplay. The full slot row reserves space above the painted dock and device home indicator; the scenery remains visible underneath the cutout. Portrait, desktop and compact landscape share the same assets and layout.
+
+- `art/update/circle.png`, `circle_empty.png` and `spirit_stones.png` stay as the owner's original local working assets. The approved `public/art/hud/` WebP derivatives preserve alpha, content and square proportions at 512, 384 and 192 pixels respectively; no original artwork was redrawn.
+- Labels, including Wandering Cultivator and the Abode plaque, use the existing local-first ComicNeueSansID stack. The personal-use TTF is not served or packaged; devices without it use the Comic Neue/Comic Sans MS/system fallback.
+- Qi and required Qi are shortened for display only (999, 1K, 1.2K, 1M, etc.). Suffixes truncate, never round into an unearned threshold. Full unabridged whole-Qi counts remain available in tooltips and accessible text; the native progress element and engine retain actual numeric values, never the display string.
+
+Run `node --test tests/number-format.test.mjs` and `python tests/global-hud-browser.py` for amount thresholds and real in-game desktop/phone, compact, and simulated safe-area geometry and rendered art. The browser suite also verifies two paid breakthroughs and exact remaining balance after compact display. Chromium emulation is not a substitute for physical iPhone Safari validation.
+
+## Cultivation and input design history
 The city remains the default lobby and preserves the supplied painting and its original logical registration, bounded horizontal world pan, and Abode entry. The upper-left Back icon inside the cave is positioned below the top status rail; the former visible "Abode" label is removed.
 
 The bottom ornament is a slightly thicker, full-bleed transparent cutout over continuous scenery, not a panel plate. It extends decor into the bottom safe area, while the cultivation stack retains an invisible reserve for the rail and home indicator. See [full-bleed rail implementation and QA](UPSCALED-ART-HUD.md).

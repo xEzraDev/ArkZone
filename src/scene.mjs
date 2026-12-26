@@ -5,7 +5,7 @@ const artBase=new URL('art/abode/',new URL(import.meta.env.BASE_URL,document.bas
 const surface='position:absolute;inset:0;overflow:hidden;pointer-events:none;';
 const layerStyle='position:absolute;left:0;top:0;display:block;max-width:none;user-select:none;pointer-events:none;transform-origin:0 0;';
 const slots=['far','panorama','sun','moon','mist','cave','plaque','fore'];
-const artFiles={far:'far-match.webp',panorama:'city.jpg',cave:'cave-match.webp',plaque:'plaque.webp',fore:'fore-match.webp'};
+const artFiles={far:'far-match.webp',panorama:'city.jpg',cave:'cave-match.webp',plaque:'plaque-jade.webp',fore:'fore-match.webp'};
 const assets=Object.keys(artFiles);
 function el(tag,cls,css){const node=document.createElement(tag);node.className=cls;node.style.cssText=css;return node;}
 function canvas(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c;}
@@ -21,26 +21,9 @@ function mistBrush(){const c=canvas(400,100),g=c.getContext('2d');
   for(let i=0;i<9;i++){const x=35+i*43,y=48+Math.sin(i*1.38)*10;g.save();g.translate(x,y);g.scale(2.7,.64);const gr=g.createRadialGradient(0,0,0,0,0,35);gr.addColorStop(0,'rgba(241,240,218,.32)');gr.addColorStop(1,'rgba(235,241,219,0)');g.fillStyle=gr;g.fillRect(-35,-35,70,70);g.restore();}return c;}
 async function loadPaint(id){
   const url=new URL(artFiles[id],artBase).href;
-  const image=preparedArt(url) ?? await decodeImage(url);
-  // Only the sign receives lettering. Return the uploaded JPEG itself for both
-  // scene renderers: no canvas redraw, isolation mask, filter, or edge feather.
-  if(id==='plaque'){
-    // The sign uses the same heading face as the HUD. Font loading is bounded
-    // and never prevents the city from opening with its registered fallback.
-    if(document.fonts){
-      let timer;
-      try{await Promise.race([document.fonts.load('400 16px "Ma Shan Zheng"','ABODE'),
-        new Promise(resolve=>{timer=setTimeout(resolve,1500)})]);}
-      catch{}finally{clearTimeout(timer)}
-    }
-    const c=canvas(image.naturalWidth,image.naturalHeight),g=c.getContext('2d');g.drawImage(image,0,0);
-    const sy=c.height*.17,step=c.height*.164;
-    g.textBaseline='middle';g.textAlign='center';g.font=`400 ${Math.round(Math.min(c.width*.75,c.height*.158))}px "Ma Shan Zheng",Georgia,serif`;
-    g.fillStyle='#fff1ce';g.shadowColor='rgba(34,24,15,.85)';g.shadowBlur=Math.max(1,c.width*.012);
-    for(let i=0;i<5;i++)g.fillText('ABODE'[i],c.width*.5,sy+step*i);
-    return c;
-  }
-  return image;
+  // The untouched decoded artwork is shared by paint and GPU. The sign's
+  // lettering is a native, separately registered DOM label, not a texture.
+  return preparedArt(url) ?? await decodeImage(url);
 }
 function sizeOf(o){return [o.naturalWidth||o.width,o.naturalHeight||o.height];}
 function place(n,r){n.style.transform=`translate3d(${r.x}px,${r.y}px,0)`;n.style.width=r.w+'px';n.style.height=r.h+'px';}
@@ -52,7 +35,13 @@ export function mountLandscape(host){
   const forcedPhase=number('scenePhase',0,1),cycle=number('sceneCycle',1,86400),start=performance.now();
   const basePhase=forcedPhase??solarPhase(new Date()),reduced=matchMedia('(prefers-reduced-motion:reduce)');
   const paint=el('div','abode-paint',surface),group=el('div','abode-structure',layerStyle),effects=el('div','abode-light',surface+'z-index:1;');
-  host.prepend(paint);host.append(effects);paint.setAttribute('aria-hidden','true');effects.setAttribute('aria-hidden','true');
+  // The same world-space label sits above either scene renderer. It never
+  // intercepts cave/plaque pointer input and inherits the locally installed
+  // ComicNeueSansID body stack with the project's public fallbacks.
+  const plaqueLabel=el('span','abode-plaque-label',layerStyle+'z-index:2;display:grid;grid-template-rows:repeat(5,minmax(0,1fr));place-items:center;font-family:var(--body,ComicNeueSansID,Comic Sans MS,sans-serif);font-style:normal;font-weight:600;line-height:1;color:#fff4d7;text-shadow:0 1px 1px #14251d,0 0 2px #14251d;');
+  plaqueLabel.setAttribute('aria-hidden','true');plaqueLabel.hidden=true;
+  for(const letter of 'ABODE'){const glyph=document.createElement('span');glyph.textContent=letter;plaqueLabel.append(glyph)}
+  host.prepend(paint);host.append(effects,plaqueLabel);paint.setAttribute('aria-hidden','true');effects.setAttribute('aria-hidden','true');
   const original={touch:host.style.touchAction,cursor:host.style.cursor,tab:host.getAttribute('tabindex'),aria:host.getAttribute('aria-hidden')};
   host.removeAttribute('aria-hidden');if(!host.hasAttribute('tabindex'))host.tabIndex=0;
   host.style.touchAction='none';host.style.cursor='grab';host.style.overscrollBehaviorX='none';host.dataset.renderer='paint';host.dataset.citySource=artFiles.panorama;
@@ -76,6 +65,14 @@ export function mountLandscape(host){
     const opacity={sun:sky.sun.opacity,moon:sky.moon.opacity,mist:.115+.09*(1-sky.daylight),fore:.72};
     const key=w+','+h;if(renderer&&key!==previousView){renderer.setSize(w,h,false);camera.right=w;camera.top=h;camera.updateProjectionMatrix();previousView=key;}
     place(group,b);if(caveGroup)caveGroup.position.set(b.x,h-b.y,0);
+    if(nodes.plaque){
+      // Letter rows occupy only the original tablet's open central panel,
+      // away from its gold crest, foot and frame. Text and art move together.
+      place(plaqueLabel,{x:s.x+s.w*.20,y:s.y+s.h*.16,w:s.w*.60,h:s.h*.72});
+      const font=Math.max(1,Math.min(20,s.h*.165,s.w*.43))+'px';
+      if(plaqueLabel.style.fontSize!==font)plaqueLabel.style.fontSize=font;
+      if(plaqueLabel.hidden)plaqueLabel.hidden=false;
+    }
     for(const [i,id] of slots.entries()){
       if(!nodes[id])continue;const r=v.layers[id],child=id==='cave'||id==='plaque',local=child?offset(r,b.x,b.y):r;
       place(nodes[id],local);nodes[id].style.opacity=opacity[id]??1;
@@ -142,6 +139,6 @@ export function mountLandscape(host){
       const mat=mats[id]=new T.MeshBasicMaterial({map:tex,transparent:true,depthTest:false,depthWrite:false,toneMapped:false});const m=meshes[id]=new T.Mesh(quad,mat);(id==='cave'||id==='plaque'?caveGroup:scene).add(m);}
     previousView='';wake();
   }).catch(()=>{if(!disposed){webglLost=true;fallback();}});
-  return ()=>{disposed=true;cancel();or?.disconnect();oi?.disconnect();listeners.splice(0).forEach(fn=>fn());textures.forEach(t=>t.dispose());Object.values(mats).forEach(m=>m.dispose());quad?.dispose();renderer?.dispose();renderer?.domElement.remove();paint.remove();effects.remove();host.style.touchAction=original.touch;host.style.cursor=original.cursor;
+  return ()=>{disposed=true;cancel();or?.disconnect();oi?.disconnect();listeners.splice(0).forEach(fn=>fn());textures.forEach(t=>t.dispose());Object.values(mats).forEach(m=>m.dispose());quad?.dispose();renderer?.dispose();renderer?.domElement.remove();paint.remove();effects.remove();plaqueLabel.remove();host.style.touchAction=original.touch;host.style.cursor=original.cursor;
     original.tab===null?host.removeAttribute('tabindex'):host.setAttribute('tabindex',original.tab);if(original.aria!==null)host.setAttribute('aria-hidden',original.aria);for(const k of ['renderer','sceneAssets','citySource','pan','panMin','panMax','caveX','caveY','plaqueX','plaqueY','phase'])delete host.dataset[k];};
 }

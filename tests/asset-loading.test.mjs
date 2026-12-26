@@ -9,10 +9,12 @@ function deferred(){let resolve,reject;const promise=new Promise((r,j)=>{resolve
 const base='https://example.invalid/ArkZone/';
 
 test('required art exists and covers both scenes, transparent frame, actions, and no retired panel', async()=>{
-  assert.equal(REQUIRED_ART.length,15);
+  assert.equal(REQUIRED_ART.length,17);
   assert.equal(REQUIRED_ART.length,new Set(REQUIRED_ART).size,'duplicate asset');
-  for(const key of ['art/abode/city.jpg','art/abode/cave-match.webp','art/abode/plaque.webp','art/interior/cave-portrait.jpg','art/interior/cave.webp','art/interior/back.webp','art/interior/qi-frame-thin.webp','art/interior/qi-cavity-thin.webp','art/interior/cultivate-button-ink.webp','art/interior/breakthrough-button-ink.webp','art/hud/bar.webp','art/hud/bottom-rail.webp'])assert.ok(REQUIRED_ART.includes(key),key);
+  for(const key of ['art/abode/city.jpg','art/abode/cave-match.webp','art/abode/plaque-jade.webp','art/interior/cave-portrait.jpg','art/interior/cave.webp','art/interior/back.webp','art/interior/qi-frame-thin.webp','art/interior/qi-cavity-thin.webp','art/interior/cultivate-button-ink.webp','art/interior/breakthrough-button-ink.webp','art/hud/bottom-rail.webp','art/hud/circle.webp','art/hud/circle-empty.webp','art/hud/spirit-stones.webp'])assert.ok(REQUIRED_ART.includes(key),key);
   assert.ok(!REQUIRED_ART.includes('art/interior/panel.webp'));
+  assert.ok(!REQUIRED_ART.includes('art/hud/bar.webp'));
+  assert.ok(!REQUIRED_ART.includes('art/abode/plaque.webp'));
   assert.ok(!REQUIRED_ART.includes('art/interior/qi-frame.webp'));
   assert.ok(!REQUIRED_ART.includes('art/interior/qi-frame-new.webp'));
   assert.ok(!REQUIRED_ART.includes('art/interior/qi-cavity-mask.webp'));
@@ -49,6 +51,22 @@ test('both approved action plaques are exact 3:1 lossless transparent derivative
     const dimensions=bytes.readUInt32LE(21);
     assert.equal((dimensions&0x3fff)+1,768,path);
     assert.equal(((dimensions>>>14)&0x3fff)+1,256,path);
+    assert.equal((dimensions>>>28)&1,1,'alpha-bearing lossless webp');
+  }
+});
+test('owner HUD ring, trim and crystal are lossless mobile-sized alpha derivatives',async()=>{
+  for(const [path,size,length,sha] of [
+    ['circle.webp',512,190158,'a0f22a8a2ebe0d8bdbe40841a81e2b259f4e5d7cd39c61b3ab250b4e6d545ae4'],
+    ['circle-empty.webp',384,56016,'d8d4b1a00a3c8661d81ffd5338920c24f5fabcb605ff5e8309da4fce75502a5b'],
+    ['spirit-stones.webp',192,32950,'600160db1210ab406e6839bb4ca0c99f5ecb2264098287ee1e927d3727d8effa'],
+  ]){
+    const bytes=await readFile(new URL('../public/art/hud/'+path,import.meta.url));
+    assert.equal(bytes.length,length,path);
+    assert.equal(createHash('sha256').update(bytes).digest('hex'),sha,path);
+    assert.equal(bytes.toString('ascii',8,16),'WEBPVP8L',path);
+    const dimensions=bytes.readUInt32LE(21);
+    assert.equal((dimensions&0x3fff)+1,size,path);
+    assert.equal(((dimensions>>>14)&0x3fff)+1,size,path);
     assert.equal((dimensions>>>28)&1,1,'alpha-bearing lossless webp');
   }
 });

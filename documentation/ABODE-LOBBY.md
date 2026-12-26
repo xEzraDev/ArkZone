@@ -39,3 +39,9 @@ The former generated city layer had transparent mist and skyline gaps; the Abode
 ## Visual clock and input
 
 The landscape uses the device’s local clock for the 24-hour orbit and color grading. For visual QA, append `?scenePhase=0.5` for noon, `?scenePhase=0` for midnight, `?sceneCycle=180` to accelerate the cycle, or `?sceneRenderer=paint` to test the same rig without WebGL. These options only affect scenery. Drag/swipe, keyboard arrows and Home pan or recenter; Enter or tapping the cave/sign opens cultivation when the Abode is visible.
+
+## New jade Abode entrance tablet
+
+The new original, lettering-free jade/antique-gold plaque is a native transparent raster, generated specifically for ArkZone's floating mountain city. Its full 846 x 1859 RGBA canvas (SHA-256: `7c6fce09ac8c27184d330b28d3ba49cad4bfac4ca90a72375e83529ee8da2e79`) is preserved as private review art; its uniformly downsampled 400 x 879 lossless WebP runtime derivative is `public/art/abode/plaque-jade.webp` (273,684 bytes; SHA-256: `888d708b3a898ade0d302f2a39bf522546eb61aaff9fb799662a9b257d6d2e20`). There are no baked letters. The former plaque remains as historical source art but is not preloaded or shipped by the new build.
+
+The live tablet uses the same exact cave-roof mount, unit pan factor, and natural raster aspect across paint/WebGL and viewport changes. Its desired footprint is 76-126 CSS pixels high, capped by available vertical mount space, with a broader face and at least a 44-pixel touch target. A native five-row ABODE label uses the locally installed ComicNeueSansID body face when present (the existing public fallback chain otherwise), remains centered in the clear dark panel, and does not intercept the cave's existing pointer and keyboard navigation. The world paint is unchanged.

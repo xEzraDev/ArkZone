@@ -23,14 +23,18 @@
 <main inert aria-busy="true" id="ark-app" class="game-shell" aria-label="ArkZone cultivation game" data-view="city">
   <header class="player-rail" aria-label="Player status">
     <div class="player-id">
-      <span class="sigil" aria-hidden="true" lang="zh">修</span>
-      <div class="player-info"><span class="player-title">Wandering Cultivator</span>
-        <div class="rank-line"><strong id="record-realm" class="realm-tag">Mortal</strong><span class="mastery-tag"><span aria-hidden="true">/</span> <span class="sr-only">Sword mastery: </span><span id="record-mastery">Third Rate Swordsman I</span></span></div>
+      <div class="player-avatar" aria-hidden="true"><span class="avatar-portrait"></span></div>
+      <div class="player-info">
+        <span class="player-title">Wandering Cultivator</span>
+        <strong id="record-realm" class="realm-tag">Mortal</strong>
+        <div class="qi-resource" title="0 Qi">
+          <span class="qi-icon" aria-hidden="true"></span>
+          <strong id="hud-qi" aria-hidden="true" data-value="0" title="0 Qi">0</strong>
+          <span id="hud-qi-full" class="sr-only">0 Qi</span>
+        </div>
+        <span class="sr-only">Sword mastery: <span id="record-mastery">Third Rate Swordsman I</span></span>
+        <span class="sr-only">Vitality: <span id="record-hp">100 / 100</span></span>
       </div>
-    </div>
-    <div class="resources">
-      <div class="resource"><span>Qi</span><strong id="hud-qi">0</strong></div>
-      <div class="resource"><span>Vitality</span><strong id="record-hp">100 / 100</strong></div>
     </div>
   </header>
   <section id="city-lobby" class="world-area city-lobby" aria-labelledby="city-name">
@@ -61,6 +65,7 @@
   <div class="bottom-rail" aria-hidden="true">
     <span class="bottom-rail-flow"></span>
     <span class="bottom-rail-flow bottom-rail-flow-right"></span>
+    <div class="dock-slots" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
   </div>
 </main>
 <script type="module" src="./src/main.mjs"></script>
