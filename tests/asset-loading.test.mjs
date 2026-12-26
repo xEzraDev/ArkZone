@@ -11,7 +11,7 @@ const base='https://example.invalid/ArkZone/';
 test('required art exists and covers both scenes, transparent frame, actions, and no retired panel', async()=>{
   assert.equal(REQUIRED_ART.length,15);
   assert.equal(REQUIRED_ART.length,new Set(REQUIRED_ART).size,'duplicate asset');
-  for(const key of ['art/abode/city.jpg','art/abode/cave-match.webp','art/abode/plaque.webp','art/interior/cave-portrait.jpg','art/interior/cave.webp','art/interior/back.webp','art/interior/qi-frame-thin.webp','art/interior/qi-cavity-thin.webp','art/interior/cultivate-button.webp','art/interior/breakthrough-button-jade.webp','art/hud/bar.webp','art/hud/bottom-rail.webp'])assert.ok(REQUIRED_ART.includes(key),key);
+  for(const key of ['art/abode/city.jpg','art/abode/cave-match.webp','art/abode/plaque.webp','art/interior/cave-portrait.jpg','art/interior/cave.webp','art/interior/back.webp','art/interior/qi-frame-thin.webp','art/interior/qi-cavity-thin.webp','art/interior/cultivate-button-ink.webp','art/interior/breakthrough-button-ink.webp','art/hud/bar.webp','art/hud/bottom-rail.webp'])assert.ok(REQUIRED_ART.includes(key),key);
   assert.ok(!REQUIRED_ART.includes('art/interior/panel.webp'));
   assert.ok(!REQUIRED_ART.includes('art/interior/qi-frame.webp'));
   assert.ok(!REQUIRED_ART.includes('art/interior/qi-frame-new.webp'));
@@ -19,6 +19,8 @@ test('required art exists and covers both scenes, transparent frame, actions, an
   assert.ok(!REQUIRED_ART.includes('art/interior/qi-frame-long.webp'));
   assert.ok(!REQUIRED_ART.includes('art/interior/qi-cavity-long.webp'));
   assert.ok(!REQUIRED_ART.includes('art/interior/breakthrough-button.webp'));
+  assert.ok(!REQUIRED_ART.includes('art/interior/breakthrough-button-jade.webp'));
+  assert.ok(!REQUIRED_ART.includes('art/interior/cultivate-button.webp'));
   await Promise.all(REQUIRED_ART.map(path=>access(new URL('../public/'+path,import.meta.url))));
 });
 test('original and extended Qi frame and masks match the approved lossless textures',async()=>{
@@ -28,11 +30,26 @@ test('original and extended Qi frame and masks match the approved lossless textu
    ['qi-frame-long.webp',108058,'88955946a31e67e59d92b2b3f6316bf9d56160445b3636b5ea687a2ceb5bb664'],
    ['qi-cavity-long.webp',5978,'ed648f480ec3eb51950987d496086eb49647302005512132ce73af5041a223dd'],
    ['qi-frame-thin.webp',82658,'f36196e458e01a4129f193c4519e41f5a75fcfcca33b033907ce9d5571d13a65'],
-   ['qi-cavity-thin.webp',8154,'1fc344d5cb5310b65ca8dcfbbb6c1f2d88c2b906df1921bf76cda61c972d29d9'],
-   ['breakthrough-button-jade.webp',114732,'05f7f9c992032f4f5e5cfb4b454f731adcabe417717304c6284422886d44745c']
+   ['qi-cavity-thin.webp',8154,'1fc344d5cb5310b65ca8dcfbbb6c1f2d88c2b906df1921bf76cda61c972d29d9']
   ]){
    const bytes=await readFile(new URL('../public/art/interior/'+path,import.meta.url));
    assert.equal(bytes.length,length,path);assert.equal(createHash('sha256').update(bytes).digest('hex'),sha,path);
+  }
+});
+test('both approved action plaques are exact 3:1 lossless transparent derivatives',async()=>{
+  for(const [path,length,sha] of [
+    ['cultivate-button-ink.webp',113358,'d0d3cddeaefdb3c72fc2c31b019927031bece80ba97681ff0fd1893e8ecc9a69'],
+    ['breakthrough-button-ink.webp',123308,'e8a9edd61108bf636ef9ad6dac799c344bd097ba8c735e5b481aa9ad9642c8f5'],
+  ]){
+    const bytes=await readFile(new URL('../public/art/interior/'+path,import.meta.url));
+    assert.equal(bytes.length,length,path);
+    assert.equal(createHash('sha256').update(bytes).digest('hex'),sha,path);
+    assert.equal(bytes.toString('ascii',8,16),'WEBPVP8L',path);
+    assert.equal(bytes[20],0x2f,path);
+    const dimensions=bytes.readUInt32LE(21);
+    assert.equal((dimensions&0x3fff)+1,768,path);
+    assert.equal(((dimensions>>>14)&0x3fff)+1,256,path);
+    assert.equal((dimensions>>>28)&1,1,'alpha-bearing lossless webp');
   }
 });
 test('header WOFF2 is the supplied OFL face and personal-use body typeface stays local',async()=>{

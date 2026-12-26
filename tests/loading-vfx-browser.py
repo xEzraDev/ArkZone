@@ -15,7 +15,7 @@ p.add_argument('--dist',type=Path,required=True);p.add_argument('--out-dir',type
 p.add_argument('--browser',default=os.environ.get('CHROMIUM_EXECUTABLE'));args=p.parse_args()
 out=args.out_dir;out.mkdir(parents=True,exist_ok=True)
 target='art/interior/qi-cavity-thin.webp'
-manifest=['art/abode/'+s for s in ('city.jpg','far-match.webp','cave-match.webp','plaque.webp','fore-match.webp')]+['art/hud/bar.webp','art/hud/bottom-rail.webp']+['art/interior/'+s for s in ('cave-portrait.jpg','cave.webp','meditator.webp','back.webp','qi-frame-thin.webp','qi-cavity-thin.webp','cultivate-button.webp','breakthrough-button-jade.webp')]
+manifest=['art/abode/'+s for s in ('city.jpg','far-match.webp','cave-match.webp','plaque.webp','fore-match.webp')]+['art/hud/bar.webp','art/hud/bottom-rail.webp']+['art/interior/'+s for s in ('cave-portrait.jpg','cave.webp','meditator.webp','back.webp','qi-frame-thin.webp','qi-cavity-thin.webp','cultivate-button-ink.webp','breakthrough-button-ink.webp')]
 gate="[data-state=ready]#asset-loader[hidden]"
 class Source(SimpleHTTPRequestHandler):
  def log_message(self,*args):pass
@@ -46,7 +46,7 @@ def enter(pg):
  pg.touchscreen.tap(x,y);pg.wait_for_function("document.querySelector('#ark-app').dataset.view==='abode' && document.querySelector('#interior-landscape').dataset.sceneAssets==='ready'")
 def alpha_checks():
  result={}
- for name in ['art/hud/bottom-rail.webp','art/abode/cave-match.webp','art/abode/plaque.webp','art/interior/back.webp','art/interior/qi-frame-thin.webp',target,'art/interior/cultivate-button.webp','art/interior/breakthrough-button-jade.webp']:
+ for name in ['art/hud/bottom-rail.webp','art/abode/cave-match.webp','art/abode/plaque.webp','art/interior/back.webp','art/interior/qi-frame-thin.webp',target,'art/interior/cultivate-button-ink.webp','art/interior/breakthrough-button-ink.webp']:
   raw=(args.dist/name).read_bytes();im=Image.open(io.BytesIO(raw));assert 'A' in im.getbands(),name
   a=im.getchannel('A');w,h=a.size;hist=a.histogram();corners=[a.getpixel((x,y)) for x in [0,w-1] for y in [0,h-1]]
   assert max(corners)==0 and hist[0] and sum(hist[220:])>10,(name,corners,hist[0])

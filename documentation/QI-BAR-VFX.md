@@ -91,3 +91,14 @@ The redesigned Breakthrough action reuses the silver smoke, metallic frame and e
 | ma-shan-zheng-latin.woff2 | 12,488 | 23578f412c173b6ca8e5b6aa9de31b67a0f821599d38c3050748051ed9832b5e |
 
 The owner-supplied Ma Shan Zheng Latin WOFF2 is bundled under its [SIL Open Font License](../public/fonts/ma-shan-zheng-OFL.txt) for headings and Abode sign lettering; unsupported glyphs use the font stack's system fallback. ComicNeueSansID (Dominique Idiart) is the first-choice normal text face **only when locally installed**. Its [author listing](https://www.dafont.com/comicneuesansid.font) specifies personal use, and the provided TTF contains no license granting public redistribution. It is deliberately not bundled or fetched by the website. Devices without that installed face use the explicitly defined Comic Neue, Comic Sans MS and system font fallback chain. A private browser font fixture can use the owner's existing TTF without adding it to the project or public release.
+
+## Original matched Cultivate and Breakthrough plaques
+
+The owner approved two newly generated and matching 2172 x 724 RGBA action plaques: cool jade/silver with peaceful Qi wisps for Cultivate, and aged gold/amber for Breakthrough. The artwork is independent of the gauge frame. Both whole transparent canvases are reduced uniformly to 768 x 256 (3:1) and exported as lossless WebP; neither crop nor anisotropic resize is applied. The exact source PNGs are retained privately, and `scripts/prepare-action-buttons.py` verifies their SHA-256 before deriving the web assets.
+
+| Active asset | Bytes | SHA-256 |
+| --- | ---: | --- |
+| cultivate-button-ink.webp | 113,358 | d0d3cddeaefdb3c72fc2c31b019927031bece80ba97681ff0fd1893e8ecc9a69 |
+| breakthrough-button-ink.webp | 123,308 | e8a9edd61108bf636ef9ad6dac799c344bd097ba8c735e5b481aa9ad9642c8f5 |
+
+The buttons share a compact 156 x 52px target (144 x 48px in short landscape), with a 44px minimum interaction height and CSS `contain` art scaling. The dark centers remain clear for the existing live HTML labels, accessible names, focus outlines, and state rules. Only these two artwork IDs and their layout sizing change; the prior plaques remain as source/history but are omitted from the active manifest. The existing 16:1 Qi bar, cave artwork, font configuration, and realm progression are preserved.

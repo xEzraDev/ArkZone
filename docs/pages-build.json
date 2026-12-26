@@ -33,9 +33,9 @@
       "bytes": 3288,
       "sha256": "083d4f3987d83a11b358a5b38a5231875321c99ca56c15ac04a1a78a78906b48"
     },
-    "art/interior/breakthrough-button-jade.webp": {
-      "bytes": 114732,
-      "sha256": "05f7f9c992032f4f5e5cfb4b454f731adcabe417717304c6284422886d44745c"
+    "art/interior/breakthrough-button-ink.webp": {
+      "bytes": 123308,
+      "sha256": "e8a9edd61108bf636ef9ad6dac799c344bd097ba8c735e5b481aa9ad9642c8f5"
     },
     "art/interior/cave-portrait.jpg": {
       "bytes": 357685,
@@ -45,9 +45,9 @@
       "bytes": 241028,
       "sha256": "53bb2750c91ab7a667847493a454bbdb7f595eb96987e013716d5b66414a14c5"
     },
-    "art/interior/cultivate-button.webp": {
-      "bytes": 13406,
-      "sha256": "dd5e373979225a2b5e237ee280522fbf96f2ffeb131ccdc5a21106acf2142c4f"
+    "art/interior/cultivate-button-ink.webp": {
+      "bytes": 113358,
+      "sha256": "d0d3cddeaefdb3c72fc2c31b019927031bece80ba97681ff0fd1893e8ecc9a69"
     },
     "art/interior/meditator.webp": {
       "bytes": 78098,
@@ -61,13 +61,13 @@
       "bytes": 82658,
       "sha256": "f36196e458e01a4129f193c4519e41f5a75fcfcca33b033907ce9d5571d13a65"
     },
-    "assets/index-CYiYJk3L.css": {
-      "bytes": 14935,
-      "sha256": "cea3f8db00076e58edf4bec807287b034747273cbf213409327550cff066aa05"
+    "assets/index-CLZXvuBR.css": {
+      "bytes": 14782,
+      "sha256": "49e8196820ba68c873c81bb9772970e18ed7a19cb0f7415f0f1d2bdd5fe940d3"
     },
-    "assets/index-DdcyUr0C.js": {
-      "bytes": 48792,
-      "sha256": "afa84bd0e7c371cbbb49432f5560782e1cb8ad1a627fc8917b81ec2574abac43"
+    "assets/index-CR3WRfjd.js": {
+      "bytes": 48798,
+      "sha256": "aff809daada0b11430c37ee7c5bf81c569f577feff37fba1c14f9bfaef53c335"
     },
     "assets/three.module-Dcbj-bkz.js": {
       "bytes": 704691,
@@ -83,7 +83,7 @@
     },
     "index.html": {
       "bytes": 4007,
-      "sha256": "c3770a8eaad7889d2025f844292887800a1d9e21947ade2f6cf01956898298bb"
+      "sha256": "36a9e510a8905d2be127242fffe5c0d5f4d1705b3227f8e03470edfccd42abc8"
     },
     "third-party/three-LICENSE.txt": {
       "bytes": 1081,

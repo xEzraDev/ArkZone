@@ -2,6 +2,7 @@
 import argparse
 import io
 import json
+import math
 import os
 from mimetypes import guess_type
 from pathlib import Path
@@ -20,6 +21,8 @@ if args.local_body_font:assert args.local_body_font.is_file() and args.local_bod
 mask=Image.open(dist/'art/interior/qi-cavity-thin.webp').convert('RGBA').getchannel('A')
 frame=Image.open(dist/'art/interior/qi-frame-thin.webp').convert('RGBA')
 assert mask.size==frame.size==(3328,208)
+action_art={name:Image.open(dist/f'art/interior/{name}-button-ink.webp').convert('RGBA') for name in ('cultivate','breakthrough')}
+assert all(im.size==(768,256) and im.getchannel('A').getextrema()==(0,255) for im in action_art.values())
 url='http://arkzone.test/ArkZone/?scenePhase=.5'
 entry=next((dist/'assets').glob('index-*.js'))
 js=entry.read_text(encoding='utf8');needle='now:()=>performance.now()'
@@ -38,8 +41,17 @@ def geometry(pg,label,action=None):
     if action:
         btn=pg.locator('[data-action="'+action+'"]')
         assert btn.is_visible() and btn.is_enabled()
-        if action=='breakthrough':assert btn.evaluate("e=>{let s=getComputedStyle(e);return s.backgroundImage.includes('breakthrough-button-jade.webp')&&s.backgroundSize==='contain'}"),'wrong breakthrough artwork or distorted background'
+        paint=btn.evaluate("""e=>{let s=getComputedStyle(e),r=e.getBoundingClientRect(),t=document.createRange();
+          t.selectNodeContents(e);let l=t.getBoundingClientRect();return {image:s.backgroundImage,size:s.backgroundSize,position:s.backgroundPosition,
+          box:[r.x,r.y,r.width,r.height],label:[l.x,l.y,l.width,l.height],font:s.fontFamily}}""")
+        assert f'{action}-button-ink.webp' in paint['image'] and paint['size']=='contain' and paint['position']=='50% 50%',('wrong action artwork or nonuniform scaling',action,paint)
         bounds=btn.bounding_box();assert bounds['height']>=43.9 and bounds['width']>=43.9,bounds
+        assert abs(bounds['width']/bounds['height']-3)<.03 and bounds['width']<=156.1,('not compact 3:1',label,paint)
+        if label=='compact':assert bounds['width']<=144.1 and bounds['height']<=48.1,paint
+        x,y,w,h=paint['box'];tx,ty,tw,th=paint['label']
+        assert tw<=w*.76 and abs((tx+tw/2)-(x+w/2))<1.5 and abs((ty+th/2)-(y+h/2))<2.5,('action label exceeds clear central field',paint)
+        assert paint['font'].startswith('ComicNeueSansID'),paint
+        b['button']=paint
         assert btn.evaluate("""e=>{let r=e.getBoundingClientRect();return e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))}"""),'covered action'
     if label=='desktop':
         # User's marked area is roughly x588-1337, y609-663. Account for
@@ -79,6 +91,36 @@ def empty_proof(pg):
     assert changed>.9*(core[2]-core[0])*(core[3]-core[1]) and brightness<100,('missing dark empty track',changed,brightness)
     assert outside<=max(2,round(len(pts)*.01)),('empty material spills',outside,len(pts))
     return {'brightness':round(brightness,2),'changedPixels':len(pts),'outside':outside}
+
+def button_proof(pg,label,action):
+    # Compare the actual browser-rendered artwork against an independently
+    # composited proportional source over a known neutral underlay. Preserve
+    # the real HUD size/placement; only suppress text for this paint sample.
+    button=pg.locator(f'[data-action="{action}"]')
+    style=pg.add_style_tag(content='.action-seal{background-color:rgb(20,29,37)!important;filter:none!important;color:transparent!important;text-shadow:none!important}')
+    try:
+        composite(pg)
+        bounds=button.bounding_box()
+        x,y,w,h=(bounds[k] for k in ('x','y','width','height'))
+        clip=(math.ceil(x),math.ceil(y),math.floor(x+w),math.floor(y+h))
+        # Capture only integer pixels fully inside the fractional CSS box:
+        # locator screenshots may include a one-pixel strip of the cave.
+        actual=Image.open(io.BytesIO(pg.screenshot(animations='allow'))).convert('RGB').crop(clip)
+    finally:style.evaluate('e=>e.remove()');composite(pg)
+    source=action_art[action].resize((round(w),round(h)),Image.Resampling.LANCZOS)
+    expected=Image.new('RGBA',source.size,(20,29,37,255));expected.alpha_composite(source)
+    projection=(1,0,clip[0]-x,0,1,clip[1]-y)
+    expected=expected.convert('RGB').transform(actual.size,Image.Transform.AFFINE,projection,Image.Resampling.BILINEAR)
+    diff=ImageStat.Stat(ImageChops.difference(actual,expected))
+    mae=sum(diff.mean)/3
+    painted=changed_pixels(actual,Image.new('RGB',actual.size,(20,29,37)))
+    expected_alpha=source.getchannel('A').transform(actual.size,Image.Transform.AFFINE,projection,Image.Resampling.BILINEAR)
+    spills=sum(expected_alpha.getpixel(p)<=3 for p in painted)
+    actual.save(out/(label+'-'+action+'-paint.png'))
+    expected.save(out/(label+'-'+action+'-reference.png'))
+    assert mae<8 and len(painted)>actual.width*actual.height*.25,('button not actually painted or stretched',label,action,mae,len(painted))
+    assert spills<=max(3,round(len(painted)*.03)),('button spills outside alpha',label,action,spills)
+    return {'box':[w,h],'sample':list(actual.size),'meanRgbError':round(mae,3),'painted':len(painted),'outside':spills}
 
 def fill_proof(pg,label,ratio):
     # Isolate the actual fluid on a fixed underlay. Hiding a WebGL layer can
@@ -161,14 +203,14 @@ def play(browser,label,w,h,mode,reduce):
           if(Math.abs(n-col)<28){window.__qaSimulationReads++;return t}return real()
           }});window.__qaAdvance=ms=>{t+=ms}}""",[entry.name,line,column])
         pg.wait_for_function('window.__qaSimulationReads>0',timeout=6000)
-        progress(0,60,1);pg.screenshot(path=out/(label+'-empty.png'));result={'fonts':font_proof,'initialLayout':geometry(pg,label,'cultivate'),'emptyTrack':empty_proof(pg),'empty':fill_proof(pg,label+'-empty',0)}
+        progress(0,60,1);pg.screenshot(path=out/(label+'-empty.png'));result={'fonts':font_proof,'initialLayout':geometry(pg,label,'cultivate'),'cultivatePaint':button_proof(pg,label,'cultivate'),'emptyTrack':empty_proof(pg),'empty':fill_proof(pg,label+'-empty',0)}
         pg.screenshot(path=out/(label+'-empty.png'))
         pg.get_by_role('button',name='Cultivate',exact=True).click()
         advance(30000);progress(30,60,1);geometry(pg,label)
         assert not pg.get_by_role('button',name='Breakthrough').is_visible()
         result['half']=fill_proof(pg,label+'-half',.5);pg.screenshot(path=out/(label+'-half.png'))
         advance(30000);progress(60,60,1)
-        result['readyLayout']=geometry(pg,label,'breakthrough');result['full']=fill_proof(pg,label+'-full',1)
+        result['readyLayout']=geometry(pg,label,'breakthrough');result['breakthroughPaint']=button_proof(pg,label,'breakthrough');result['full']=fill_proof(pg,label+'-full',1)
         pg.screenshot(path=out/(label+'-ready.png'))
         pg.get_by_role('button',name='Breakthrough').click();progress(0,300,2)
         assert pg.locator('#record-realm').inner_text()=='Breath Gathering'

@@ -54,8 +54,8 @@ export function mountUI(engine) {
     atHome=true;root.dataset.view='abode';interior.hidden=false;
     if(!room) {
       interior.style.setProperty('--back-art',art('interior/back.webp'));
-      interior.style.setProperty('--cultivate-art',art('interior/cultivate-button.webp'));
-      interior.style.setProperty('--breakthrough-art',art('interior/breakthrough-button-jade.webp'));
+      interior.style.setProperty('--cultivate-art',art('interior/cultivate-button-ink.webp'));
+      interior.style.setProperty('--breakthrough-art',art('interior/breakthrough-button-ink.webp'));
       room=mountInterior(stage,{hud:el('cultivation-panel')});
     }
     room.setActive(true);gain.observe(engine.getView(),true);

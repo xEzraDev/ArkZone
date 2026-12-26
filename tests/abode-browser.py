@@ -125,8 +125,10 @@ def cultivation_layout(pg,w,h,notch,action=None):
   assert button.get_attribute('type')=='button'
   # Require the requested generated raster in the visible button's paint tree, not only in the network log.
   srcs=button.evaluate("""e=>[e,...e.querySelectorAll('*')].flatMap(n=>[n.currentSrc,...[null,'::before','::after'].map(p=>getComputedStyle(n,p).backgroundImage)]).filter(Boolean)""")
-  art_name='breakthrough-button-jade.webp' if action=='breakthrough' else 'cultivate-button.webp'
+  art_name='breakthrough-button-ink.webp' if action=='breakthrough' else 'cultivate-button-ink.webp'
   assert any(art_name in u for u in srcs),('button does not paint its own art',action,srcs)
+  assert button.evaluate("e=>getComputedStyle(e).backgroundSize==='contain'"),'action artwork must scale uniformly'
+  assert abs(box[2]/box[3]-3)<.06 and box[2]<=156.1,('noncompact or distorted action plaque',box)
   assert re.search(action,button.get_attribute('aria-label') or button.inner_text(),re.I),('missing accessible name',action)
   info['button']=box
  return info
@@ -457,7 +459,7 @@ def case(browser,label,w,h,webgl,phase,mobile,notch=None):
   check(not pg.evaluate('window.__qaStorageAttempts'),'storage access even without cultivation')
   check(all(u.startswith(url) for u in seen),'request outside tested Pages subdirectory',seen,url)
   if 'journey' in info:
-   for suffix in ['meditator.webp','cave-portrait.jpg' if h>w else 'cave.webp','qi-frame-thin.webp','qi-cavity-thin.webp','back.webp','cultivate-button.webp','breakthrough-button-jade.webp']:
+   for suffix in ['meditator.webp','cave-portrait.jpg' if h>w else 'cave.webp','qi-frame-thin.webp','qi-cavity-thin.webp','back.webp','cultivate-button-ink.webp','breakthrough-button-ink.webp']:
     check(any(u.endswith('/'+suffix) for u in seen),'not loaded real artwork',suffix,seen)
    check(not any(u.endswith('/panel.webp') or u.endswith('/cave-portrait.webp') or u.endswith('/art/interior/qi-frame.webp') for u in seen),'obsolete portrait requested')
    info['journey']['interiorAssetRequests']=sorted({u.split('/ArkZone/')[-1] for u in seen if '/art/interior/' in u})
