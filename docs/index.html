@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#192d2a">
   <title>ArkZone · Quiet Reach</title>
-  <script type="module" crossorigin src="./assets/index-D2U2ROH6.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-2FKixw76.css">
+  <script type="module" crossorigin src="./assets/index-Djpt3sTd.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-DYracXkG.css">
 </head>
 <body>
 <section id="asset-loader" data-state="loading" aria-labelledby="load-name" aria-describedby="asset-load-note">
@@ -43,11 +43,14 @@
     <button id="back-to-city" class="back-button" type="button" aria-label="Back to city"><span aria-hidden="true"></span></button>
     <div id="cultivation-panel" role="group" aria-label="Cultivation">
       <div id="cultivation-meter">
-        <div class="qi-gauge">
+        <div class="qi-gauge" data-qi-renderer="dom">
+          <div class="qi-material-fallback" aria-hidden="true"></div>
           <progress id="qi-progress" aria-label="Cultivation Qi" value="0" max="60"></progress>
-          <span id="qi-progress-text" aria-hidden="true">0 / 60</span>
         </div>
-        <span id="qi-rate">+1/s Qi</span>
+        <div class="qi-readout">
+          <span id="qi-progress-text" aria-hidden="true">0 / 60</span>
+          <span id="qi-rate">+1/s Qi</span>
+        </div>
       </div>
       <div class="action-row">
         <button type="button" class="action-seal cultivate-button" data-action="cultivate">Cultivate</button>

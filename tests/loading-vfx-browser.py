@@ -14,8 +14,8 @@ p=argparse.ArgumentParser(description=__doc__)
 p.add_argument('--dist',type=Path,required=True);p.add_argument('--out-dir',type=Path,required=True)
 p.add_argument('--browser',default=os.environ.get('CHROMIUM_EXECUTABLE'));args=p.parse_args()
 out=args.out_dir;out.mkdir(parents=True,exist_ok=True)
-target='art/interior/qi-frame.webp'
-manifest=['art/abode/'+s for s in ('city.jpg','far-match.webp','cave-match.webp','plaque.webp','fore-match.webp')]+['art/hud/bar.webp','art/hud/bottom-rail.webp']+['art/interior/'+s for s in ('cave-portrait.jpg','cave.webp','meditator.webp','back.webp','qi-frame.webp','cultivate-button.webp','breakthrough-button.webp')]
+target='art/interior/qi-cavity-mask.webp'
+manifest=['art/abode/'+s for s in ('city.jpg','far-match.webp','cave-match.webp','plaque.webp','fore-match.webp')]+['art/hud/bar.webp','art/hud/bottom-rail.webp']+['art/interior/'+s for s in ('cave-portrait.jpg','cave.webp','meditator.webp','back.webp','qi-frame-new.webp','qi-cavity-mask.webp','cultivate-button.webp','breakthrough-button.webp')]
 gate="[data-state=ready]#asset-loader[hidden]"
 class Source(SimpleHTTPRequestHandler):
  def log_message(self,*args):pass
@@ -46,12 +46,12 @@ def enter(pg):
  pg.touchscreen.tap(x,y);pg.wait_for_function("document.querySelector('#ark-app').dataset.view==='abode' && document.querySelector('#interior-landscape').dataset.sceneAssets==='ready'")
 def alpha_checks():
  result={}
- for name in ['art/hud/bottom-rail.webp','art/abode/cave-match.webp','art/abode/plaque.webp','art/interior/back.webp',target,'art/interior/cultivate-button.webp','art/interior/breakthrough-button.webp']:
+ for name in ['art/hud/bottom-rail.webp','art/abode/cave-match.webp','art/abode/plaque.webp','art/interior/back.webp','art/interior/qi-frame-new.webp',target,'art/interior/cultivate-button.webp','art/interior/breakthrough-button.webp']:
   raw=(args.dist/name).read_bytes();im=Image.open(io.BytesIO(raw));assert 'A' in im.getbands(),name
   a=im.getchannel('A');w,h=a.size;hist=a.histogram();corners=[a.getpixel((x,y)) for x in [0,w-1] for y in [0,h-1]]
   assert max(corners)==0 and hist[0] and sum(hist[220:])>10,(name,corners,hist[0])
   d={'size':[w,h],'sha256':hashlib.sha256(raw).hexdigest(),'corners':corners,'alphaZeroPct':round(hist[0]*100/(w*h),2)}
-  if name==target:
+  if name=='art/interior/qi-frame-new.webp':
    roi=a.crop((round(w*.19),round(h*.39),round(w*.81),round(h*.60)))
    prop=roi.histogram()[0]/(roi.width*roi.height)
    assert prop>.75,('frame has a baked solid field',prop);d['centralOpeningZeroAlphaPct']=round(prop*100,2)
@@ -79,7 +79,8 @@ def dock_paint(pg,reduced):
   alpha=visible_alpha(pg,args.dist,out,'reduced-alpha')
   return {'staticEqualPixels':a.width*a.height,'noWebGL':True,'terrainAlpha':alpha}
  ticks=index();assert len(ticks)==2,ticks
- pg.wait_for_timeout(160);later=index();assert len(later)==2 and all(b>a for a,b in zip(ticks,later)),(ticks,later)
+ pg.wait_for_function('''ticks=>{const a=[...document.querySelector('.bottom-rail').getAnimations({subtree:true})].filter(x=>x.animationName==='rail-flow-breath').map(x=>x.currentTime);return a.length===2&&a.every((v,i)=>v>ticks[i])}''',arg=ticks,timeout=6000)
+ later=index();assert len(later)==2 and all(b>a for a,b in zip(ticks,later)),(ticks,later)
  def seek(t):dock.evaluate("(e,t)=>{for(const a of e.getAnimations({subtree:true}).filter(x=>x.animationName==='rail-flow-breath')){a.pause();a.currentTime=t}return new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))}",t)
  # Preserve one actually rendered terrain frame behind the HUD to isolate
  # energy from intentional city atmospheric movement during the sample.
@@ -185,7 +186,7 @@ try:
     ctx=b.new_context(viewport={'width':390,'height':844},is_mobile=True,has_touch=True,device_scale_factor=1,reduced_motion='reduce' if mode=='retry' else 'no-preference')
     ctx.add_init_script("let old=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(k,...a){return k.includes('webgl')?null:old.call(this,k,...a)}")
     ctx.add_init_script("""window.__decoded=[];const decode=HTMLImageElement.prototype.decode;HTMLImageElement.prototype.decode=async function(){const r=await decode.call(this);const path=new URL(this.src,location.href).pathname; if(path.includes('/art/'))window.__decoded.push(path);"""
-      + ("""if(path.endsWith('/art/interior/qi-frame.webp')){window.__releaseKnownDecodeReady=true; await new Promise(resolve=>{window.__releaseKnownDecode=resolve});}""" if mode=='held' else '')
+      + ("""if(path.endsWith('/art/interior/qi-cavity-mask.webp')){window.__releaseKnownDecodeReady=true; await new Promise(resolve=>{window.__releaseKnownDecode=resolve});}""" if mode=='held' else '')
       + """return r}""")
     pg=ctx.new_page();errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))
     server.fail_once=mode=='retry';server.requests.clear()
@@ -206,7 +207,7 @@ try:
     decoded=pg.evaluate('window.__decoded.slice()')
     assert not [n for n in manifest if '/ArkZone/'+n not in decoded],decoded
     assert not any(s.endswith('panel.webp') for s in server.requests)
-    results[mode]={'whileBlocked':before,'after':after,'decodedAtReady':len(set(decoded)),'frameRequests':server.requests[target]}
+    results[mode]={'whileBlocked':before,'after':after,'decodedAtReady':len(set(decoded)),'maskRequests':server.requests[target]}
     results[mode]['bottomRail']=dock_paint(pg,mode=='retry')
     results[mode]['motion']=vfx(pg,mode=='retry');assert not errs,errs
     ctx.close();print('PASS',mode,results[mode],flush=True)

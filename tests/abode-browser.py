@@ -106,19 +106,20 @@ def cultivation_layout(pg,w,h,notch,action=None):
  assert back.evaluate("e=>e.parentElement.id==='abode-interior'"),'Back is attached to the Qi controls, not the cave'
  assert not re.search(r'(?im)^\s*abode\s*$',pg.locator('#abode-interior').inner_text()),'visible Abode label still present'
  assert pg.locator('#cultivation-meter').is_visible() and pg.locator('#qi-progress').is_visible()
- char,bar,rate=(bounds(pg.locator(sel)) for sel in ('.interior-meditator','#qi-progress','#qi-rate'))
+ char,bar,rate,readout=(bounds(pg.locator(sel)) for sel in ('.interior-meditator','.qi-gauge','#qi-rate','.qi-readout'))
  dock_top=bounds(pg.locator('.bottom-rail'))[1]
  assert rate[1]+rate[3]<=dock_top+.65,('Qi rate occluded by bottom rail',rate,dock_top)
  center=lambda r:r[0]+r[2]/2
- assert abs(center(char)-center(bar))<=9 and abs(center(bar)-center(rate))<=3,('Qi controls off-center',char,bar,rate)
- assert char[1]+char[3]<=bar[1]+1 and bar[1]+bar[3]<=rate[1]+1,('wrong Qi stack order',char,bar,rate)
+ assert abs(center(char)-center(bar))<=9 and abs(center(bar)-center(readout))<=3,('Qi controls off-center',char,bar,readout)
+ assert abs(bar[2]/bar[3]-4)<.1,('new frame distorted',bar)
+ assert char[1]+char[3]<=bar[1]+1 and bar[1]+bar[3]<=readout[1]+1,('wrong Qi stack order',char,bar,readout)
  paint=pg.locator('.qi-gauge').evaluate("""g=>{let bg=(el,pseudo=null)=>[getComputedStyle(el,pseudo).backgroundColor,getComputedStyle(el,pseudo).backgroundImage];return {frame:bg(g,'::after'),container:bg(document.querySelector('#cultivation-meter')),gauge:bg(g),track:bg(document.querySelector('#qi-progress')),panel:bg(document.querySelector('#cultivation-panel'))}}""")
- assert 'qi-frame.webp' in paint['frame'][1],('missing frame in actual paint',paint)
+ assert 'qi-frame-new.webp' in paint['frame'][1],('missing frame in actual paint',paint)
  for key in ['panel','container','gauge','track']:assert paint[key]==['rgba(0, 0, 0, 0)','none'],('unexpected baked gauge backdrop',key,paint)
- info={'back':backbox,'rail':top,'figure':char,'bar':bar,'rate':rate,'gaugePaint':paint}
+ info={'back':backbox,'rail':top,'figure':char,'bar':bar,'rate':rate,'readout':readout,'gaugePaint':paint}
  if action:
   button=pg.locator(f'[data-action="{action}"]');button_size(button,w,h,notch);box=bounds(button)
-  assert abs(center(bar)-center(box))<=3 and rate[1]+rate[3]<=box[1]+1,('action is not centered below rate',bar,rate,box)
+  assert abs(center(bar)-center(box))<=3 and readout[1]+readout[3]<=box[1]+1,('action is not centered below rate',bar,rate,box)
   assert box[1]+box[3]<=dock_top+.65,('action intersects visible bottom dock',box,dock_top)
   assert button.get_attribute('type')=='button'
   # Require the requested generated raster in the visible button's paint tree, not only in the network log.
@@ -195,7 +196,7 @@ def cave_registration(pg,portrait):
  check(max(abs(a-b) for a,b in zip(source_seat,seat))<.35,'meditator lost its painted seat',seat,source_seat,art)
  # UI remains in the clear foreground, below the painted lip, not on the dais.
  projected_base=y+h*dais_base/sy
- bar=bounds(pg.locator('#qi-progress'))
+ bar=bounds(pg.locator('.qi-gauge'))
  check(bar[1]>=projected_base-1,'Qi bar moved onto painted dais',bar,projected_base)
  return {'file':art[0],'decodedSize':[sx,sy],'sourceSeat':seat,'projectedDaisBase':projected_base,'barY':bar[1]}
 
@@ -451,9 +452,9 @@ def case(browser,label,w,h,webgl,phase,mobile,notch=None):
   check(not pg.evaluate('window.__qaStorageAttempts'),'storage access even without cultivation')
   check(all(u.startswith(url) for u in seen),'request outside tested Pages subdirectory',seen,url)
   if 'journey' in info:
-   for suffix in ['meditator.webp','cave-portrait.jpg' if h>w else 'cave.webp','qi-frame.webp','back.webp','cultivate-button.webp','breakthrough-button.webp']:
+   for suffix in ['meditator.webp','cave-portrait.jpg' if h>w else 'cave.webp','qi-frame-new.webp','qi-cavity-mask.webp','back.webp','cultivate-button.webp','breakthrough-button.webp']:
     check(any(u.endswith('/'+suffix) for u in seen),'not loaded real artwork',suffix,seen)
-   check(not any(u.endswith('/panel.webp') or u.endswith('/cave-portrait.webp') for u in seen),'obsolete portrait requested')
+   check(not any(u.endswith('/panel.webp') or u.endswith('/cave-portrait.webp') or u.endswith('/art/interior/qi-frame.webp') for u in seen),'obsolete portrait requested')
    info['journey']['interiorAssetRequests']=sorted({u.split('/ArkZone/')[-1] for u in seen if '/art/interior/' in u})
   check(not errs and not req and not [r for r in fail if r[1]!='net::ERR_ABORTED'],'runtime or network errors',errs,req,fail)
   info['errors']=errs;info['failed_requests']=fail;log.append(info);print('PASS',label,'renderer',before['d']['renderer'],flush=True)

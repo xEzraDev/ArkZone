@@ -85,25 +85,34 @@ button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:tran
 .back-button span{display:block;width:40px;height:40px;background:var(--back-art) center/contain no-repeat;
  --ink-edge:drop-shadow(0 1px 0 #ffefd5aa) drop-shadow(0 -1px 0 #f7e6c266);
  filter:var(--ink-edge)}
-/* Negative space is the actual cave painting. Only the earned reservoir and the
-   exported cutout frame paint pixels; no panel, paper plate or empty track. */
+/* Frame and fluid share one registered 1040 x 260 composition. The supplied
+   cutout is foreground; its empty cavity and surroundings reveal the painting.
+   Native progress retains its real value and is only visually transparent. */
 #cultivation-meter{width:100%;padding:0 3px 2px;display:grid;justify-items:center;gap:2px;background:none}
-.qi-gauge{position:relative;width:100%;height:28px;isolation:isolate;display:grid;place-items:center}
+.qi-gauge{position:relative;width:100%;aspect-ratio:4 / 1;isolation:isolate;display:grid;place-items:center;--qi-fill-clip:100%}
 .qi-gauge::after{content:'';position:absolute;inset:0;z-index:2;pointer-events:none;background:var(--qi-frame-art) center/100% 100% no-repeat}
-#qi-progress{position:absolute;left:9.8%;top:24%;width:80.4%;height:53.5%;display:block;
- appearance:none;-webkit-appearance:none;overflow:hidden;border:0;border-radius:45% / 18%;
- padding:0;background:transparent;box-shadow:none;color:#638e78}
-#qi-progress::-webkit-progress-bar{background:transparent;box-shadow:none;border:0}
-#qi-progress::-webkit-progress-value{background:linear-gradient(180deg,#a9c6a7 0%,#74a38d 25%,#507d6b 58%,#315b50 100%);border-radius:inherit;box-shadow:inset -2px 0 2px #e5d4a4b0}
-#qi-progress::-moz-progress-bar{background:linear-gradient(180deg,#a9c6a7 0%,#74a38d 25%,#507d6b 58%,#315b50 100%);border-radius:inherit;box-shadow:inset -2px 0 2px #e5d4a4b0}
+.qi-fluid-vfx,.qi-gain-vfx{position:absolute;inset:0;display:block;width:100%;height:100%;pointer-events:none}
+.qi-fluid-vfx{z-index:1}.qi-gain-vfx{z-index:3}
+/* Only used if both canvas renderers are unavailable, and before attachment.
+   Never replace the owner-provided shader with a stylized CSS bar in WebGL. */
+.qi-material-fallback{display:none;position:absolute;inset:0;z-index:1;pointer-events:none;
+ -webkit-mask:var(--qi-mask-art) center/100% 100% no-repeat;mask:var(--qi-mask-art) center/100% 100% no-repeat;mask-mode:alpha;
+ background:linear-gradient(180deg,#b0dcc1,#74b18e 34%,#315c4c 95%);
+ clip-path:inset(0 var(--qi-fill-clip) 0 0)}
+@supports (mask-image:linear-gradient(#fff,#fff)) or (-webkit-mask-image:linear-gradient(#fff,#fff)){
+ .qi-gauge[data-qi-renderer=dom] .qi-material-fallback{display:block}}
+#qi-progress{position:absolute;left:12.01923%;top:27.69231%;width:75.19231%;height:45.76923%;
+ display:block;appearance:none;-webkit-appearance:none;padding:0;border:0;background:transparent;
+ opacity:0;pointer-events:none}
+.qi-readout{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:center;column-gap:10px;row-gap:1px;width:100%;text-align:center}
 #qi-progress-text,#qi-rate{color:#1e342c;text-shadow:0 0 2px #fff7df,0 1px 2px #faf1d7;
  -webkit-text-stroke:2.2px #f7efd8;paint-order:stroke fill;font-variant-numeric:tabular-nums;white-space:nowrap}
-#qi-progress-text{position:relative;z-index:4;font:700 12px/1 var(--sans)}
-#qi-rate{font:650 14px/1.14 var(--serif);text-align:center}
-.qi-gain-vfx{position:absolute;pointer-events:none;left:0;top:-36px;width:100%;height:calc(100% + 40px);
- z-index:3;visibility:hidden}
-@media(forced-colors:active){#qi-progress,#qi-progress-text,#qi-rate{forced-color-adjust:auto;-webkit-text-stroke:0;text-shadow:none}
- #qi-progress{appearance:auto}#qi-progress-text,#qi-rate{color:CanvasText}}
+#qi-progress-text{font:700 12px/1.2 var(--sans)}
+#qi-rate{font:650 14px/1.14 var(--serif)}
+@media(forced-colors:active){
+ .qi-fluid-vfx,.qi-gain-vfx,.qi-material-fallback,.qi-gauge::after{display:none!important}
+ #qi-progress{appearance:auto;-webkit-appearance:auto;forced-color-adjust:auto;opacity:1;background:Canvas;z-index:4}
+ #qi-progress-text,#qi-rate{forced-color-adjust:auto;-webkit-text-stroke:0;text-shadow:none;color:CanvasText}}
 .action-row{display:flex;align-items:center;justify-content:center;min-height:48px;width:100%}
 .action-seal{border:0;height:48px;min-height:44px;width:min(155px,100%);padding:0 13px;display:grid;place-items:center;
  background-color:transparent;background-position:center;background-repeat:no-repeat;background-size:100% 100%;
@@ -127,7 +136,7 @@ button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:tran
  .player-rail{padding-block:calc(3px + var(--safe-t)) 4px}.sigil{width:25px;height:28px;font-size:16px}.player-title{font-size:15px}.rank-line{font-size:9px}.resource>strong{font-size:13px}
  .game-shell{--dock-height:22px}
  #cultivation-panel{width:202px;gap:0}
- #cultivation-meter{padding:0 2px 1px;gap:0}.qi-gauge{height:23px}#qi-progress-text{font-size:11px}#qi-rate{font-size:12px}
+ #cultivation-meter{padding:0 2px 1px;gap:0}.qi-gauge{width:min(186px,100%,calc(45vh + 6px));width:min(186px,100%,calc(45dvh + 6px))}#qi-progress-text{font-size:11px}#qi-rate{font-size:12px}
  .action-row,.action-seal{height:44px;min-height:44px}.action-seal{width:144px;font-size:15px}
  .back-button,.back-button span{width:44px;height:44px}.back-button span{background-size:34px 34px}
 }

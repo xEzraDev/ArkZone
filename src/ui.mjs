@@ -1,16 +1,25 @@
 import {mountLandscape} from './scene.mjs';
 import {mountInterior} from './interior-scene.mjs';
-import {mountQiGainVfx} from './qi-gain-vfx.mjs';
+import {mountQiBarVfx} from './qi-bar-vfx.mjs';
+import {preparedArt} from './asset-loading.mjs';
 
 const n = new Intl.NumberFormat('en', {maximumFractionDigits:0});
 const number = value => n.format(Math.max(0,Math.floor(value||0)));
-const art = name => 'url("' + new URL('art/'+name, new URL(import.meta.env.BASE_URL,document.baseURI)).href + '")';
+const assetUrl = name => new URL('art/'+name,new URL(import.meta.env.BASE_URL,document.baseURI)).href;
+const art = name => 'url("' + assetUrl(name) + '")';
+const QI_FRAME='interior/qi-frame-new.webp', QI_MASK='interior/qi-cavity-mask.webp';
+// Normalized aperture measured in the supplied 1040 x 260 composition.
+// The DOM fallback clips the same mask as the fluid/particle renderer.
+const QI_LEFT=125/1040, QI_WIDTH=782/1040;
 
 export function mountUI(engine) {
   const el=id=>document.getElementById(id), root=el('ark-app'), city=el('city-lobby'), landscape=el('landscape');
   const interior=el('abode-interior'), stage=el('interior-landscape'), back=el('back-to-city');
   const cultivate=interior.querySelector('[data-action=cultivate]'), ascend=interior.querySelector('[data-action=breakthrough]'), progress=el('qi-progress');
-  const gain=mountQiGainVfx(progress.parentElement,progress);
+  const gauge=progress.parentElement;
+  interior.style.setProperty('--qi-frame-art',art(QI_FRAME));
+  interior.style.setProperty('--qi-mask-art',art(QI_MASK));
+  const gain=mountQiBarVfx(gauge,progress,{maskImage:preparedArt(assetUrl(QI_MASK))});
   root.style.setProperty('--hud-brush',art('hud/bar.webp'));
   root.style.setProperty('--hud-dock',art('hud/bottom-rail.webp'));
   const dock=root.querySelector('.bottom-rail'), dockMotion=matchMedia('(prefers-reduced-motion: reduce)');
@@ -30,6 +39,9 @@ export function mountUI(engine) {
     cultivate.hidden=started;ascend.hidden=!ready;
     const final=v.realm.isFinal, target=v.realm.requiredQi, amount=Math.max(0,v.qi||0);
     progress.max=final?1:target;progress.value=final?1:Math.min(amount,target);
+    const ratio=Math.min(1,Math.max(0,progress.value/progress.max));
+    const clip=ratio<=0?100:ratio>=1?0:100*(1-QI_LEFT-QI_WIDTH*ratio);
+    gauge.style.setProperty('--qi-fill-clip',clip+'%');
     const caption=final?number(amount)+' Qi · Peak realm':number(amount)+' / '+number(target);
     text('qi-progress-text',caption);
     progress.setAttribute('aria-valuetext',final?caption:number(amount)+' of '+number(target)+' Qi');
@@ -42,7 +54,6 @@ export function mountUI(engine) {
     if(atHome)return;
     atHome=true;root.dataset.view='abode';interior.hidden=false;
     if(!room) {
-      interior.style.setProperty('--qi-frame-art',art('interior/qi-frame.webp'));
       interior.style.setProperty('--back-art',art('interior/back.webp'));
       for (const name of ['cultivate','breakthrough']) interior.style.setProperty('--'+name+'-art',art('interior/'+name+'-button.webp'));
       room=mountInterior(stage,{hud:el('cultivation-panel')});
@@ -69,6 +80,7 @@ export function mountUI(engine) {
   function breakthrough(event) {
     if(!atHome||event.detail>1||!engine.getView().canBreakthrough)return;
     if(engine.action('breakthrough')) {
+      gain.breakthrough();
       text('cultivation-notice','Breakthrough successful. You reached '+engine.getView().realm.name+'.');
       if(ascend.hidden)back.focus({preventScroll:true});
     }

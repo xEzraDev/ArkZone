@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {access} from 'node:fs/promises';
+import {access,readFile} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
 import {decodeImage,preloadArt,preparedArt,REQUIRED_ART} from '../src/asset-loading.mjs';
 
 const tick=()=>new Promise(r=>setImmediate(r));
@@ -8,11 +9,21 @@ function deferred(){let resolve,reject;const promise=new Promise((r,j)=>{resolve
 const base='https://example.invalid/ArkZone/';
 
 test('required art exists and covers both scenes, transparent frame, actions, and no retired panel', async()=>{
-  assert.equal(REQUIRED_ART.length,14);
+  assert.equal(REQUIRED_ART.length,15);
   assert.equal(REQUIRED_ART.length,new Set(REQUIRED_ART).size,'duplicate asset');
-  for(const key of ['art/abode/city.jpg','art/abode/cave-match.webp','art/abode/plaque.webp','art/interior/cave-portrait.jpg','art/interior/cave.webp','art/interior/back.webp','art/interior/qi-frame.webp','art/interior/cultivate-button.webp','art/interior/breakthrough-button.webp','art/hud/bar.webp','art/hud/bottom-rail.webp'])assert.ok(REQUIRED_ART.includes(key),key);
+  for(const key of ['art/abode/city.jpg','art/abode/cave-match.webp','art/abode/plaque.webp','art/interior/cave-portrait.jpg','art/interior/cave.webp','art/interior/back.webp','art/interior/qi-frame-new.webp','art/interior/qi-cavity-mask.webp','art/interior/cultivate-button.webp','art/interior/breakthrough-button.webp','art/hud/bar.webp','art/hud/bottom-rail.webp'])assert.ok(REQUIRED_ART.includes(key),key);
   assert.ok(!REQUIRED_ART.includes('art/interior/panel.webp'));
+  assert.ok(!REQUIRED_ART.includes('art/interior/qi-frame.webp'));
   await Promise.all(REQUIRED_ART.map(path=>access(new URL('../public/'+path,import.meta.url))));
+});
+test('new source-derived Qi frame and mask match the two approved lossless textures',async()=>{
+  for(const [path,length,sha] of [
+   ['qi-frame-new.webp',104354,'efdd90b147288dc2788f34f6f5a47e4cbc76bdc8f8a71ec207a52425081bc9a0'],
+   ['qi-cavity-mask.webp',5834,'5e0db4383ba3154e88e426029aae6fa0ca07378bb6662472e9dce9035c4ff1b5']
+  ]){
+   const bytes=await readFile(new URL('../public/art/interior/'+path,import.meta.url));
+   assert.equal(bytes.length,length,path);assert.equal(createHash('sha256').update(bytes).digest('hex'),sha,path);
+  }
 });
 test('bounded requests, monotone count of actually ready art, GitHub Pages path and no duplicate fetch', async()=>{
   const releases=[], requested=[], events=[], cache=new Map();

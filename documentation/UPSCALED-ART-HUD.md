@@ -77,4 +77,8 @@ The renderer extends the existing artwork just beyond its clip: top overscan is 
 - Actual painted bounds: 390 x 30 mobile rail (x=0-389, y=0-29); 1366 x 35 desktop rail (x=0-1365, y=1-34); 390 x 64 simulated notched-phone rail (x=0-389, y=0-63). Every bottom-center sampled row was fully painted. The shaped alpha areas still matched underlying terrain at 99.73-100%; no flat background was introduced.
 - Compact landscape rail measured 22px. Cultivation controls and safe-area boundaries passed all viewport scenarios.
 
-The owner approved pushing and deploying after QA passes. The final local QA gate is green; public release and independent live verification are pending. Physical iPhone Safari has not been tested.
+The owner approved pushing and deploying after QA passes. Full-bleed release 80dbdc9 was independently verified live at 11:21 PHT, with successful GitHub Pages workflow 51889501739. The actual live index-D2U2ROH6.js and index-2FKixw76.css loaded all 14 required assets, reported a transparent rail, matched the 1363px viewport width and ended exactly at viewport y=936. Physical iPhone Safari has not been tested.
+
+## Subsequent Qi bar fill update
+
+The new cultivation gauge reference, exact asset extraction, animated masked fill and verified QA are documented in [QI-BAR-VFX.md](QI-BAR-VFX.md). They are independent of this deployed lower ornament and preserve its art and full-bleed sizing. The prior 14-image startup manifest is superseded by the new 15-image manifest.

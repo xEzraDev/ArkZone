@@ -1,0 +1,416 @@
+import {createGainMeter} from './qi-gain-vfx.mjs';
+
+// The prepared RGBA mask and frame share the exact 1040x260 reference crop.
+// These measurements come from the reference's connected cavity, not the frame bounds.
+export const QI_CAVITY=Object.freeze({x:125/1040,y:72/260,w:782/1040,h:119/260});
+const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+const ratioOf=progress=>Number.isFinite(progress.value)&&progress.max>0?clamp(progress.value/progress.max):0;
+const GAIN_TIME=.80,SURGE_TIME=1.15,FRAME_MS=33.3;
+
+// Critically damped appearance; spending or changing realm may snap down, but
+// an increasing display never passes the simulation's real, accessible target.
+export function advanceQiSpring(current,velocity,target,dt){
+  current=clamp(current);target=clamp(target);
+  if(current>=target)return {current:target,velocity:0};
+  dt=clamp(dt,0,.05);
+  velocity=(Math.max(0,velocity)+(target-current)*140*dt)*Math.exp(-18*dt);
+  current+=velocity*dt;
+  if(current>=target||target-current<.000025)return {current:target,velocity:0};
+  return {current,velocity};
+}
+
+const VERT=`#version 300 es
+precision highp float;
+out vec2 v_uv;
+void main(){
+  vec2 p=gl_VertexID==0?vec2(-1.,-1.):gl_VertexID==1?vec2(3.,-1.):vec2(-1.,3.);
+  v_uv=vec2(p.x*.5+.5,.5-p.y*.5);
+  gl_Position=vec4(p,0.,1.);
+}`;
+
+const FRAG=`#version 300 es
+precision highp float;
+in vec2 v_uv;
+out vec4 pixel;
+uniform sampler2D u_mask;
+uniform vec2 u_resolution;
+uniform vec4 u_rect;
+uniform float u_time;
+uniform float u_fill;
+uniform float u_velocity;
+uniform float u_surge;
+const vec3 DEEP=vec3(.02,.09,.08);
+const vec3 MID=vec3(.14,.64,.50);
+const vec3 BRIGHT=vec3(.68,.98,.86);
+const vec3 HIGHLIGHT=vec3(1.,.96,.78);
+const vec3 ACCENT=vec3(.95,.82,.42);
+float hash(vec2 p){
+  p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);
+  return fract(p.x*p.y);
+}
+float noise(vec2 p){
+  vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+  return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),
+             mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y);
+}
+float fbm(vec2 p){
+  float n=0.,a=.52;
+  for(int i=0;i<4;i++){
+    n+=a*noise(p);p=mat2(.8,.6,-.6,.8)*p*2.06+vec2(11.3,7.1);a*=.5;
+  }
+  return n;
+}
+float ridge(vec2 p){return pow(max(0.,1.-abs(noise(p)*2.-1.)),4.);}
+void main(){
+  float mask=texture(u_mask,v_uv).a;
+  if(mask<=0.|| (u_fill<=0. && u_surge<0.)){pixel=vec4(0.);return;}
+  vec2 p=(v_uv-u_rect.xy)/u_rect.zw;
+  float aspect=u_rect.z*u_resolution.x/max(1.,u_rect.w*u_resolution.y);
+  // Retreat the wave inward, never paint a meniscus ahead of the earned fill.
+  float taper=smoothstep(0.,.06,u_fill)*(1.-smoothstep(.965,1.,u_fill));
+  float phase=u_time*(2.6+abs(u_velocity)*2.2);
+  float ripple=(.5+.3*sin(p.y*13.-phase)+.2*sin(p.y*27.+phase*1.45))*.016*taper;
+  float front=u_fill-ripple, dist=front-p.x;
+  float fillMask=u_fill>=.999999?1.:smoothstep(0.,.008,dist);
+  if(u_fill<=0.)fillMask=0.;
+  vec3 col=vec3(0.);
+  if(fillMask>.0001){
+    vec2 x=vec2(p.x*aspect*1.15-u_time*.40,p.y*2.4);
+    vec2 q=vec2(fbm(x),fbm(x+vec2(5.2,1.3)+u_time*.14));
+    vec2 r=vec2(fbm(x+2.9*q+vec2(1.7,9.2)-u_time*.28),
+                fbm(x+2.9*q+vec2(8.3,2.8)+u_time*.18));
+    float f=fbm(x+2.6*r);
+    float core=pow(max(0.,sin(clamp(p.y,0.,1.)*3.14159265)),.72);
+    float vein1=ridge(vec2(p.x*aspect*2.1-u_time*.82,p.y*3.4)+q*1.9);
+    float vein2=ridge(vec2(p.x*aspect*3.0-u_time*1.30,p.y*5.2)+r*1.5);
+    float veins=smoothstep(.42,.93,vein1*.80+vein2*.55);
+    float caustic=pow(max(0.,f),2.1)*(.78+.22*sin(u_time*3.0+p.x*16.));
+    col=mix(DEEP,MID,smoothstep(.12,.78,f));
+    col=mix(col,BRIGHT,core*(.30+.65*caustic));
+    col+=mix(ACCENT,HIGHLIGHT,.55)*veins*(.58+.25*core);
+    vec2 d=vec2(1.5,1.5)/u_resolution;
+    float rim=max(abs(texture(u_mask,v_uv+vec2(d.x,0.)).a-texture(u_mask,v_uv-vec2(d.x,0.)).a),
+                  abs(texture(u_mask,v_uv+vec2(0.,d.y)).a-texture(u_mask,v_uv-vec2(0.,d.y)).a));
+    col+=BRIGHT*rim*.34;
+    if(u_fill<.9999)col+=HIGHLIGHT*exp(-abs(dist-.008)*165.)*.98+BRIGHT*exp(-abs(dist)*36.)*.30;
+  }
+  col=col/(col+vec3(.85))*1.25;
+  // This is a narrow, brief ascension event, not a second filling animation.
+  float shock=0.;
+  if(u_surge>=0.&&u_surge<=1.){
+    float beam=mix(-.08,1.08,u_surge);
+    shock=exp(-abs(p.x-beam)*36.)*sin(u_surge*3.14159265);
+    col=mix(col,HIGHLIGHT,clamp(shock*.94,0.,1.));
+  }
+  float alpha=mask*max(fillMask,shock*.85);
+  pixel=vec4(clamp(col,0.,1.),alpha);
+}`;
+
+function newCanvas(cls){
+  const c=document.createElement('canvas');c.className=cls;c.setAttribute('aria-hidden','true');
+  c.style.pointerEvents='none';c.style.visibility='hidden';return c;
+}
+function makeGpu(canvas,mask){
+  const gl=canvas.getContext('webgl2',{alpha:true,antialias:false,premultipliedAlpha:false,
+    depth:false,stencil:false,preserveDrawingBuffer:false,powerPreference:'low-power'});
+  if(!gl)return null;
+  let program,vs,fs,texture,vao,disposed=false;
+  const cleanup=(lose=false)=>{
+    if(disposed)return;disposed=true;
+    if(!gl.isContextLost()){
+      if(texture)gl.deleteTexture(texture);
+      if(vao)gl.deleteVertexArray(vao);
+      if(program)gl.deleteProgram(program);
+      if(vs)gl.deleteShader(vs);if(fs)gl.deleteShader(fs);
+      if(lose)gl.getExtension('WEBGL_lose_context')?.loseContext();
+    }
+  };
+  function compile(type,code){
+    const s=gl.createShader(type);if(!s)throw Error('Shader allocation failed');
+    gl.shaderSource(s,code);gl.compileShader(s);
+    if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){const note=gl.getShaderInfoLog(s);gl.deleteShader(s);throw Error(note||'Shader compilation failed')}
+    return s;
+  }
+  try{
+    vs=compile(gl.VERTEX_SHADER,VERT);fs=compile(gl.FRAGMENT_SHADER,FRAG);
+    program=gl.createProgram();if(!program)throw Error('Program allocation failed');
+    gl.attachShader(program,vs);gl.attachShader(program,fs);gl.linkProgram(program);
+    if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program)||'Program linking failed');
+    gl.deleteShader(vs);gl.deleteShader(fs);vs=fs=null;
+    vao=gl.createVertexArray();gl.bindVertexArray(vao);
+    texture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,texture);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,mask);
+    if(gl.getError()!==gl.NO_ERROR)throw Error('Qi mask texture unavailable');
+    const u=Object.fromEntries(['mask','resolution','rect','time','fill','velocity','surge'].map(k=>[k,gl.getUniformLocation(program,'u_'+k)]));
+    gl.useProgram(program);gl.uniform1i(u.mask,0);gl.uniform4f(u.rect,QI_CAVITY.x,QI_CAVITY.y,QI_CAVITY.w,QI_CAVITY.h);
+    gl.disable(gl.BLEND);gl.disable(gl.DEPTH_TEST);gl.clearColor(0,0,0,0);
+    return {clear(){if(!gl.isContextLost()){gl.viewport(0,0,canvas.width,canvas.height);gl.clear(gl.COLOR_BUFFER_BIT)}},
+      draw(time,fill,velocity,surge){
+        if(gl.isContextLost())throw Error('Qi WebGL context lost');
+        gl.viewport(0,0,canvas.width,canvas.height);gl.clear(gl.COLOR_BUFFER_BIT);
+        gl.useProgram(program);gl.bindVertexArray(vao);
+        gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,texture);
+        gl.uniform2f(u.resolution,canvas.width,canvas.height);gl.uniform1f(u.time,time);
+        gl.uniform1f(u.fill,fill);gl.uniform1f(u.velocity,velocity);gl.uniform1f(u.surge,surge);
+        gl.drawArrays(gl.TRIANGLES,0,3);
+      },dispose:cleanup};
+  }catch(error){cleanup(true);throw error}
+}
+const box=(w,h)=>({x:QI_CAVITY.x*w,y:QI_CAVITY.y*h,w:QI_CAVITY.w*w,h:QI_CAVITY.h*h});
+const pathFront=(r,f,time)=>{
+  const taper=clamp(f/.06)*(1-clamp((f-.965)/.035));
+  return y=>r.x+r.w*(f-.016*taper*(.5+.3*Math.sin(y*13-time*2.6)+.2*Math.sin(y*27+time*3.77)));
+};
+function clipped(ctx,mask,w,h){
+  ctx.save();ctx.globalCompositeOperation='destination-in';ctx.globalAlpha=1;
+  ctx.drawImage(mask,0,0,w,h);ctx.restore();
+}
+function paintFluid(ctx,mask,w,h,t,f,surge){
+  ctx.clearRect(0,0,w,h);
+  const r=box(w,h);
+  if(f>0){
+    // A bounded, animated ink wash path for devices without WebGL. The outline
+    // follows the same inward leading wave and texture mask as the GPU path.
+    const front=pathFront(r,f,t);
+    ctx.save();ctx.beginPath();ctx.moveTo(0,0);
+    for(let i=0;i<=14;i++){const k=i/14;ctx.lineTo(f>=.999999?w:front(k),r.y+r.h*k)}
+    ctx.lineTo(f>=.999999?w:front(1),h);ctx.lineTo(0,h);ctx.closePath();ctx.clip();
+    const base=ctx.createLinearGradient(0,r.y,0,r.y+r.h);
+    base.addColorStop(0,'#123c37');base.addColorStop(.22,'#378b75');base.addColorStop(.49,'#a5e9b6');
+    base.addColorStop(.72,'#5cae88');base.addColorStop(1,'#143d35');
+    ctx.fillStyle=base;ctx.fillRect(0,0,w,h);
+    ctx.globalCompositeOperation='screen';ctx.lineCap='round';
+    for(let i=0;i<10;i++){
+      const phase=i*1.71+t*(.52+(i%3)*.13),y=r.y+r.h*(.15+.075*i);
+      ctx.beginPath();ctx.moveTo(r.x-r.w*.09,y);
+      for(let j=1;j<=12;j++){
+        const u=j/12;ctx.lineTo(r.x+r.w*u,y+Math.sin(u*18+phase)*r.h*.10+
+          Math.sin(u*32-phase*.78)*r.h*.045);
+      }
+      ctx.strokeStyle=i%3?'#8ee4c4':'#f7de92';ctx.lineWidth=Math.max(.4,r.h*.024);
+      ctx.globalAlpha=.10+(i%3)*.06;ctx.stroke();
+    }
+    if(f<.9999){
+      ctx.globalAlpha=.9;ctx.lineWidth=Math.max(1,r.h*.055);ctx.strokeStyle='#faffdb';
+      ctx.shadowColor='#a6f8dc';ctx.shadowBlur=Math.max(2,r.h*.13);ctx.beginPath();
+      for(let i=0;i<=14;i++){const k=i/14,x=front(k)-.6,y=r.y+r.h*k;i?ctx.lineTo(x,y):ctx.moveTo(x,y)}
+      ctx.stroke();ctx.shadowBlur=0;
+    }
+    ctx.restore();
+  }
+  if(surge>=0&&surge<=1){
+    const x=r.x+r.w*(-.08+1.16*surge),d=Math.max(3,r.w*.045);
+    const g=ctx.createLinearGradient(x-d,0,x+d,0);
+    g.addColorStop(0,'#ffd78400');g.addColorStop(.45,'#e2fbe3b8');g.addColorStop(.5,'#fffbdf');g.addColorStop(1,'#ffd78400');
+    ctx.save();ctx.globalCompositeOperation='screen';ctx.globalAlpha=Math.sin(surge*Math.PI);
+    ctx.fillStyle=g;ctx.fillRect(x-d,0,d*2,h);ctx.restore();
+  }
+  clipped(ctx,mask,w,h);
+}
+function seeded(n){const k=Math.sin(n*127.1+311.7)*43758.5453123;return k-Math.floor(k)}
+function smoke(ctx,r,x,k,seed){
+  // Soft tapered calligraphic tails peel back from the fluid front. Every
+  // paint operation is subsequently multiplied by the exact cavity mask.
+  for(let i=0;i<4;i++){
+    const t=clamp((k-i*.045)/.9);if(t<=0||t>=1)continue;
+    const sy=r.y+r.h*(.34+seeded(seed+i)*.36);
+    const len=r.h*(.65+seeded(seed+i+4)*1.0);
+    const drift=r.h*(i%2?.24:-.31);
+    ctx.beginPath();ctx.moveTo(x,sy);
+    ctx.bezierCurveTo(x-len*.38*t,sy+drift,
+      x-len*.63*t,sy-r.h*.31*t,x-len*t,sy-r.h*.17*t);
+    const fade=Math.sin(t*Math.PI);
+    ctx.strokeStyle=i%3?'#c2ffe7':'#f7de96';ctx.lineCap='round';
+    ctx.globalAlpha=fade*.18;ctx.lineWidth=Math.max(1.2,r.h*.15);ctx.stroke();
+    ctx.globalAlpha=fade*.63;ctx.lineWidth=Math.max(.5,r.h*.034);ctx.stroke();
+  }
+}
+function spark(ctx,r,x,y,k,seed,surge=false){
+  const angle=(seeded(seed)-.5)*Math.PI;
+  const d=r.h*(surge?1.6:.95)*k,xx=x-d*Math.cos(angle),yy=y-d*Math.sin(angle);
+  const fade=Math.sin(k*Math.PI);if(fade<=0)return;
+  ctx.globalAlpha=fade*.62;ctx.strokeStyle=seeded(seed+3)>.4?'#d3fff2':'#f4d599';
+  ctx.lineCap='round';ctx.lineWidth=Math.max(.4,r.h*.028);
+  ctx.beginPath();ctx.moveTo(xx,yy);ctx.lineTo(xx+Math.cos(angle)*r.h*.18,yy+Math.sin(angle)*r.h*.18);ctx.stroke();
+  ctx.globalAlpha=fade*.97;ctx.fillStyle='#fbffe8';ctx.beginPath();
+  ctx.arc(xx,yy,Math.max(.55,r.h*.034),0,Math.PI*2);ctx.fill();
+}
+function arc(ctx,r,x,age,seed){
+  if(age<.01||age>.27)return;
+  const k=age/.27, y=r.y+r.h*(.65+seeded(seed)*.17);
+  ctx.beginPath();ctx.moveTo(x,y);
+  for(let i=1;i<=5;i++){
+    ctx.lineTo(x-r.h*i*.10+(seeded(seed+i)-.5)*r.h*.24,y-r.h*i*.12);
+  }
+  ctx.globalAlpha=Math.sin(k*Math.PI)*.36;ctx.strokeStyle='#84eec6';ctx.lineWidth=Math.max(1.8,r.h*.10);ctx.stroke();
+  ctx.globalAlpha=Math.sin(k*Math.PI)*.94;ctx.strokeStyle='#fffbe1';ctx.lineWidth=Math.max(.65,r.h*.029);ctx.stroke();
+}
+function paintEffects(ctx,mask,w,h,f,gainAge,surgeAge,seq){
+  ctx.clearRect(0,0,w,h);
+  const r=box(w,h),x=r.x+r.w*clamp(f),seed=seq*29.17;
+  ctx.save();ctx.globalCompositeOperation='lighter';
+  if(gainAge>=0&&gainAge<GAIN_TIME){
+    const k=gainAge/GAIN_TIME;
+    smoke(ctx,r,x,k,seed);arc(ctx,r,x,gainAge,seed+8);
+    for(let i=0;i<8;i++){
+      const q=clamp((k-i*.025)/.86);
+      if(q>0&&q<1)spark(ctx,r,x,r.y+r.h*(.22+seeded(seed+i)*.58),q,seed+i*5.1);
+    }
+  }
+  if(surgeAge>=0&&surgeAge<SURGE_TIME){
+    const k=surgeAge/SURGE_TIME,waveX=r.x+r.w*clamp(-.08+1.16*k);
+    smoke(ctx,r,waveX,k,seed+81);arc(ctx,r,waveX,surgeAge,seed+52);
+    for(let i=0;i<18;i++){
+      const q=clamp((k-i*.017)/.76);
+      if(q>0&&q<1)spark(ctx,r,r.x+r.w*(.04+.92*seeded(seed+i*3.4)),
+        r.y+r.h*(.15+.70*seeded(seed+i*7.9)),q,seed+i*7.1,true);
+    }
+  }
+  ctx.restore();clipped(ctx,mask,w,h);
+}
+
+export function mountQiBarVfx(gauge,progress,{maskImage}={}){
+  const meter=createGainMeter(),motion=matchMedia('(prefers-reduced-motion: reduce)');
+  let fluid=newCanvas('qi-fluid-vfx'),particle=newCanvas('qi-gain-vfx'),gpu=null,soft=null,pc=null;
+  gauge.append(fluid,particle);
+  let mode='dom',initialized=false,active=false,disposed=false,raf=null,last=0,w=0,h=0;
+  let target=0,current=0,velocity=0,gainStart=null,surgeStart=null,seq=0;
+  const origin=performance.now(),maskReady=!!(maskImage?.naturalWidth&&maskImage?.naturalHeight);
+  const permitted=()=>active&&!disposed&&!document.hidden;
+  const moving=()=>permitted()&&!motion.matches&&mode!=='dom';
+  const age=(start,now)=>start===null?-1:Math.max(0,(now-start)/1000);
+  const clear2d=(ctx,c)=>{if(!ctx)return;ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,c.width,c.height);ctx.restore()};
+  function stop(){
+    if(raf!==null)cancelAnimationFrame(raf);raf=null;last=0;
+  }
+  function clearEffects(){
+    gainStart=surgeStart=null;clear2d(pc,particle);particle.style.visibility='hidden';
+  }
+  function publish(effect='idle'){
+    gauge.dataset.qiRenderer=mode;gauge.dataset.qiFill=current.toFixed(6);
+    gauge.dataset.qiTarget=target.toFixed(6);gauge.dataset.qiEffect=effect;
+    gauge.dataset.qiMotion=moving()?'active':'static';
+  }
+  function fallback(){
+    if(gpu){fluid.removeEventListener('webglcontextlost',onLost);gpu.dispose(true);gpu=null}
+    const replacement=newCanvas('qi-fluid-vfx');fluid.replaceWith(replacement);fluid=replacement;
+    try{soft=maskReady?fluid.getContext('2d',{alpha:true}):null}catch{soft=null}
+    mode=soft?'canvas2d':'dom';
+    if(w&&h)resizeBuffers();
+    publish();
+  }
+  function onLost(e){
+    e.preventDefault();if(disposed)return;
+    fallback();if(permitted())render(performance.now());
+  }
+  function ensure(){
+    if(initialized||!maskReady)return;initialized=true;
+    // Honour the existing paint-renderer test/fallback mode and allow a
+    // focused Qi fallback check without taking down the Three.js scene.
+    const params=new URLSearchParams(location.search);
+    if(params.get('sceneRenderer')!=='paint'&&params.get('qiRenderer')!=='canvas2d'){
+      try{gpu=makeGpu(fluid,maskImage)}catch{gpu=null}
+    }
+    if(gpu){mode='webgl';fluid.addEventListener('webglcontextlost',onLost)}
+    else fallback();
+    try{pc=mode!=='dom'?particle.getContext('2d',{alpha:true}):null}catch{pc=null}
+    publish();
+  }
+  function resizeBuffers(){
+    const dpr=Math.max(1,Math.min(devicePixelRatio||1,2)),W=Math.max(1,Math.round(w*dpr)),H=Math.max(1,Math.round(h*dpr));
+    for(const canvas of [fluid,particle]){
+      if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H}
+    }
+    soft?.setTransform(W/w,0,0,H/h,0,0);pc?.setTransform(W/w,0,0,H/h,0,0);
+  }
+  function measure(){
+    if(!permitted())return false;
+    const b=gauge.getBoundingClientRect();if(!b.width||!b.height)return false;
+    w=b.width;h=b.height;resizeBuffers();return true;
+  }
+  function render(now){
+    if(!permitted()||!w||!h)return;
+    if(!moving()){current=target;velocity=0;clearEffects()}
+    let gainAge=age(gainStart,now),surgeAge=age(surgeStart,now);
+    if(gainAge>=GAIN_TIME){gainStart=null;gainAge=-1}
+    if(surgeAge>=SURGE_TIME){surgeStart=null;surgeAge=-1}
+    const phase=surgeAge<0?-1:surgeAge/SURGE_TIME;
+    const t=motion.matches?0:(now-origin)/1000;
+    if(gpu){try{gpu.draw(t,current,velocity,phase)}catch{fallback()}}
+    if(soft)paintFluid(soft,maskImage,w,h,t,current,phase);
+    fluid.style.visibility=mode==='dom'?'hidden':'visible';
+    const effect=surgeAge>=0?'breakthrough':gainAge>=0?'gain':'idle';
+    if(effect!=='idle'&&pc&&mode!=='dom'){
+      paintEffects(pc,maskImage,w,h,current,gainAge,surgeAge,seq);
+      particle.style.visibility='visible';
+    }else{
+      clear2d(pc,particle);particle.style.visibility='hidden';
+    }
+    publish(effect);
+  }
+  const wake=()=>{if(moving()&&raf===null&&(current>0||target>0||gainStart!==null||surgeStart!==null))raf=requestAnimationFrame(frame)};
+  function frame(now){
+    raf=null;if(!moving()){stop();return}
+    if(last&&now-last<FRAME_MS){wake();return}
+    const dt=last?Math.min(.05,Math.max(0,(now-last)/1000)):1/60;last=now;
+    ({current,velocity}=advanceQiSpring(current,velocity,target,dt));
+    render(now);wake();
+  }
+  function updateStatic(){
+    stop();clearEffects();current=target;velocity=0;
+    if(permitted()){ensure();if(measure())render(performance.now())}
+    publish();
+  }
+  function onResize(){
+    if(permitted()){ensure();if(measure())render(performance.now());wake()}
+  }
+  function onVisibility(){meter.reset();updateStatic();if(permitted())wake()}
+  function onMotion(){meter.reset();updateStatic();wake()}
+  const ro=typeof ResizeObserver==='function'?new ResizeObserver(onResize):null;
+  ro?.observe(gauge);window.addEventListener('resize',onResize);
+  document.addEventListener('visibilitychange',onVisibility);motion.addEventListener('change',onMotion);
+  function reset(){
+    active=false;meter.reset();stop();clearEffects();current=target;velocity=0;
+    gpu?.clear();clear2d(soft,fluid);fluid.style.visibility='hidden';publish();
+  }
+  publish();
+  return {
+    observe(view,visible){
+      if(disposed)return;
+      const enter=Boolean(visible)&&!active,prevTarget=target;
+      target=ratioOf(progress);
+      if(!visible){if(active)reset();else{meter.reset();current=target;velocity=0;publish()}return}
+      active=true;
+      if(enter||target<current||target<prevTarget||motion.matches||document.hidden){current=target;velocity=0}
+      const earned=meter.observe(view,permitted()&&!motion.matches);
+      if(!permitted()){updateStatic();return}
+      ensure();
+      if(enter||!w||!h)measure();
+      if(moving()&&earned){gainStart=performance.now();seq++}
+      if(!moving()){current=target;velocity=0;render(performance.now());return}
+      if(enter||target===0||raf===null)render(performance.now());
+      publish(surgeStart!==null?'breakthrough':gainStart!==null?'gain':'idle');wake();
+    },
+    breakthrough(){
+      // The caller invokes this only after a successful engine action. Never
+      // infer ascension from a full meter or change the engine/progress value.
+      if(!moving())return;
+      gainStart=null;surgeStart=performance.now();seq++;current=target;velocity=0;
+      render(surgeStart);wake();
+    },
+    reset,
+    dispose(){
+      if(disposed)return;reset();disposed=true;
+      ro?.disconnect();window.removeEventListener('resize',onResize);
+      document.removeEventListener('visibilitychange',onVisibility);motion.removeEventListener('change',onMotion);
+      fluid.removeEventListener('webglcontextlost',onLost);gpu?.dispose(true);gpu=null;
+      fluid.remove();particle.remove();
+      for(const key of ['qiRenderer','qiFill','qiTarget','qiEffect','qiMotion'])delete gauge.dataset[key];
+    }
+  };
+}

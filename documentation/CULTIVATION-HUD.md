@@ -6,7 +6,7 @@ The city remains the default lobby and preserves the supplied painting and its o
 The bottom ornament is a slightly thicker, full-bleed transparent cutout over continuous scenery, not a panel plate. It extends decor into the bottom safe area, while the cultivation stack retains an invisible reserve for the rail and home indicator. See [full-bleed rail implementation and QA](UPSCALED-ART-HUD.md).
 
 Inside the cave, the centered group below the meditating character follows the owner's layout:
-- Qi progress bar, showing current and required Qi.
+- Qi progress bar, showing current and required Qi. See [new animated fill VFX](QI-BAR-VFX.md) for its source guide, exact cavity mask, integrated real-Qi shader and verified regression report. The compact-landscape gauge retains its 4:1 aspect at up to 150px wide so the controls clear the meditation dais and rail.
 - The actual current realm's gain rate, displayed as e.g. +1/s Qi.
 - Cultivate appears once for a fresh page session and disappears after activation.
 - Breakthrough only appears after the required Qi is reached while cultivating; the action consumes the requirement, carries excess, advances the realm and updates the gain rate. It disappears until the next requirement is met. No action appears at the final realm.

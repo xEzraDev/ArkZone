@@ -53,25 +53,29 @@
       "bytes": 78098,
       "sha256": "b570eea30c11ae306e5d45ecbdc964f8a86bb1c360abd38756b79277d7bc3f7e"
     },
-    "art/interior/qi-frame.webp": {
-      "bytes": 17636,
-      "sha256": "6622d2bc17aa91323626ccc3b298cc2f690ad90e0479b8ee603b9bce73e6b38d"
+    "art/interior/qi-cavity-mask.webp": {
+      "bytes": 5834,
+      "sha256": "5e0db4383ba3154e88e426029aae6fa0ca07378bb6662472e9dce9035c4ff1b5"
     },
-    "assets/index-2FKixw76.css": {
-      "bytes": 13744,
-      "sha256": "0a0e3b2d4919a20cadfae34c164f2d88c5fb46e07e42123fcb98add1d3a8ea3a"
+    "art/interior/qi-frame-new.webp": {
+      "bytes": 104354,
+      "sha256": "efdd90b147288dc2788f34f6f5a47e4cbc76bdc8f8a71ec207a52425081bc9a0"
     },
-    "assets/index-D2U2ROH6.js": {
-      "bytes": 34448,
-      "sha256": "58dfae09db60fc6e250b1565924a3ac082b7a35c416ef5d854e08c64c0c63dd9"
+    "assets/index-DYracXkG.css": {
+      "bytes": 14151,
+      "sha256": "de107e034a50208b3de80ba84e7ea2f3df4602a4e8e5ecabb6573552f48dc571"
+    },
+    "assets/index-Djpt3sTd.js": {
+      "bytes": 46107,
+      "sha256": "5d945d7bf37ba581f3d20672d5bd7c35b95061474748b41ebc3f403e3cfb7195"
     },
     "assets/three.module-Dcbj-bkz.js": {
       "bytes": 704691,
       "sha256": "ff8d2693deb85f3107947c50bb68802a4b72346b16ad8ca29c58897887c2d443"
     },
     "index.html": {
-      "bytes": 3917,
-      "sha256": "9aaf77b387ebe9d562531c4e65d7e8cb52b16dafdc06f1e0ad09f99d61ef048b"
+      "bytes": 4063,
+      "sha256": "1115fc4fd80e69c04a402e1c169f2ef178ce5cba16a4ce0137d076dcfe4ae4ea"
     },
     "third-party/three-LICENSE.txt": {
       "bytes": 1081,
