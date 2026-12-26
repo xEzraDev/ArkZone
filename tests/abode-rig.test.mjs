@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
-import {sceneGeometry,celestialRect,skyAt,solarPhase,withinAbode,RIG,CITY} from '../src/abode-rig.mjs';
+import {sceneGeometry,celestialRect,skyAt,solarPhase,SOLAR_HALF_MS,SOLAR_CYCLE_MS,withinAbode,RIG,CITY} from '../src/abode-rig.mjs';
 const eps=(a,b,e=1e-6)=>assert.ok(Math.abs(a-b)<e,`${a} ≠ ${b}`);
 const shapes={far:1923/818,panorama:1536/658,cave:618/289,plaque:400/879,fore:2172/724};
 const sizes=[[320,500],[390,735],[430,820],[844,335],[1366,650],[2000,470]];
@@ -47,8 +47,27 @@ test('selected production art matches the reviewed source derivatives byte for b
   assert.equal(bytes.length,length,file);assert.equal(createHash('sha256').update(bytes).digest('hex'),sha,file);
  }
 });
-test('local solar time: midnight, dawn, noon, dusk and seamless wrap',()=>{
- eps(solarPhase(new Date(2026,11,25,12)),.5);eps(solarPhase(new Date(2026,11,25,6)),.25);
+test('session solar clock has exact five-minute day/night halves and ten-minute repeat',()=>{
+ assert.equal(SOLAR_HALF_MS,300000);assert.equal(SOLAR_CYCLE_MS,600000);
+ assert.equal(solarPhase(0),.25);assert.equal(solarPhase(300000),.75);assert.equal(solarPhase(600000),.25);
+ assert.ok(solarPhase(299999)<.75&&solarPhase(299999)>.74999);
+ assert.ok(solarPhase(599999)<.25&&solarPhase(599999)>.24999);
+ assert.equal(solarPhase(150000),.5);assert.equal(solarPhase(450000),0);
+ assert.equal(solarPhase(1200000+300000),.75);assert.equal(solarPhase(-1),.25);
+ // Accelerated test cycles use the same clock with an optional starting phase.
+ assert.equal(solarPhase(90000,180000),.75);assert.equal(solarPhase(90000,180000,.5),0);
+});
+test('the five-minute boundaries retain smooth dawn/dusk grades and celestial crossfades',()=>{
+ const sky=ms=>skyAt(solarPhase(ms));
+ for(const t of [0,300000,600000])assert.ok(sky(t).twilight>.99);
+ for(const t of [300000,600000])for(const e of ['daylight','twilight'])eps(sky(t-1)[e],sky(t+1)[e],.0001);
+ assert.ok(sky(299999).daylight>sky(300001).daylight,'dusk fades toward night');
+ assert.ok(sky(599999).daylight<sky(600001).daylight,'dawn brightens toward day');
+ const noon=sky(150000),midnight=sky(450000);
+ assert.equal(noon.sun.opacity,1);assert.equal(noon.moon.opacity,0);assert.equal(noon.daylight,1);
+ assert.equal(midnight.sun.opacity,0);assert.equal(midnight.moon.opacity,1);assert.equal(midnight.daylight,0);
+});
+test('solar rig: midnight, dawn, noon, dusk and seamless wrap',()=>{
  for(const [t,s,m] of [[0,0,1],[.5,1,0]]){const a=skyAt(t);eps(a.sun.opacity,s);eps(a.moon.opacity,m);eps(a.daylight,s);assert.ok(a.sun.x>=0&&a.sun.x<=1);}
  assert.ok(skyAt(.25).twilight>.99&&skyAt(.75).twilight>.99);eps(skyAt(1.5).altitude,skyAt(.5).altitude);assert.ok(skyAt(.40).sun.x<skyAt(.60).sun.x);eps(skyAt(0).daylight,skyAt(1).daylight);
 });

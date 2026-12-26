@@ -38,7 +38,7 @@ The former generated city layer had transparent mist and skyline gaps; the Abode
 
 ## Visual clock and input
 
-The landscape uses the device’s local clock for the 24-hour orbit and color grading. For visual QA, append `?scenePhase=0.5` for noon, `?scenePhase=0` for midnight, `?sceneCycle=180` to accelerate the cycle, or `?sceneRenderer=paint` to test the same rig without WebGL. These options only affect scenery. Drag/swipe, keyboard arrows and Home pan or recenter; Enter or tapping the cave/sign opens cultivation when the Abode is visible.
+The landscape starts at dawn when the play session opens. The sun's daytime half lasts five real minutes (300,000 ms); dusk begins the moon's five-minute nighttime half, and the complete orbit repeats every ten minutes (600,000 ms). Existing smooth dawn/dusk crossfades and color grading remain in both WebGL and painted terrain. The orbit follows elapsed session time even while the city is paused in the Abode or a background tab; returning to the city, resizing, and rotating do not restart it. Refreshing the game intentionally starts a new session at dawn. For visual QA, append `?scenePhase=0.5` for noon, `?scenePhase=0` for midnight, `?sceneCycle=180` for a three-minute complete orbit (starting at dawn unless `scenePhase` also specifies the start), or `?sceneRenderer=paint` to test the same rig without WebGL. These options only affect scenery. Drag/swipe, keyboard arrows and Home pan or recenter; Enter or tapping the cave/sign opens cultivation when the Abode is visible.
 
 ## New jade Abode entrance tablet
 

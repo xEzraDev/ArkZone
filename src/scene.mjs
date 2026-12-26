@@ -33,7 +33,7 @@ export function mountLandscape(host){
   if(!host)return ()=>{};
   const params=new URLSearchParams(location.search),number=(key,min,max)=>{if(!params.has(key)||params.get(key)==='')return null;const v=Number(params.get(key));return Number.isFinite(v)?clamp(v,min,max):null;};
   const forcedPhase=number('scenePhase',0,1),cycle=number('sceneCycle',1,86400),start=performance.now();
-  const basePhase=forcedPhase??solarPhase(new Date()),reduced=matchMedia('(prefers-reduced-motion:reduce)');
+  const cycleMs=cycle===null?undefined:cycle*1000,reduced=matchMedia('(prefers-reduced-motion:reduce)');
   const paint=el('div','abode-paint',surface),group=el('div','abode-structure',layerStyle),effects=el('div','abode-light',surface+'z-index:1;');
   // The same world-space label sits above either scene renderer. It never
   // intercepts cave/plaque pointer input and inherits the locally installed
@@ -67,7 +67,9 @@ export function mountLandscape(host){
   }
   const readinessObserver=typeof MutationObserver==='function'?new MutationObserver(syncBreakthrough):null;
   readinessObserver?.observe(host,{attributes:true,attributeFilter:['data-breakthrough-ready']});
-  function phase(now){if(cycle!==null)return (basePhase+(now-start)/(cycle*1000))%1;return forcedPhase??solarPhase(new Date());}
+  // The city clock keeps running while the scene is paused in the Abode, a
+  // hidden tab, or during rendering. It does not use the animation delta.
+  function phase(now){return forcedPhase!==null&&cycle===null?forcedPhase:solarPhase(now-start,cycleMs,forcedPhase??undefined);}
   function install(id,img){const n=img;n.className='abode-'+id;n.style.cssText=layerStyle;n.setAttribute('aria-hidden','true');nodes[id]=n;imgs[id]=img;
     const [ww,hh]=sizeOf(img);aspects[id]=ww/hh;
     // group occurs exactly once in the shared depth order.
@@ -146,7 +148,7 @@ export function mountLandscape(host){
     velocity=0;
     if(drag?.pointerType==='touch')up({type:'pointercancel',pointerId:drag.id});
   },true);
-  on(reduced,'change',()=>{if(reduced.matches)velocity=0;wake()});on(document,'visibilitychange',()=>{last=0;if(document.hidden)cancel();else wake()});
+  on(reduced,'change',()=>{if(reduced.matches)velocity=0;wake()});on(document,'visibilitychange',()=>{last=0;if(document.hidden)cancel();else wake()});on(window,'pageshow',()=>{last=0;wake()});
   if(typeof ResizeObserver==='function'){or=new ResizeObserver(resize);or.observe(host);}else on(window,'resize',resize);
   if(typeof IntersectionObserver==='function'){oi=new IntersectionObserver(entries=>{inView=entries[0].isIntersecting;if(!inView)cancel();else {last=0;wake()} });oi.observe(host);}
   resize();

@@ -19,7 +19,13 @@ export function boundaries(w,h){const width=sheetWidth(w,h),cx=centerX(w,width);
   return {min:w/2-width*cx,max:width*(1-cx)-w/2};
 }
 export function travel(w,h){const b=boundaries(w,h);return Math.max(-b.min,b.max);}
-export function solarPhase(date){return (date.getHours()*3600000+date.getMinutes()*60000+date.getSeconds()*1000+date.getMilliseconds())/86400000;}
+export const SOLAR_HALF_MS=5*60*1000;
+export const SOLAR_CYCLE_MS=2*SOLAR_HALF_MS;
+// The session begins at dawn (.25): five minutes to dusk (.75), then five
+// minutes to the next dawn. Use elapsed time, never a capped animation delta.
+export function solarPhase(elapsedMs,cycleMs=SOLAR_CYCLE_MS,initialPhase=.25){
+  return fract(initialPhase+(Math.max(0,elapsedMs)%cycleMs)/cycleMs);
+}
 export function skyAt(phase){
   const t=fract(phase), altitude=-Math.cos(2*Math.PI*t);
   const daylight=smooth(-.24,.45,altitude),twilight=1-smooth(.05,.56,Math.abs(altitude));
