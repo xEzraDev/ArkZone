@@ -59,3 +59,22 @@ Cultivation retains an invisible bottom reserve equal to the rail height plus sa
 - Both serial loading and VFX scenarios passed after an initial timeout during concurrent software-rendered Chromium runs. Reduced motion left all 9,360 rail pixels static and 2,316 transparent pixels matched terrain. No particles appeared while actual Qi reached 2; the zero-fill gauge retained the bare cave across 75.25% of its interior. Final local QA: 62/62 Node, 10/10 Chromium journeys and 2/2 targeted scenarios passed. Physical iPhone Safari and actual device GPU/thermal performance remain untested.
 
 The owner approved public release after QA passes. Deployment and independent live-site verification remain pending.
+## Full-bleed rail refinement
+
+The owner requested edge-to-edge coverage and a slightly thicker rail. The existing 1472 x 305 lossless raster and its verified SHA-256 are unchanged. The normal ornament thickness increases from 24-40px to clamp(30px, 4.5vmin, 46px); compact landscape increases from 17px to 22px. The art now also occupies the bottom safe area, but gameplay controls retain a separate invisible reserve equal to the ornament height plus safe-bottom inset.
+
+The renderer extends the existing artwork just beyond its clip: top overscan is 1.8% of the reserve, bottom overscan 24%, and side overscan 24% of each cap width. Cap width is the complete art height multiplied by 400/305, capped at 40vw; the original 400px border-image slices and corresponding 368%-wide alpha masks stay in exact alignment. Only naturally clipped source ornament pixels occupy the edges, not a duplicate backing, drawn frame, or plate. Transparent areas still reveal the continuous world beneath the rail; motion remains clipped to original art and the middle remains steady.
+
+### Verified refinement checks so far
+
+- Fresh Pages build passed (19 packaged game/license manifest files). Runtime CSS index-2FKixw76.css and JS index-D2U2ROH6.js; 62/62 Node tests passed.
+- Both targeted loading/VFX browser scenarios passed. At 390 x 844 the dock height increased from 24 to 30px. The actual visible ornament reached its full bounds (0,0 to 389,29), including an entirely painted bottom-center final row. Of 747 truly transparent sample pixels, 99.87% matched the underlying terrain; 99.99% of opaque-art samples matched the expected artwork.
+- Live flank motion changed 553 left and 384 right pixels, no center pixels and no transparent-region spill. Reduced motion kept all 11,700 examined rail pixels static.
+
+### Final full-bleed regression
+
+- All 62 Node tests, 10/10 Chromium browser cases and 2/2 targeted loading/VFX scenarios passed.
+- Actual painted bounds: 390 x 30 mobile rail (x=0-389, y=0-29); 1366 x 35 desktop rail (x=0-1365, y=1-34); 390 x 64 simulated notched-phone rail (x=0-389, y=0-63). Every bottom-center sampled row was fully painted. The shaped alpha areas still matched underlying terrain at 99.73-100%; no flat background was introduced.
+- Compact landscape rail measured 22px. Cultivation controls and safe-area boundaries passed all viewport scenarios.
+
+The owner approved pushing and deploying after QA passes. The final local QA gate is green; public release and independent live verification are pending. Physical iPhone Safari has not been tested.

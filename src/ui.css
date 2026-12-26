@@ -10,7 +10,7 @@ button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:tran
 :focus-visible{outline:3px solid #d19b4f;outline-offset:2px}button:focus:not(:focus-visible){outline:none}
 .sr-only{position:absolute!important;width:1px;height:1px;margin:-1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
 [hidden]{display:none!important}
-.game-shell{--dock-height:clamp(24px,3.8vmin,40px);--dock-reserve:calc(var(--dock-height) + var(--safe-b));width:100%;height:100vh;height:100dvh;overflow:hidden;isolation:isolate;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) var(--dock-reserve);grid-template-areas:'rail' 'world' 'dock';background:#293e35}
+.game-shell{--dock-height:clamp(30px,4.5vmin,46px);--dock-reserve:calc(var(--dock-height) + var(--safe-b));width:100%;height:100vh;height:100dvh;overflow:hidden;isolation:isolate;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) var(--dock-reserve);grid-template-areas:'rail' 'world' 'dock';background:#293e35}
 .player-rail,.bottom-rail{position:relative;z-index:3;isolation:isolate;color:#fbefd3}
 .player-rail{background:#1d302b}
 .player-rail::before{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;border-style:solid;border-color:transparent;border-width:8px clamp(24px,5vw,90px);border-image-source:var(--hud-brush);border-image-slice:45 155 fill;border-image-repeat:stretch}
@@ -29,23 +29,29 @@ button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:tran
 .city-lobby,.abode-interior{grid-area:world;grid-row:2 / 4}
 .city-lobby[inert]{visibility:hidden;pointer-events:none}
 /* Only the supplied cutout paints the dock: no opaque CSS backing or duplicate
-   trim. Preserve the caps' proportions while stretching the quiet center. */
-.bottom-rail{--dock-cap:min(40vw,calc(var(--dock-height)*1.31));
+   trim. Decorative art is full bleed, including the home-indicator area. Measured overscan brings the painted plate to the edges; only natural
+   wisps beyond the viewport are clipped.
+   The separate reserve still keeps all interactive controls above the dock. */
+.bottom-rail{--dock-bleed-top:calc(var(--dock-reserve)*.018);--dock-bleed-bottom:calc(var(--dock-reserve)*.24);
+ --dock-art-height:calc(var(--dock-reserve) + var(--dock-bleed-top) + var(--dock-bleed-bottom));
+ --dock-cap:min(40vw,calc(var(--dock-art-height)*1.311475));
+ --dock-edge-top:calc(0px - var(--dock-bleed-top));--dock-edge-bottom:calc(0px - var(--dock-bleed-bottom));
+ --dock-edge-x:calc(var(--dock-cap)*-.24);
  grid-area:dock;min-height:var(--dock-reserve);border:0;
  background:transparent;overflow:hidden;pointer-events:none}
-.bottom-rail::before{content:'';position:absolute;inset:0 0 var(--safe-b);z-index:0;
+.bottom-rail::before{content:'';position:absolute;inset:var(--dock-edge-top) var(--dock-edge-x) var(--dock-edge-bottom);z-index:0;
  border:solid transparent;border-width:0 var(--dock-cap);border-image-source:var(--hud-dock);
  border-image-slice:0 400 fill;border-image-repeat:stretch;pointer-events:none}
 /* The original 1472px art has 400px slices. Map precisely the matching cap
    into each glow mask (1472/400 = 3.68) so zero-alpha pixels stay clear.
    If CSS masks are unavailable, leave only the static transparent artwork. */
-.bottom-rail-flow{display:none;position:absolute;z-index:1;left:0;top:0;bottom:var(--safe-b);width:var(--dock-cap);
+.bottom-rail-flow{display:none;position:absolute;z-index:1;left:var(--dock-edge-x);top:var(--dock-edge-top);bottom:var(--dock-edge-bottom);width:var(--dock-cap);
  overflow:hidden;pointer-events:none;opacity:0;mix-blend-mode:screen;
  -webkit-mask-image:var(--hud-dock);-webkit-mask-size:368% 100%;-webkit-mask-position:left top;-webkit-mask-repeat:no-repeat;
  mask-image:var(--hud-dock);mask-size:368% 100%;mask-position:left top;mask-repeat:no-repeat;mask-mode:alpha;
  --flow-x1:32%;--flow-x2:20%;--flow-x3:68%}
 @supports (mask-image:linear-gradient(#000,#000)) or (-webkit-mask-image:linear-gradient(#000,#000)){.bottom-rail-flow{display:block}}
-.bottom-rail-flow-right{left:auto;right:0;-webkit-mask-position:right top;mask-position:right top;
+.bottom-rail-flow-right{left:auto;right:var(--dock-edge-x);-webkit-mask-position:right top;mask-position:right top;
  --flow-x1:68%;--flow-x2:80%;--flow-x3:32%}
 .bottom-rail-flow::before{content:'';position:absolute;inset:0;opacity:0;
  background:radial-gradient(ellipse 48% 17% at var(--flow-x1) 70%,#e2f8ff9c,transparent 100%),
@@ -119,7 +125,7 @@ button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:tran
 }
 @media(max-height:520px) and (orientation:landscape){
  .player-rail{padding-block:calc(3px + var(--safe-t)) 4px}.sigil{width:25px;height:28px;font-size:16px}.player-title{font-size:15px}.rank-line{font-size:9px}.resource>strong{font-size:13px}
- .game-shell{--dock-height:17px}
+ .game-shell{--dock-height:22px}
  #cultivation-panel{width:202px;gap:0}
  #cultivation-meter{padding:0 2px 1px;gap:0}.qi-gauge{height:23px}#qi-progress-text{font-size:11px}#qi-rate{font-size:12px}
  .action-row,.action-seal{height:44px;min-height:44px}.action-seal{width:144px;font-size:15px}

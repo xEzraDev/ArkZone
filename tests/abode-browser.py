@@ -70,7 +70,7 @@ def layout(pg,w,h,notch):
  check(abs(bottom[1]+bottom[3]-h)<.65,'gap below bottom bar',bottom,h)
  hud=dock.evaluate("""e=>{const style=getComputedStyle(e,'::before'),top=getComputedStyle(document.querySelector('.player-rail'),'::before');return {art:style.borderImageSource,topArt:top.borderImageSource,slice:style.borderImageSlice,cut:parseFloat(style.bottom),pointer:getComputedStyle(e).pointerEvents,overlays:e.querySelectorAll('.bottom-rail-flow').length}}""")
  check('bottom-rail.webp' in hud['art'] and '/bar.webp' in hud['topArt'] and hud['slice']=='0 400 fill','wrong top/bottom artwork',hud)
- check(hud['pointer']=='none' and hud['overlays']==2 and abs(hud['cut']-(notch or {}).get('bottom',0))<1,'unsafe or interactive ornament',hud)
+ check(hud['pointer']=='none' and hud['overlays']==2 and hud['cut']<=.1,'inset or interactive ornament',hud)
  assert not dock.inner_text().strip() and dock.locator("button,a,[tabindex]").count()==0
  for css in ('[data-tab]','#panel-toggle','.pan-tip','#save-warning','#offline-note','nav.command-dock','#command-scroll'):
   assert pg.locator(css).count()==0,('stale UI remains in DOM',css)
