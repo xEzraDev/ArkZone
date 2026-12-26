@@ -1,42 +1,161 @@
 # ArkZone
-An original, open-source idle cultivation RPG. A player accumulates Qi while idle, advances through realms, hunts monsters in continuous real-time auto-combat, gathers herbs, brews medicine, and forges gear. Inspired by the genres of Tale of Immortal and Overmortal; no franchise assets, content, or code are included.
 
-**Stage:** Current playtest: original floating-city landscape and Abode interior, with one-time **Cultivate**, threshold-gated **Breakthrough**, and session-only Qi progression. Economy, combat, mastery and saves are future-facing engine modules, not exposed in this playable UI. Prototype balance and content are subject to revision.
+**A quiet world. An endless path to immortality.**
 
-- Three.js 2.5D presentation with an accessible text-first interface.
-- Desktop landscape and mobile portrait; iOS-first safe-area-aware layout.
-- Single-player, deterministic simulation separated from the render clock.
-- Future engine modules include capped offline progression, auto-combat, loot escrow and the save system; the current runtime deliberately does not read, write or restore player saves.
-- Sword mastery through level 100 (Sword Saint), normal-level and major-rank bonuses.
-- Gathering, cooking, alchemy and two forge tiers as initial vertical slice.
+An open-source, single-player idle cultivation RPG set in a painted Xianxia world. Explore the floating city of Quiet Reach, cultivate spiritual energy in your Abode, and pursue higher realms through patient progression.
 
-## Start locally
-Requires Node.js 20.19+ or 22.12+ (Vite 7).
+[**Play ArkZone in your browser**](https://xezradev.github.io/ArkZone/) · [Report an issue](https://github.com/xEzraDev/ArkZone/issues) · [View source](https://github.com/xEzraDev/ArkZone)
+
+`Early development` · `Three.js` · `Desktop & mobile web` · `MIT software license`
+
+![Quiet Reach, a floating city of mountain islands, traditional buildings, bridges, and waterfalls.](public/art/abode/city.jpg)
+
+*City artwork from the current playtest.*
+
+## Overview
+
+ArkZone is inspired by the cultivation progression and atmosphere of Xianxia RPGs such as **Tale of Immortal** and **Overmortal**. Its long-term vision combines idle cultivation, martial mastery, continuous combat, gathering, alchemy, and equipment crafting in an original world.
+
+The game pairs a 2.5D, ink-wash presentation with a text-first interface. It is designed for portrait mobile play, particularly iOS, and landscape desktop browsers. The game opens directly into its world rather than a marketing landing page.
+
+> **Current milestone:** The floating-city lobby and Abode cultivation loop are playable. Combat, mastery training, economy, and persistent saves are not yet available in the current player interface. Refreshing the page intentionally starts a new session.
+
+## Play the current build
+
+1. Explore Quiet Reach by swiping or dragging across the city. Find the vertical **Abode** plaque.
+2. Enter the Abode and select **Cultivate** once to begin accumulating **1 Qi per second**.
+3. When you reach **60 Qi**, select **Breakthrough** to advance from Mortal to Breath Gathering and increase your cultivation rate.
+4. Return to the city whenever you like. Cultivation continues within the same session.
+
+| Action | Mobile | Desktop |
+| --- | --- | --- |
+| Explore the city | Swipe horizontally | Drag or use left/right arrow keys |
+| Enter the Abode | Tap its entrance or plaque | Click the entrance or plaque |
+| Begin cultivation | Tap Cultivate | Click Cultivate |
+| Advance a realm | Tap Breakthrough when available | Click Breakthrough when available |
+| Return to the city | Tap Back | Click Back or press Escape |
+
+**Note:** Closed-game earnings and player saves are intentionally disabled in this milestone. Current progress is not retained after a page reload.
+
+## Features & roadmap
+
+| System | Current status | Direction |
+| --- | --- | --- |
+| World exploration | Playable | Painted floating city, layered parallax, day/night atmosphere and world-anchored Abode |
+| Cultivation | Playable | Passive Qi, a transparent progression gauge, manual breakthroughs and seven configured realms |
+| Presentation | Playable | Three.js 2.5D scenery, responsive HUD, asset preloading and retry, Qi effects, reduced-motion support |
+| Real-time auto-combat | Engine prototype | Repeated monster encounters; voluntary retreat banks pending loot, defeat forfeits unbanked loot |
+| Martial mastery | Engine prototype | Sword mastery from level 1 to 100, rank bonuses and the Sword Saint title |
+| Gathering & crafting | Engine prototype | Herbs, food, alchemy and equipment forging |
+| Save & offline progression | Not enabled | Introduce persistent progression after the core gameplay loop is stable |
+
+### Cultivation realms
+
+Mortal → Breath Gathering → Jade Foundation → Core Forging → Spirit Awakening → Veil Crossing → Heaven Ascendant
+
+Each successful breakthrough consumes the required Qi, preserves any surplus and increases the passive cultivation rate. Realm names, progression values and future systems remain subject to balancing during development.
+
+## Technology
+
+| Layer | Technology |
+| --- | --- |
+| Runtime | JavaScript ES modules |
+| Rendering | [Three.js](https://threejs.org/) 0.180.0 with a painted fallback |
+| Interface | HTML, CSS and responsive layout |
+| Build tooling | [Vite](https://vite.dev/) 7.3.1 |
+| Testing | Node.js test runner; Python Playwright browser scenarios |
+| Deployment | GitHub Pages from `main` / `docs` |
+
+The game simulation is separated from visual rendering, so progression rules can be tested independently. Assets are loaded before the game begins; visual effects respond to actual cultivation gains rather than driving the simulation.
+
+## Getting started
+
+### Prerequisites
+
+- Git
+- Node.js 22.12 or newer (Node 20.19+ within the Node 20 series is also supported)
+- npm, included with Node.js
+
+### Run locally
+
 ```bash
+git clone https://github.com/xEzraDev/ArkZone.git
+cd ArkZone
 npm ci
-npm test
 npm run dev
 ```
-To make a production bundle: `npm run build`; then `npm run preview`.
+
+Open the local URL printed by Vite in your browser.
+
+### Development commands
+
+| Command | Purpose |
+| --- | --- |
+| `npm run dev` | Start the development server |
+| `npm test` | Run automated engine and utility tests |
+| `npm run build` | Generate the production bundle in `dist/` |
+| `npm run preview` | Preview the production bundle locally |
+| `npm run pages` | Run tests, build and package the GitHub Pages files in `docs/` |
+
+Publishing is separate from building. See the [GitHub Pages deployment guide](docs/PAGES.md) for the release procedure.
+
+## Project structure
+
+```text
+ArkZone/
+├── src/                    Game runtime, rendering and UI
+│   ├── engine.mjs          Session and simulation orchestration
+│   ├── progression.mjs     Realms, Qi and mastery rules
+│   ├── scene.mjs           Floating-city rendering
+│   ├── abode-rig.mjs       Parallax and world-space registration
+│   ├── interior-scene.mjs  Abode presentation
+│   ├── asset-loading.mjs   Startup asset loading
+│   ├── combat.mjs          Future combat system
+│   ├── economy.mjs         Future gathering and crafting
+│   └── persistence.mjs     Future save system
+├── public/art/             Source game artwork
+├── tests/                  Unit tests and browser QA
+├── scripts/                Build and packaging utilities
+├── docs/                   Technical documentation and Pages build
+├── LICENSE
+└── README.md
+```
+
+## Quality & testing
+
+Development follows a build, test, QA, compare and improve cycle. Changes should be validated at the engine level and in the actual browser experience, including small portrait screens and desktop layouts.
+
+The current playtest's regression report covers complete cultivation journeys, asset-loading failures and recovery, transparency, touch and keyboard input, day/night motion, WebGL fallback and reduced motion. See the [latest QA report](docs/LOADING-AND-ALPHA-QA.md) for reproducible test steps and results. Mobile browser emulation is covered; validation on physical iPhone Safari remains a separate testing goal.
 
 ## Documentation
-- [Game and engine design](docs/ENGINE.md)
-- [Art direction and asset provenance](docs/ART-DIRECTION.md)
-- [Floating city lobby and scene rig](docs/ABODE-LOBBY.md)
-- [Current city source and registration](docs/CITY-SOURCE.md)
-- [Current city QA](docs/CITY-QA.md)
-- [Abode interior and current art direction](docs/ABODE-INTERIOR.md)
-- [Supplied portrait cave artwork QA](docs/CAVE-SOURCE-QA.md)
-- [Earlier interior QA](docs/INTERIOR-QA.md)
-- [Current asset loading, transparent artwork and Qi effects](docs/ART-LOADING-QI.md)
-- [Asset-loading and VFX regression QA](docs/LOADING-AND-ALPHA-QA.md)
-- [Asset-loader implementation](docs/ASSET-LOADING.md)
-- [Cultivation HUD and input design](docs/CULTIVATION-HUD.md)
-- [Cultivation HUD and gesture QA](docs/CULTIVATION-QA.md)
-- [Floating city visual QA](docs/ABODE-QA.md)
-- [Save semantics](docs/SAVES.md)
-- [QA and regression plan](docs/QA-PLAN.md)
-- [Visual revision QA](docs/VISUAL-QA.md)
 
-## License
-The original software source and documentation are released under the [MIT license](LICENSE). Third-party dependencies retain their own licenses. The city and portrait cave images supplied by the owner are included for this project as requested; no separate public reuse license for these images is asserted here. See [asset provenance](docs/CITY-SOURCE.md).
+| Topic | Guide |
+| --- | --- |
+| Game systems and future engine design | [Engine design](docs/ENGINE.md) |
+| Current lobby and world registration | [Floating city](docs/ABODE-LOBBY.md) |
+| Cultivation scene and interactions | [Abode interior](docs/ABODE-INTERIOR.md) |
+| Artwork, assets and effects | [Art and Qi update](docs/ART-LOADING-QI.md) |
+| UI and gesture design | [Cultivation HUD](docs/CULTIVATION-HUD.md) |
+| Test strategy | [QA plan](docs/QA-PLAN.md) |
+| Deployment | [GitHub Pages](docs/PAGES.md) |
+
+## Contributing
+
+Bug reports, design feedback and focused code contributions are welcome.
+
+- Use [GitHub Issues](https://github.com/xEzraDev/ArkZone/issues) to report a bug or suggest an improvement.
+- For UI issues, include your device, browser, screen orientation, steps to reproduce, and expected versus actual behavior. Screenshots are helpful.
+- Keep pull requests focused. Run `npm test` and include browser verification or before/after comparisons for visual changes.
+- Follow the existing ink-wash art direction and keep player progression independent of visual effects. Do not introduce persistent player storage into the current milestone without a design decision.
+
+## License & credits
+
+Copyright © 2026 [xEzraDev](https://github.com/xEzraDev).
+
+The original software source and documentation are released under the [MIT License](LICENSE). Third-party dependencies retain their own licenses; see the [Three.js license notice](docs/third-party/three-LICENSE.txt).
+
+The city and portrait cave paintings supplied by the project owner are included for use in ArkZone. No separate public reuse license for these images is asserted. See the [city artwork provenance](docs/CITY-SOURCE.md) and [cave artwork provenance](docs/CAVE-SOURCE-QA.md). Genre references are credited for inspiration; ArkZone is an independent project.
+
+---
+
+**ArkZone** · Cultivate. Ascend. Forge your own path.
