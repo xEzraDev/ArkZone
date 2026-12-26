@@ -26,12 +26,13 @@ test('cultivation activates once, honors the activation boundary and keeps runni
   assert.equal(a.getView().qi,0);
   t+=249; a.tick(); assert.equal(a.getView().qi,0);
   assert.equal(a.action('cultivate'),false); // double tap must not reset time
-  t+=1; a.tick(); assert.equal(a.getView().qi,.25);
+  t+=1; a.tick(); assert.equal(a.getView().qi,0);
   let renders=0;
   const unsubscribe=a.subscribe(()=>renders++); unsubscribe();
   t+=10_000; a.tick(); assert.equal(renders,1);
   let reopened; a.subscribe(v=>{reopened=v;})();
-  assert.equal(reopened.qi,10.25); assert.equal(reopened.hasCultivated,true);
+  assert.equal(reopened.qi,10); assert.equal(reopened.hasCultivated,true);
+  t+=750; a.tick(); assert.equal(a.getView().qi,11); // retain the unfinished second
   assert.equal(a.action('cultivate'),false);
 });
 
@@ -58,7 +59,7 @@ test('unavailable gameplay actions cannot change, pause or restart the city expe
   for(const cmd of ignored)assert.equal(a.action(cmd,'mist-hare'),false);
   assert.equal(a.getView().activity,'lobby'); assert.ok(a.action('cultivate'));
   for(const cmd of ignored)assert.equal(a.action(cmd),false);
-  t+=1565; a.tick();assert.equal(a.getView().qi,1.5);assert.equal(a.getView().activity,'cultivate');
+  t+=1565; a.tick();assert.equal(a.getView().qi,1);assert.equal(a.getView().activity,'cultivate');
 });
 
 
@@ -82,7 +83,7 @@ test('manual breakthrough appears at 60 Qi, never early, and consumes exactly on
   assert.equal(promoted.activity,'cultivate');assert.deepEqual(notifications.at(-1),promoted);
   assert.equal(a.action('breakthrough'),false);assert.equal(a.action('cultivate'),false);
   stop();
-  t+=149_750; a.tick();assert.equal(a.getView().qi,299.5);assert.equal(a.getView().canBreakthrough,false);
+  t+=149_750; a.tick();assert.equal(a.getView().qi,298);assert.equal(a.getView().canBreakthrough,false);
   t+=250; assert.ok(a.action('breakthrough')); // caller does not need to force an interval tick first
   assert.equal(a.getView().realm.name,'Jade Foundation');assert.equal(a.getView().realm.qiPerSecond,4);
   assert.equal(a.getView().qi,0);assert.equal(a.getView().canBreakthrough,false);
@@ -95,11 +96,35 @@ test('surplus and the final partial frame belong to the old realm; promotion nev
   t=123_125;a.tick();
   assert.ok(a.action('breakthrough'));
   assert.equal(a.getView().qi,63.125);assert.equal(a.getView().canBreakthrough,false);
-  t+=250;a.tick();assert.equal(a.getView().qi,63.625);
-  t+=300_000;a.tick();
+  t+=250;a.tick();assert.equal(a.getView().qi,63.125);
+  t+=750;a.tick();assert.equal(a.getView().qi,65.125);
+  t+=299_250;a.tick(); // 250ms at the old rate remains uncredited until the action
   assert.equal(a.getView().realm.name,'Breath Gathering');
   assert.ok(a.action('breakthrough'));assert.equal(a.getView().realm.name,'Jade Foundation');
   assert.equal(a.getView().qi,363.625);
+});
+
+test('live session emits only whole-second realm payouts regardless of poll frequency',()=>{
+  let t=0;
+  const a=createSessionEngine({now:()=>t});
+  a.action('cultivate');
+  for(const rate of [1,2,4,8,16,32,64]){
+    const start=t, observed=[];
+    assert.equal(a.getView().realm.qiPerSecond,rate);
+    const stop=a.subscribe(v=>observed.push(v.qi));
+    for(const dt of [249,500,999,1000,1000,1001,1499,1999,2000,2250,4750,4999,5000]){
+      t=start+dt; a.tick();
+      assert.equal(a.getView().qi,Math.floor(dt/1000)*rate);
+    }
+    stop();
+    assert.deepEqual(observed,[0,rate,2*rate,4*rate,5*rate]);
+    const {realm}=a.getView();
+    if(!realm.isFinal){
+      t=start+realm.requiredQi/rate*1000;
+      assert.ok(a.action('breakthrough'));
+      assert.equal(a.getView().qi,0);
+    }
+  }
 });
 
 test('final realm has no zero-cost breakthrough and cannot be promoted or restarted',()=>{

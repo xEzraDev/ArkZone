@@ -3,6 +3,7 @@ import {createCombat,startCombat,advanceCombat,leaveCombat,ENEMIES} from './comb
 import {createEconomy,gather,craft,consume,addLoot,RECIPES,CONSUMABLES,ITEM_NAMES,canCraft,INVENTORY_CAP,HARVEST_SECONDS} from './economy.mjs';
 import {load,save,OFFLINE_CAP_SECONDS} from './persistence.mjs';
 const STEP_MS=250;
+const SECOND_MS=1000;
 const allowedActivities=new Set(['cultivate','gather','combat','lobby']);
 const bounded=(v,min,max)=>Number.isFinite(v)?Math.min(max,Math.max(min,v)):min;
 const stock=(v)=>Math.floor(bounded(v,0,INVENTORY_CAP));
@@ -82,10 +83,12 @@ export function createSessionEngine({now=()=>Date.now()}={}){
   function tick(at=now(),notify=true){
     if(disposed||!Number.isFinite(at)||at<lastTick)return;
     if(started){
-      const steps=Math.floor((at-lastTick)/STEP_MS);
-      if(steps){
-        tickCultivation(progression,steps*STEP_MS/1000);
-        lastTick+=steps*STEP_MS; // retain unfinished fractional step
+      // Pay one whole realm-rate packet per second; polling cadence never
+      // changes a +2/s realm into two separate +1 gains.
+      const seconds=Math.floor((at-lastTick)/SECOND_MS);
+      if(seconds){
+        tickCultivation(progression,seconds);
+        lastTick+=seconds*SECOND_MS; // keep the unfinished second on the clock
         if(notify)emit();
       }
     }else lastTick=at; // idle time is never credit
@@ -100,10 +103,10 @@ export function createSessionEngine({now=()=>Date.now()}={}){
     const at=now();
     tick(at,false);
     if(!ready(getRealm(progression)))return false;
-    // Credit the remainder of this frame at the old rate, never at the new one.
-    // The next quarter-second of passive income starts at the moment of promotion.
+    // Settle partial time once at the old rate so promotion preserves all
+    // earned surplus. The new realm's first full payout is one second later.
     if(Number.isFinite(at)&&at>lastTick){
-      tickCultivation(progression,(at-lastTick)/1000);
+      tickCultivation(progression,(at-lastTick)/SECOND_MS);
       lastTick=at;
     }
     if(!breakthrough(progression))return false;

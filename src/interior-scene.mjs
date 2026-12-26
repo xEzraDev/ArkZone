@@ -1,6 +1,7 @@
 import {preparedArt,decodeImage} from './asset-loading.mjs';
 // The dais is registered to two different paintings, not a fixed point on the
-// screen. Preview and WebGL share one cover transform and the sprite's foot.
+// screen. The decoded cave stays as the permanent painted backdrop; the optional
+// WebGL overlay and DOM foreground share one cover transform and sprite foot.
 const base=new URL('art/interior/',new URL(import.meta.env.BASE_URL,document.baseURI));
 const ART={
   wide:{file:'cave.webp',w:1672,h:941,x:.496,y:.733,daisEnd:.85,figure:.188},
@@ -44,7 +45,19 @@ export function mountInterior(host,{hud=null}={}) {
   const picture=(file,cls)=>{if(!cache.has(file))cache.set(file,load(file,cls));return cache.get(file)};
   const stop=()=>{cancelAnimationFrame(frameId);frameId=0;last=0};
   const wake=()=>{if(!disposed&&active&&!document.hidden&&modelReady&&!frameId)frameId=requestAnimationFrame(frame)};
-  const wantedPaint=()=>{paint.style.visibility='visible';if(renderer)renderer.domElement.style.visibility='hidden';host.dataset.renderer='paint'};
+  // Keep the original decoded cave visible at all times. WebGL is only an
+  // optional transparent foreground; a bad texture or context must never
+  // replace the entire cave with its black clear color.
+  const wantedPaint=()=>{
+    paint.style.visibility='visible';shadow.style.visibility='visible';
+    if(figure)figure.style.visibility='visible';
+    if(renderer)renderer.domElement.style.visibility='hidden';
+    host.dataset.renderer='paint';
+  };
+  const wantedGPU=()=>{
+    shadow.style.visibility='hidden';figure.style.visibility='hidden';
+    renderer.domElement.style.visibility='visible';host.dataset.renderer='three';
+  };
   function gpuTexture(im) {
     let t=texes.get(im);if(!t){t=new T.Texture(im);t.colorSpace=T.SRGBColorSpace;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.needsUpdate=true;texes.set(im,t)}return t;
   }
@@ -52,21 +65,30 @@ export function mountInterior(host,{hud=null}={}) {
     if(gpuAttempted||new URLSearchParams(location.search).get('sceneRenderer')==='paint')return;gpuAttempted=true;
     try{
       T=await import('three');if(disposed)return;
-      renderer=new T.WebGLRenderer({alpha:false,antialias:false,powerPreference:'low-power'});
+      renderer=new T.WebGLRenderer({alpha:true,antialias:false,powerPreference:'low-power'});
+      if(renderer.getContext().getContextAttributes()?.alpha!==true)throw Error('Transparent foreground unavailable');
+      renderer.setClearColor(0x000000,0);
       renderer.outputColorSpace=T.SRGBColorSpace;renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.75));
       const canvas=renderer.domElement;canvas.className='interior-webgl';canvas.setAttribute('aria-hidden','true');canvas.style.visibility='hidden';host.append(canvas);
       canvas.addEventListener('webglcontextlost',lost);canvas.addEventListener('webglcontextrestored',restored);
       scene=new T.Scene();cam=new T.OrthographicCamera(0,w,h,0,.1,5);cam.position.z=2;quad=new T.PlaneGeometry(1,1);
-      for(const [i,image] of [background,shadowCanvas(),figure].entries()){
-        const m=new T.MeshBasicMaterial({map:gpuTexture(image),transparent:i>0,depthTest:false,depthWrite:false,toneMapped:false});
+      // Do not upload either large cave illustration to this GPU at all. Only
+      // the character and shadow are rendered above the DOM painting.
+      for(const [i,image] of [shadowCanvas(),figure].entries()){
+        const m=new T.MeshBasicMaterial({map:gpuTexture(image),transparent:true,depthTest:false,depthWrite:false,toneMapped:false});
         const mesh=new T.Mesh(quad,m);mesh.renderOrder=i;scene.add(mesh);mats.push(m);meshes.push(mesh);
       }
       gpuSize();needsRender=true;wake();
-    }catch{wantedPaint()}
+    }catch{contextLost=true;wantedPaint()}
   }
   function lost(e){e.preventDefault();contextLost=true;wantedPaint();needsRender=true;wake()}
   function restored(){contextLost=false;gpuSize();needsRender=true;wake()}
-  function gpuSize(){if(!renderer||!cam)return;renderer.setSize(w,h,false);cam.right=w;cam.top=h;cam.updateProjectionMatrix()}
+  function gpuSize(){
+    if(!renderer||!cam)return;
+    // Resizing clears the canvas. Keep the painted foreground as well until
+    // the next correct GPU frame is ready, including orientation changes.
+    wantedPaint();renderer.setSize(w,h,false);cam.right=w;cam.top=h;cam.updateProjectionMatrix();
+  }
   function applyLayout(){
     if(!g||!figure||!background)return;
     pos(background,g.room);pos(shadow,g.shadow);pos(figure,g.figure);
@@ -91,7 +113,6 @@ export function mountInterior(host,{hud=null}={}) {
         if(disposed||current!==rev)return;
         background=bg;figure=person;paint.replaceChildren(background,shadow,figure);modelReady=true;
         host.dataset.painting=newFile;
-        if(mats[0])mats[0].map=gpuTexture(background);
         applyLayout();initGPU();
         // A network load alone does not guarantee the fallback was composited.
         // Publish readiness after decoded pixels have been laid out and painted.
@@ -107,10 +128,10 @@ export function mountInterior(host,{hud=null}={}) {
     const breath=reduce.matches?0:.0035*Math.sin(age*1.12);
     // Scale around the seated hem, never slide or levitate over the stone.
     figure.style.transform='scale('+(1-breath*.15)+','+(1+breath)+')';
-    if(renderer&&meshes.length===3&&!contextLost){
+    if(renderer&&meshes.length===2&&!contextLost){
       const r=g.figure,fw=r.w*(1-breath*.15),fh=r.h*(1+breath);
-      move(meshes[0],g.room);move(meshes[1],g.shadow);move(meshes[2],{x:g.seat.x-fw*.5,y:g.seat.y-fh*.995,w:fw,h:fh});
-      try {renderer.render(scene,cam);paint.style.visibility='hidden';renderer.domElement.style.visibility='visible';host.dataset.renderer='three'}
+      move(meshes[0],g.shadow);move(meshes[1],{x:g.seat.x-fw*.5,y:g.seat.y-fh*.995,w:fw,h:fh});
+      try {renderer.render(scene,cam);wantedGPU()}
       catch{contextLost=true;wantedPaint()}
     }
     needsRender=false;
