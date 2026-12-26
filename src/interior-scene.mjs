@@ -1,6 +1,7 @@
 import {preparedArt,decodeImage} from './asset-loading.mjs';
 import {interiorGeometry,interiorOverlayBounds,INTERIOR_BREATH_AMPLITUDE,INTERIOR_BREATH_SPEED} from './interior-geometry.mjs';
 import {deviceRenderQuality,preferHardwareContext,allowSoftwareRendering,isSoftwareWebGL} from './render-quality.mjs';
+import {breakthroughDuration,breakthroughOverlayBounds,createBreakthroughVFX,paintBreakthrough} from './breakthrough-vfx.mjs';
 export {interiorGeometry} from './interior-geometry.mjs';
 // The original decoded cave is ALWAYS the permanent, accurately registered
 // painted backdrop. Only the tiny character/shadow envelope needs a GPU.
@@ -23,20 +24,21 @@ export function mountInterior(host,{hud=null}={}) {
   const reduce=matchMedia('(prefers-reduced-motion: reduce)'),params=new URLSearchParams(location.search),cache=new Map(),texes=new Map(),meshes=[],mats=[];
   const paint=document.createElement('div'),shadow=document.createElement('div');
   paint.className='interior-paint';shadow.className='interior-shadow';paint.append(shadow);host.append(paint);
-  host.dataset.renderer='paint';host.dataset.sceneAssets='loading';
+  host.dataset.renderer='paint';host.dataset.sceneAssets='loading';host.dataset.breakthroughVfx='idle';host.dataset.breakthroughRenderer='none';host.dataset.breakthroughBufferPixels='0';
   let active=false,disposed=false,g,overlay,w=0,h=0,stackH=-1,figure,background,wanted='',rev=0;
   let T,renderer,scene,cam,quad,contextLost=false,gpuOpening=false,gpuUnavailable=params.get('sceneRenderer')==='paint',epoch=0;
   let frameId=0,timer=0,last=0,age=0,breath=null,releaseTimer=0,readyFrame1=0,readyFrame2=0;
   let modelReady=false,paintReady=false,needsRender=true,paintedFile='',gpuKey='',gpuPresented=false,quality=null,slow=false,slowFrames=0,warmFrames=0;
+  let burst=null,burstTimer=0,burstSequence=0,burstGPU=null,burstPaint=null,burstPaintKey='';
   const measure=()=>{const b=host.getBoundingClientRect();return {W:b.width,H:b.height,stack:hud?.offsetHeight??0}};
   const picture=(file,cls)=>{if(!cache.has(file))cache.set(file,load(file,cls));return cache.get(file)};
   const visible=()=>!disposed&&active&&!document.hidden;
-  const canGPU=()=>!!renderer&&meshes.length===2&&!contextLost&&paintReady;
+  const canGPU=()=>!!renderer&&meshes.length===2&&!contextLost&&paintReady&&!burst?.gpuFailed;
   const stop=()=>{if(frameId)cancelAnimationFrame(frameId);if(timer)clearTimeout(timer);frameId=timer=0;last=0};
-  const pace=()=>1000/Math.min(24,(quality??deviceRenderQuality(overlay?.w??1,overlay?.h??1,{slow})).interactiveHz/2);
+  const pace=()=>{const q=quality??deviceRenderQuality(overlay?.w??1,overlay?.h??1,{slow});return 1000/(burst&&!reduce.matches?(q.tier==='low'?20:30):Math.min(24,q.interactiveHz/2))};
   function wake(immediate=false){
     if(!visible()||!modelReady||frameId||timer)return;
-    if(!needsRender&&(reduce.matches||breath))return;
+    if(!needsRender&&!(burst&&!reduce.matches)&&(reduce.matches||breath))return;
     const request=()=>{timer=0;if(visible()&&!frameId)frameId=requestAnimationFrame(frame)};
     const delay=immediate||needsRender||!last?0:Math.max(0,pace()-(performance.now()-last)-2);
     if(delay>3)timer=setTimeout(request,delay);else request();
@@ -64,16 +66,92 @@ export function mountInterior(host,{hud=null}={}) {
     if(host.dataset.renderer!=='paint')host.dataset.renderer='paint';gpuPresented=false;
   };
   const wantedGPU=()=>{
+    hideBurstPaint();
     if(gpuPresented)return;
     stopBreath();shadow.style.visibility='hidden';figure.style.visibility='hidden';
     renderer.domElement.style.visibility='visible';host.dataset.renderer='three';gpuPresented=true;
   };
+  // One paid receipt owns one short visual event. The existing foreground
+  // renderer, geometry and pacing are reused; neither shader nor fallback
+  // can change Qi, realm, the figure transform or interaction hitboxes.
+  function chooseOverlay(){overlay=burst?breakthroughOverlayBounds(g,w,h):interiorOverlayBounds(g,w,h)}
+  function publishBurstRenderer(mode,pixels=0){
+    if(host.dataset.breakthroughRenderer!==mode)host.dataset.breakthroughRenderer=mode;
+    const value=String(pixels);if(host.dataset.breakthroughBufferPixels!==value)host.dataset.breakthroughBufferPixels=value;
+  }
+  function hideBurstPaint(){if(burstPaint)for(const e of burstPaint.nodes)e.style.visibility='hidden'}
+  function releaseBurstPaint(){
+    if(!burstPaint)return;
+    for(const e of burstPaint.nodes){if(e.nodeName==='CANVAS')e.width=e.height=1;e.remove()}
+    burstPaint=null;burstPaintKey='';
+  }
+  function releaseBurstGPU(){if(burstGPU){burstGPU.dispose();burstGPU=null}}
+  function clearBurst(redraw=true){
+    if(burstTimer)clearTimeout(burstTimer);burstTimer=0;
+    const was=!!burst;burst=null;releaseBurstPaint();releaseBurstGPU();
+    host.dataset.breakthroughVfx='idle';publishBurstRenderer('none');
+    if(was&&g){chooseOverlay();updateQuality();if(redraw&&visible()){gpuSize();markDirty()}}
+  }
+  function breakthrough(paid){
+    // UI invokes this only after an authoritative successful action. The
+    // sequence guard also rejects duplicate presentation events independently.
+    if(!paid||!Number.isSafeInteger(paid.sequence)||paid.sequence<=burstSequence||!['minor','major'].includes(paid.kind))return false;
+    burstSequence=paid.sequence;
+    if(!visible())return false;
+    if(burstTimer)clearTimeout(burstTimer);
+    // Replace, never stack. The same GPU batches/canvases can serve a rapid
+    // second paid event without retained material or extra contexts.
+    burst={kind:paid.kind,start:performance.now(),duration:breakthroughDuration(paid.kind,reduce.matches),sequence:paid.sequence};
+    host.dataset.breakthroughVfx=paid.kind;host.dataset.breakthroughSequence=String(paid.sequence);
+    const sequence=paid.sequence;burstTimer=setTimeout(()=>{if(burst?.sequence===sequence)clearBurst()},burst.duration);
+    if(g){chooseOverlay();updateQuality();gpuSize()}
+    markDirty();return true;
+  }
+  function burstArgs(t){return {kind:burst.kind,elapsed:Math.max(0,t-burst.start),reduced:reduce.matches,tier:quality?.tier??'balanced',g,overlay}}
+  function ensureBurstPaint(){
+    if(!burstPaint){
+      let nodes=['rear','front'].map(layer=>{const e=document.createElement('canvas');e.className='interior-breakthrough-fx';e.dataset.layer=layer;e.setAttribute('aria-hidden','true');return e});
+      const contexts=nodes.map(e=>{try{return e.getContext('2d',{alpha:true})}catch{return null}});
+      const canvas=contexts.every(Boolean);
+      if(!canvas){for(const e of nodes)e.width=e.height=1;nodes=['rear','front'].map(layer=>{const e=document.createElement('div');e.className='interior-breakthrough-seal';e.dataset.layer=layer;e.setAttribute('aria-hidden','true');return e})}
+      burstPaint={nodes,contexts,canvas};
+    }
+    // Responsive painting may have replaced the children while a burst is
+    // live. Re-attach in exactly the same back/figure/front depth sequence.
+    const [rear,front]=burstPaint.nodes;if(rear.parentNode!==paint)paint.insertBefore(rear,figure);if(front.parentNode!==paint)paint.append(front);
+    return burstPaint;
+  }
+  function drawBurstPaint(t){
+    if(!burst||!g||!overlay)return;
+    const fx=ensureBurstPaint(),a=burstArgs(t),key=[overlay.x,overlay.y,overlay.w,overlay.h,quality.dpr].join(',');
+    if(fx.canvas){
+      if(key!==burstPaintKey){
+        const W=Math.max(1,Math.round(overlay.w*quality.dpr)),H=Math.max(1,Math.round(overlay.h*quality.dpr));
+        for(const e of fx.nodes){pos(e,overlay);e.width=W;e.height=H}burstPaintKey=key;
+      }
+      for(const [i,e] of fx.nodes.entries()){
+        const ctx=fx.contexts[i];ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,e.width,e.height);ctx.setTransform(e.width/overlay.w,0,0,e.height/overlay.h,0,0);
+        paintBreakthrough(ctx,{...a,layer:i===0?'rear':'front'});e.style.visibility='visible';
+      }
+      publishBurstRenderer('canvas2d',fx.nodes.reduce((n,e)=>n+e.width*e.height,0));
+    }else{
+      // Very rare Canvas2D denial still receives a subtle native seal, not a
+      // broken icon or a full-screen CSS flash. No added animation scheduler.
+      const f=g.figure,major=burst.kind==='major',p=Math.min(1,a.elapsed/burst.duration),alpha=a.reduced ? .64 : Math.sin(Math.PI*Math.min(1,.12+.88*p))*.77;
+      const k=major?1.56:1.27,fw=Math.min(f.w*k,2*Math.min(g.seat.x,w-g.seat.x)/1.08),fh=Math.min(g.seat.y,f.h*(major?1.17:1.04));
+      const rim=Math.min(f.h*.11,g.seat.y,h-g.seat.y);
+      pos(fx.nodes[0],{x:g.seat.x-fw*.5,y:g.seat.y-fh,w:fw,h:fh});
+      pos(fx.nodes[1],{x:g.seat.x-fw*.54,y:g.seat.y-rim,w:fw*1.08,h:rim*2});
+      for(const e of fx.nodes){e.dataset.kind=burst.kind;e.style.opacity=String(alpha);e.style.visibility='visible'}
+      publishBurstRenderer('dom');
+    }
+  }
   function gpuTexture(im,mipmaps=true) {
     let t=texes.get(im);if(!t){t=new T.Texture(im);t.colorSpace=T.SRGBColorSpace;t.minFilter=mipmaps?T.LinearMipmapLinearFilter:T.LinearFilter;t.generateMipmaps=mipmaps;t.needsUpdate=true;texes.set(im,t)}return t;
   }
   function clearRelease(){if(releaseTimer)clearTimeout(releaseTimer);releaseTimer=0;}
   function releaseGPU(retry=true){
-    epoch++;gpuOpening=false;wantedPaint();
+    epoch++;gpuOpening=false;wantedPaint();releaseBurstGPU();
     if(renderer){
       const canvas=renderer.domElement;canvas.removeEventListener('webglcontextlost',lost);canvas.removeEventListener('webglcontextrestored',restored);canvas.remove();
       texes.forEach(t=>t.dispose());mats.forEach(m=>m.dispose());quad?.dispose();renderer.dispose();
@@ -116,7 +194,7 @@ export function mountInterior(host,{hud=null}={}) {
     }catch{if(ticket===epoch){releaseGPU(false);markDirty()}}
     finally{if(ticket===epoch)gpuOpening=false}
   }
-  function lost(e){e.preventDefault();contextLost=true;wantedPaint();markDirty()}
+  function lost(e){e.preventDefault();contextLost=true;wantedPaint();releaseBurstGPU();markDirty()}
   function restored(){contextLost=false;gpuKey='';if(visible()){gpuSize();markDirty()}}
   function updateQuality(){
     if(!overlay)return;
@@ -157,7 +235,7 @@ export function mountInterior(host,{hud=null}={}) {
     if(W===w&&H===h&&stack===stackH&&g&&wanted===g.file&&paintedFile===g.file&&modelReady){
       confirmPaint(rev);gpuSize();initGPU();if(!gpuPresented)markDirty();return;
     }
-    w=W;h=H;stackH=stack;g=interiorGeometry(w,h,hud?stack+16:0);overlay=interiorOverlayBounds(g,w,h);updateQuality();
+    w=W;h=H;stackH=stack;g=interiorGeometry(w,h,hud?stack+16:0);chooseOverlay();hideBurstPaint();updateQuality();
     wantedPaint();gpuSize();
     if(hud) {
       hud.style.setProperty('--stack-height',stack+'px');hud.style.setProperty('--dais-bottom',g.daisBottom+'px');hud.style.setProperty('--seat-bottom',g.seat.y+'px');
@@ -178,6 +256,7 @@ export function mountInterior(host,{hud=null}={}) {
   function move(mesh,r){mesh.position.set(r.x-overlay.x+r.w*.5,overlay.h-(r.y-overlay.y)-r.h*.5,0);mesh.scale.set(r.w,r.h,1)}
   function frame(t){
     frameId=0;if(!visible()||!modelReady||!g||paintedFile!==g.file)return;
+    if(burst&&t-burst.start>=burst.duration)clearBurst();
     const start=performance.now(),prior=last;
     // Validate layout before FIRST/dirty handoffs, not on every breath. The
     // fixed-size cropped canvas cannot stretch while ResizeObserver catches up.
@@ -190,9 +269,13 @@ export function mountInterior(host,{hud=null}={}) {
     if(useGPU){
       const r=g.figure,fw=r.w*scale,fh=r.h*scale;
       move(meshes[0],g.shadow);move(meshes[1],{x:g.seat.x-fw*.5,y:g.seat.y-fh*.995,w:fw,h:fh});
-      try{renderer.render(scene,cam);wantedGPU()}
-      catch{contextLost=true;wantedPaint();paintBreathing()}
-    }else{wantedPaint();paintBreathing()}
+      if(burst)try{if(!burstGPU)burstGPU=createBreakthroughVFX(T,scene);burstGPU.render(burstArgs(t))}
+      catch{burst.gpuFailed=true;releaseBurstGPU();wantedPaint();paintBreathing();drawBurstPaint(t)}
+      if(!burst?.gpuFailed)try{
+        renderer.render(scene,cam);wantedGPU();
+        if(burst){releaseBurstPaint();publishBurstRenderer('three',renderer.domElement.width*renderer.domElement.height)}
+      }catch{contextLost=true;releaseBurstGPU();wantedPaint();paintBreathing();if(burst)drawBurstPaint(t)}
+    }else{wantedPaint();paintBreathing();if(burst)drawBurstPaint(t)}
     needsRender=false;
     // One-way, hysteretic adaptation only after several costly *steady*
     // frames; a cold context or a single resize must not change quality.
@@ -203,15 +286,15 @@ export function mountInterior(host,{hud=null}={}) {
     }
     if(!reduce.matches)wake();
   }
-  function visibility(){stop();cancelPaintReady();stopBreath();if(document.hidden||!active){suspendGPU();return}clearRelease();layout();markDirty();}
-  function motionChange(){stop();stopBreath();markDirty()}
+  function visibility(){stop();cancelPaintReady();stopBreath();if(document.hidden||!active){clearBurst(false);suspendGPU();return}clearRelease();layout();markDirty();}
+  function motionChange(){stop();stopBreath();clearBurst();markDirty()}
   const ro=typeof ResizeObserver==='function'?new ResizeObserver(layout):null;
   if(ro){ro.observe(host);if(hud)ro.observe(hud)}
   // Window resize is dispatched before the next RAF sample, whereas the
   // ResizeObserver callback can arrive after it. Hide the *previous* GPU
   // crop immediately on rotation so no old portrait framebuffer sits at
   // stale coordinates in a new landscape host for even one compositor frame.
-  function viewportResize(){if(!visible())return;wantedPaint();layout();markDirty()}
+  function viewportResize(){if(!visible())return;wantedPaint();hideBurstPaint();layout();markDirty()}
   window.addEventListener('resize',viewportResize);
   // A browser/device-pixel-ratio change need not alter CSS dimensions.
   let densityMedia;
@@ -219,7 +302,8 @@ export function mountInterior(host,{hud=null}={}) {
   function densityChange(){watchDensity();if(visible()){gpuSize();markDirty()}}
   watchDensity();reduce.addEventListener('change',motionChange);document.addEventListener('visibilitychange',visibility);
   return {
-    setActive(yes){active=yes;stop();cancelPaintReady();if(yes){clearRelease();layout();markDirty()}else{stopBreath();suspendGPU()}},
-    dispose(){disposed=true;active=false;rev++;stop();cancelPaintReady();stopBreath();clearRelease();ro?.disconnect();window.removeEventListener('resize',viewportResize);reduce.removeEventListener('change',motionChange);document.removeEventListener('visibilitychange',visibility);densityMedia?.removeEventListener('change',densityChange);releaseGPU(false);paint.remove()}
+    breakthrough,
+    setActive(yes){active=yes;stop();cancelPaintReady();if(yes){clearRelease();layout();markDirty()}else{clearBurst(false);stopBreath();suspendGPU()}},
+    dispose(){disposed=true;active=false;rev++;stop();cancelPaintReady();clearBurst(false);stopBreath();clearRelease();ro?.disconnect();window.removeEventListener('resize',viewportResize);reduce.removeEventListener('change',motionChange);document.removeEventListener('visibilitychange',visibility);densityMedia?.removeEventListener('change',densityChange);releaseGPU(false);paint.remove()}
   };
 }

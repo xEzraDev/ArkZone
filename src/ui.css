@@ -115,6 +115,13 @@ button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:tran
 .interior-paint>*{position:absolute;display:block;max-width:none;user-select:none;pointer-events:none}
 .interior-shadow{background:radial-gradient(ellipse closest-side,rgba(43,44,31,.3),rgba(44,40,30,.14) 52%,transparent 100%)}
 .interior-meditator{transform-origin:50% 99.5%}
+/* Rare Canvas2D-denied seal. The normal scene VFX uses its own authored rear/
+   front geometry in the existing cropped GPU foreground or painted canvases. */
+.interior-breakthrough-fx,.interior-breakthrough-seal{pointer-events:none;user-select:none}
+.interior-breakthrough-seal{--seal-light:rgba(220,250,206,.78);--seal-tone:rgba(103,185,138,.48);--seal-haze:rgba(73,151,120,.19);border-radius:50%}
+.interior-breakthrough-seal[data-kind=major]{--seal-light:rgba(255,239,186,.88);--seal-tone:rgba(225,158,70,.62);--seal-haze:rgba(206,137,48,.22)}
+.interior-breakthrough-seal[data-layer=rear]{background:radial-gradient(ellipse closest-side,transparent 36%,var(--seal-haze) 64%,var(--seal-tone) 84%,transparent 100%)}
+.interior-breakthrough-seal[data-layer=front]{background:radial-gradient(ellipse closest-side,transparent 53%,var(--seal-haze) 71%,var(--seal-light) 82%,var(--seal-tone) 88%,transparent 100%)}
 /* The scene publishes the figure's actual painted seat after responsive
    reframing. Keep the ordered HUD immediately below the seated hem, on the
    platform, while reserving the existing bottom ornament/safe area. */

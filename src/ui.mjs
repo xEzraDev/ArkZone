@@ -130,7 +130,7 @@ export function mountUI(engine) {
       // Feedback consumes the newly published paid event, never the next
       // realm's predicted type/threshold. No duplicate or speculative surge.
       if(paid&&paid.sequence>lastPaidSequence&&(paid.kind==='minor'||paid.kind==='major')){
-        lastPaidSequence=paid.sequence;gain.breakthrough(paid.kind);
+        lastPaidSequence=paid.sequence;gain.breakthrough(paid.kind);room?.breakthrough(paid);
         text('cultivation-notice',`${paid.kind==='major'?'Major':'Minor'} breakthrough successful. You reached ${paid.to}.`);
       }
       if(ascend.hidden)back.focus({preventScroll:true});
