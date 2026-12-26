@@ -89,9 +89,9 @@
       "bytes": 18757,
       "sha256": "5f899996614abfa371be46f0bac7fd87a56a17f8b658dc0271b975c03eac56e7"
     },
-    "assets/index-Ct-r0UNq.js": {
-      "bytes": 62790,
-      "sha256": "51e6d990b133c0e4c8ad68dfd07c5ab0e39ed81e6c856eae18df16942a45c7fe"
+    "assets/index-CK-bu3fc.js": {
+      "bytes": 74559,
+      "sha256": "f6e3c9235199eeb03367aae560cabd36677db897a69389459dec65a134035ea8"
     },
     "assets/three.module-Dcbj-bkz.js": {
       "bytes": 704691,
@@ -107,7 +107,7 @@
     },
     "index.html": {
       "bytes": 4646,
-      "sha256": "a8d34c3685d932f3bdc52707e1d2fc1fe415f1393af5eb696a2cfa3c11d704cd"
+      "sha256": "ac49b6fd854a9bc2561f10912cd2b6a5dabd0d17e2bf27dc1382077dc2fecc46"
     },
     "third-party/three-LICENSE.txt": {
       "bytes": 1081,

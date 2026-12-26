@@ -125,7 +125,7 @@ def run(browser,label,w,h,renderer):
     def advance(ms):pg.evaluate('ms=>window.__qaBadgeClock+=ms',ms)
     result={}
     try:
-        pg.goto(URL+'?scenePhase='+('0' if renderer=='paint' else '.5')+('&sceneRenderer=paint' if renderer=='paint' else ''))
+        pg.goto(URL+'?scenePhase='+('0' if renderer=='paint' else '.5')+('&sceneRenderer=paint' if renderer=='paint' else '&gpuQA=1'))
         pg.wait_for_function("document.querySelector('#asset-loader').hidden && !!document.querySelector('.abode-breakthrough-dot')",timeout=30000)
         pg.wait_for_function("m=>document.querySelector('#landscape').dataset.renderer===m",arg=renderer,timeout=25000)
         show(pg);initial=expect(pg,0,60,False,False)

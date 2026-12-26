@@ -48,6 +48,7 @@ files={
     '/src/qi-bar-vfx.mjs':(ROOT/'src/qi-bar-vfx.mjs','text/javascript'),
     '/src/qi-aspects.mjs':(ROOT/'src/qi-aspects.mjs','text/javascript'),
     '/src/qi-gain-vfx.mjs':(ROOT/'src/qi-gain-vfx.mjs','text/javascript'),
+    '/src/render-quality.mjs':(ROOT/'src/render-quality.mjs','text/javascript'),
     '/mask.webp':(ROOT/'public/art/interior/qi-cavity-thin.webp','image/webp'),
     '/frame.webp':(ROOT/'public/art/interior/qi-frame-thin.webp','image/webp'),
 }
@@ -129,7 +130,7 @@ def exercise(browser,label):
     page.route('http://arkzone.test/**',route)
     result={}
     try:
-        page.goto(url);page.wait_for_function('Boolean(window.qaRenderer)')
+        page.goto(url+('?gpuQA=1' if mode=='webgl' else ''));page.wait_for_function('Boolean(window.qaRenderer)')
         await_fill(page,0,mode)
         empty=sum(core(screenshot(page,label+'-empty')))/3
         page.evaluate('window.qaSetFill(30)');await_fill(page,.5,mode)
@@ -161,7 +162,10 @@ def exercise(browser,label):
         result['dpr']=retain(page,label+'-dpr',mode,8)
         if mode!='dom':
             size=page.locator('.qi-fluid-vfx').evaluate('e=>[e.width,e.height]')
-            assert size==[640,40],('wrong DPR backing',label,size)
+            d=page.locator('.qi-gauge').evaluate("e=>({tier:e.dataset.qiQuality,dpr:Number(e.dataset.qiDpr),device:devicePixelRatio})")
+            cap={'low':1,'balanced':1.5,'high':1.75}[d['tier']]
+            expected=min(d['device'],cap)
+            assert abs(d['dpr']-expected)<.001 and size==[round(320*expected),round(20*expected)],('wrong adaptive DPR backing',label,size,d)
         cdp.send('Emulation.clearDeviceMetricsOverride');frames(page,3)
         # Repeated unchanged observations must retain the same balance; the
         # visible full bar remains full until a real explicit realm spend.
@@ -218,7 +222,7 @@ def game(browser,label):
     def advance(ms):pg.evaluate('ms=>window.__qaAdvance(ms)',ms)
     result={}
     try:
-        pg.goto(url+'ArkZone/?scenePhase=.5')
+        pg.goto(url+'ArkZone/?scenePhase=.5&gpuQA=1')
         pg.wait_for_function("document.querySelector('#asset-loader').hidden",timeout=30000)
         enter();await_fill(pg,0,'webgl');progress(0,60)
         empty=sum(core(screenshot(pg,label+'-empty')))/3

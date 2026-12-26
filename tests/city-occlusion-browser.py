@@ -161,7 +161,7 @@ def choose_samples(v,images,alphas):
 
 
 def boot(pg,phase,hide,renderer):
-    pg.goto(URL+f'?scenePhase={phase:.5f}'+(f'&qaHideCelestial={hide}' if hide else ''),wait_until='load',timeout=90000)
+    pg.goto(URL+f'?scenePhase={phase:.5f}&gpuQA=1'+(f'&qaHideCelestial={hide}' if hide else ''),wait_until='load',timeout=90000)
     pg.wait_for_function("document.querySelector('#asset-loader').hidden&&document.querySelector('#landscape').dataset.sceneAssets==='ready'",timeout=90000)
     pg.wait_for_function("r=>document.querySelector('#landscape').dataset.renderer===r",arg=renderer,timeout=90000)
     pg.wait_for_function("p=>Math.abs(Number(document.querySelector('#landscape').dataset.phase)-p)<.00002",arg=phase,timeout=30000)

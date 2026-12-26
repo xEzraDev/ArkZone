@@ -375,7 +375,7 @@ def case(browser,label,w,h,webgl,phase,mobile,notch=None):
  pg.on('requestfailed',lambda r:fail.append([r.url,r.failure]))
  try:
   if label=='cycle':pg.clock.install(time=1730000000000)
-  pg.goto(url+('?sceneCycle=180' if label=='cycle' else '?scenePhase='+str(phase)),wait_until='networkidle')
+  pg.goto(url+('?sceneCycle=180' if label=='cycle' else '?scenePhase='+str(phase))+('&gpuQA=1' if webgl else ''),wait_until='networkidle')
   boot_ready(pg)
   pg.wait_for_function("document.querySelector('#landscape').dataset.renderer==='"+("three" if webgl else "paint")+"' && document.querySelector('.abode-plaque')?.getBoundingClientRect().width>1",timeout=25000)
   pg.wait_for_timeout(250)

@@ -179,7 +179,7 @@ def play(browser,label,w,h,mode,reduce):
         pg.wait_for_function("r=>Math.abs(Number(document.querySelector('.qi-gauge').dataset.qiFill)-r)<.018",arg=ratio,timeout=12000)
     def advance(ms):pg.evaluate('ms=>window.__qaAdvance(ms)',ms)
     try:
-        pg.goto(url+('&sceneRenderer=paint' if mode in ('canvas2d','dom') else ''))
+        pg.goto(url+('&sceneRenderer=paint' if mode in ('canvas2d','dom') else '&gpuQA=1'))
         pg.wait_for_function("document.querySelector('#asset-loader').hidden",timeout=25000)
         if args.local_body_font:
             pg.add_style_tag(content="@font-face{font-family:'ComicNeueSansID';src:url('/ArkZone/__qa/ComicNeueSansID.ttf') format('truetype');font-style:normal;font-weight:400;font-display:swap}")

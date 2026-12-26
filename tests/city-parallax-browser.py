@@ -98,7 +98,7 @@ def run(browser,label,w,h,renderer):
   n=unquote(urlparse(r.request.url).path.removeprefix('/ArkZone/')).lstrip('/') or 'index.html';b=files.get(n);r.fulfill(status=200 if b is not None else 404,body=b or b'',content_type='text/javascript' if n.endswith('.js') else mimetypes.guess_type(n)[0] or 'application/octet-stream')
  pg.route('**/*',route)
  try:
-  pg.goto(URL+'?scenePhase=0.5');pg.wait_for_function("document.querySelector('#asset-loader').hidden && document.querySelector('#landscape').dataset.sceneAssets==='ready'",timeout=35000)
+  pg.goto(URL+'?scenePhase=0.5'+('&gpuQA=1' if renderer=='three' else '&sceneRenderer=paint'));pg.wait_for_function("document.querySelector('#asset-loader').hidden && document.querySelector('#landscape').dataset.sceneAssets==='ready'",timeout=35000)
   pg.wait_for_function("r=>document.querySelector('#landscape').dataset.renderer===r",arg=renderer,timeout=35000)
   a=home(pg);result={'centerMAE':image_check(pg,a,label+'-center')};assert a['doc']==[w,h];print('CENTER',label,result['centerMAE'],flush=True)
   # A real pointer swipe/drag must translate every registered original crop

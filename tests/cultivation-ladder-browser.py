@@ -91,7 +91,7 @@ def run(browser,label,w,h,renderer,reduce,full):
   name=unquote(urlparse(r.request.url).path.removeprefix('/ArkZone/')).lstrip('/') or 'index.html';b=files.get(name);r.fulfill(status=200 if b is not None else 404,body=b or b'',content_type='text/javascript' if name.endswith('.js') else mimetypes.guess_type(name)[0] or 'application/octet-stream')
  pg.route(URL+'**',route);result={}
  try:
-  pg.goto(URL+'?scenePhase=.5'+('&sceneRenderer=paint' if renderer!='webgl' else ''));pg.wait_for_function("document.querySelector('#asset-loader').hidden && document.querySelector('#landscape').dataset.sceneAssets==='ready'",timeout=40000)
+  pg.goto(URL+'?scenePhase=.5'+('&sceneRenderer=paint' if renderer!='webgl' else '&gpuQA=1'));pg.wait_for_function("document.querySelector('#asset-loader').hidden && document.querySelector('#landscape').dataset.sceneAssets==='ready'",timeout=40000)
   if args.local_body_font:
    pg.evaluate("""async()=>{const face=new FontFace('ComicNeueSansID',"url('/ArkZone/__qa/ComicNeueSansID.ttf')",{style:'normal',weight:'400'});await face.load();document.fonts.add(face);await document.fonts.ready;window.dispatchEvent(new Event('resize'))}""")
    # The original local() face may be absent in this emulated browser. The

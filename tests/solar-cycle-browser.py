@@ -76,6 +76,19 @@ def expect(pg,phase,renderer,tol=.012):
     return v
 
 
+def expect_elapsed(pg,origin,minimum,renderer):
+    # Compare the published visual phase with the *actual elapsed monotonic
+    # time*. On a slow QA host, clicking/rotating/re-entering may consume real
+    # seconds after the requested clock jump; the sun must advance those too.
+    pg.wait_for_function("""([origin,minimum,renderer])=>{const g=document.querySelector('#landscape'),elapsed=performance.now()-origin;
+      const expected=((.25+elapsed/600000)%1+1)%1,actual=Number(g.dataset.phase);
+      return elapsed>=minimum-200&&g.dataset.renderer===renderer&&Math.abs(((actual-expected+1.5)%1)-.5)<.006;}""",arg=[origin,minimum,renderer],timeout=18000)
+    v=state(pg);elapsed=v['time']-origin;expected=(.25+elapsed/600000)%1
+    assert elapsed>=minimum-200 and elapsed<minimum+45000 and circular(v['phase'],expected)<.012,(minimum,elapsed,expected,v)
+    assert v['qi']==0 and v['stones']=='0',v
+    return v
+
+
 def visible_arc(v,body):
     # Geometry/raster are read from the actual shared DOM layer, which is
     # hidden but still maintained as the WebGL texture source in three mode.
@@ -85,6 +98,8 @@ def visible_arc(v,body):
     assert pixels is not None and v['skyPixels'] is not None,('missing shared sky texture',v)
     assert abs(rect['w']-rect['h'])<.1 and rect['w']>=30,('stretched celestial art',v)
     altitude=math.sin(theta)*oppose;horizon=v['h']*.42
+    fade=max(0,min(1,(altitude+(.11 if body=='sun' else .12))/(.28 if body=='sun' else .31)))
+    assert abs(v[body]-fade*fade*(3-2*fade))<.006,('body opacity inconsistent with real phase',v,body)
     if altitude<-.5:assert pixels['total']==0,('visible orb below horizon',v)
     if altitude>.8:
         assert pixels['top']>4000 and pixels['bottom']>4000,('ascended orb clipped',v)
@@ -183,7 +198,7 @@ def make_page(browser,w,h,renderer):
 def run(browser,label,w,h,renderer):
     ctx,pg,errors=make_page(browser,w,h,renderer);result={}
     try:
-        pg.goto(URL);boot(pg,renderer)
+        pg.goto(URL+('?gpuQA=1' if renderer=='three' else '?sceneRenderer=paint'));boot(pg,renderer)
         dawn=expect(pg,.25,renderer);result['opening']=dawn
         # Compare absolute browser elapsed time, not the count of delivered
         # animation frames. The first ready-frame measurement bounds origin
@@ -192,30 +207,36 @@ def run(browser,label,w,h,renderer):
         def advance_to(ms):
             delta=round(origin+ms-pg.evaluate('performance.now()'));assert delta>=0,(ms,delta)
             pg.clock.fast_forward(delta)
-        recenter(pg);dawn=expect(pg,.25,renderer);visible_arc(dawn,'sun');visible_arc(dawn,'moon')
+        recenter(pg);dawn=expect_elapsed(pg,origin,0,renderer);visible_arc(dawn,'sun');visible_arc(dawn,'moon')
         result['dawnLuma']=capture(pg,label+'-dawn')
-        advance_to(75000);morning=expect(pg,.375,renderer);visible_arc(morning,'sun');visible_arc(morning,'moon');result['morning']=morning
-        advance_to(150000);noon=expect(pg,.5,renderer);visible_arc(noon,'sun');visible_arc(noon,'moon')
+        advance_to(75000);morning=expect_elapsed(pg,origin,75000,renderer);visible_arc(morning,'sun');visible_arc(morning,'moon');result['morning']=morning
+        advance_to(150000);noon=expect_elapsed(pg,origin,150000,renderer);visible_arc(noon,'sun');visible_arc(noon,'moon')
         assert dawn['sunRect']['x']>morning['sunRect']['x']>noon['sunRect']['x'],('rise did not travel east to west',dawn,morning,noon)
         assert dawn['sunRect']['y']>morning['sunRect']['y']>noon['sunRect']['y'],('rise did not ascend',dawn,morning,noon)
         assert noon['skyPixels']['total']==0,('daytime sky/stars should be clear',noon)
         assert noon['sun']>.995 and noon['moon']<.005,noon
-        result['noon']=noon;result['sunWindow']=sky_window(pg,'sun');assert result['sunWindow']>.63,('noon disc blocked by city matte',result['sunWindow'],noon)
+        result['noon']=noon;result['sunWindow']=sky_window(pg,'sun')
+        if circular(noon['phase'],.5)<.002:assert result['sunWindow']>.63,('exact noon disc blocked by city matte',result['sunWindow'],noon)
         result['dayLuma']=capture(pg,label+'-noon')
-        advance_to(225000);evening=expect(pg,.625,renderer);visible_arc(evening,'sun');visible_arc(evening,'moon');result['evening']=evening
-        advance_to(300000);dusk=expect(pg,.75,renderer);visible_arc(dusk,'sun');visible_arc(dusk,'moon');result['dusk']=dusk
+        advance_to(225000);evening=expect_elapsed(pg,origin,225000,renderer);visible_arc(evening,'sun');visible_arc(evening,'moon');result['evening']=evening
+        advance_to(300000);dusk=expect_elapsed(pg,origin,300000,renderer);visible_arc(dusk,'sun');visible_arc(dusk,'moon');result['dusk']=dusk
         assert noon['sunRect']['x']>evening['sunRect']['x']>dusk['sunRect']['x'] and noon['sunRect']['y']<evening['sunRect']['y']<dusk['sunRect']['y'],('sun did not set toward west',noon,evening,dusk)
         result['duskLuma']=capture(pg,label+'-dusk')
-        assert .01<dusk['sun']<.95 and .01<dusk['moon']<.95,('lost smooth dusk overlap',dusk)
+        if circular(dusk['phase'],.75)<.003:assert .01<dusk['sun']<.95 and .01<dusk['moon']<.95,('lost smooth dusk overlap',dusk)
         enter(pg,h>w);stopped=state(pg);assert stopped['view']=='abode',stopped
         advance_to(450000);pg.wait_for_timeout(250)
         suspended=state(pg);assert suspended['phase']==stopped['phase'],('city did not suspend while in Abode',stopped,suspended)
-        pg.get_by_role('button',name='Back to city').click();night=expect(pg,0,renderer);recenter(pg);night=expect(pg,0,renderer)
+        pg.get_by_role('button',name='Back to city').click();night=expect_elapsed(pg,origin,450000,renderer);recenter(pg);night=expect_elapsed(pg,origin,450000,renderer)
         assert night['sun']<.005 and night['moon']>.995,night
         visible_arc(night,'sun');visible_arc(night,'moon')
         assert 14<night['skyPixels']['mean']<45 and '0.71' in night['grade'],('night atmospheric differential or shared indigo wash is incorrect',night)
         assert dusk['moonRect']['x']>night['moonRect']['x'] and dusk['moonRect']['y']>night['moonRect']['y'],('moon did not rise',dusk,night)
-        result['midnightAfterAbode']=night;result['moonWindow']=sky_window(pg,'moon');assert result['moonWindow']>.63,('midnight disc blocked by city matte',result['moonWindow'],night)
+        result['midnightAfterAbode']=night;result['moonWindow']=sky_window(pg,'moon')
+        # A delayed resumed frame can be seconds after actual transit, when
+        # the fixed world orbit is *supposed* to be occluded by another peak.
+        # The exact static transit below still has an unconditional clear-sky
+        # gate; actual light blocking is tested separately, pixel for pixel.
+        if circular(night['phase'],0)<.002:assert result['moonWindow']>.63,('exact midnight disc blocked by city matte',result['moonWindow'],night)
         result['nightLuma']=capture(pg,label+'-midnight')
         assert result['dayLuma']-result['nightLuma']>15,('actual terrain did not darken',result)
         # Visibility event drives the actual pause/resume hooks. Advancing by
@@ -223,14 +244,14 @@ def run(browser,label,w,h,renderer):
         stopped=pg.evaluate("""()=>{window.__qaHidden=true;document.dispatchEvent(new Event('visibilitychange'));return Number(document.querySelector('#landscape').dataset.phase)}""")
         advance_to(600000);pg.wait_for_timeout(300);assert state(pg)['phase']==stopped,'hidden tab kept painting'
         pg.evaluate("""()=>{window.__qaHidden=false;document.dispatchEvent(new Event('visibilitychange'));window.dispatchEvent(new Event('pageshow'))}""")
-        next_dawn=expect(pg,.25,renderer);visible_arc(next_dawn,'sun');visible_arc(next_dawn,'moon');result['dawnAfterHidden']=next_dawn
+        next_dawn=expect_elapsed(pg,origin,600000,renderer);visible_arc(next_dawn,'sun');visible_arc(next_dawn,'moon');result['dawnAfterHidden']=next_dawn
         assert night['moonRect']['x']>next_dawn['moonRect']['x'] and night['moonRect']['y']<next_dawn['moonRect']['y'],('moon did not set toward west',night,next_dawn)
-        assert .01<next_dawn['sun']<.95 and .01<next_dawn['moon']<.95,next_dawn
+        if circular(next_dawn['phase'],.25)<.003:assert .01<next_dawn['sun']<.95 and .01<next_dawn['moon']<.95,next_dawn
         pg.set_viewport_size({'width':h,'height':w});pg.wait_for_timeout(500)
-        result['rotated']=expect(pg,.25,renderer,.02);assert abs(result['rotated']['w']-h)<2,result['rotated']
+        result['rotated']=expect_elapsed(pg,origin,600000,renderer);assert abs(result['rotated']['w']-h)<2,result['rotated']
         visible_arc(result['rotated'],'sun');visible_arc(result['rotated'],'moon')
         pg.set_viewport_size({'width':w,'height':h});pg.wait_for_timeout(500);recenter(pg)
-        advance_to(750000);again=expect(pg,.5,renderer)
+        advance_to(750000);again=expect_elapsed(pg,origin,750000,renderer)
         assert again['sun']>.995 and again['moon']<.005,again
         visible_arc(again,'sun');visible_arc(again,'moon')
         result['nextNoon']=again;result['nextDayLuma']=capture(pg,label+'-next-noon')
@@ -244,12 +265,13 @@ def run(browser,label,w,h,renderer):
 def overrides(browser):
     ctx,pg,errors=make_page(browser,390,844,'paint')
     try:
-        pg.goto(URL+'?scenePhase=0.5');boot(pg,'paint');first=expect(pg,.5,'paint',.00001)
+        pg.goto(URL+'?scenePhase=0.5&sceneRenderer=paint');boot(pg,'paint');first=expect(pg,.5,'paint',.00001);assert sky_window(pg,'sun')>.63,('exact noon transit blocked',first)
         pg.clock.fast_forward(600000);still=expect(pg,.5,'paint',.00001)
         assert first['sun']==still['sun']==1 and first['moon']==still['moon']==0,(first,still)
         visible_arc(still,'sun');visible_arc(still,'moon')
         assert first['sunRect']==still['sunRect'] and first['skyPixels']==still['skyPixels'],('fixed override drifted',first,still)
-        pg.goto(URL+'?scenePhase=0.5&sceneCycle=180');boot(pg,'paint');start=expect(pg,.5,'paint',.03)
+        pg.goto(URL+'?scenePhase=0&sceneRenderer=paint');boot(pg,'paint');exact_night=expect(pg,0,'paint',.00001);assert sky_window(pg,'moon')>.63,('exact midnight transit blocked',exact_night)
+        pg.goto(URL+'?scenePhase=0.5&sceneCycle=180&sceneRenderer=paint');boot(pg,'paint');start=expect(pg,.5,'paint',.03)
         # The startup has already consumed some accelerated orbit time.
         # Advance to absolute midnight from the measured phase/time rather
         # than adding another full half to that loading delay.

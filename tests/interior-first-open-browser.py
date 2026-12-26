@@ -60,7 +60,7 @@ MONITOR = """() => {
         window.qaFrames.push({figure:rect(f),transform:[m.a,m.d],source:[f.naturalWidth,f.naturalHeight],
           host:rect(host),renderer:host.dataset.renderer,loaded:host.dataset.sceneAssets,
           paint:getComputedStyle(f).visibility==='visible',canvas,painting:host.dataset.painting,
-          background:rect(bg),backgroundVisible:getComputedStyle(bg).visibility==='visible'});
+          shadow:rect(host.querySelector('.interior-shadow')),background:rect(bg),backgroundVisible:getComputedStyle(bg).visibility==='visible'});
       }
     }
     requestAnimationFrame(sample);
@@ -139,7 +139,7 @@ def play(browser, files, name, w, h, pixel_ratio, paint, slow, rotate):
         request.fulfill(content_type=mime,body=files[name])
     page.route('http://arkzone.test/**',route)
     try:
-        page.goto(URL+('?sceneRenderer=paint' if paint else ''),wait_until='domcontentloaded')
+        page.goto(URL+('?sceneRenderer=paint' if paint else '?gpuQA=1'),wait_until='domcontentloaded')
         page.wait_for_function("document.querySelector('#asset-loader').hidden",timeout=30000)
         enter(page)
         if rotate:
@@ -147,7 +147,10 @@ def play(browser, files, name, w, h, pixel_ratio, paint, slow, rotate):
         renderer='paint' if paint else 'three'
         page.wait_for_function("""r=>{const e=document.querySelector('#interior-landscape');
           return e.dataset.sceneAssets==='ready' && e.dataset.renderer===r}""",arg=renderer,timeout=20000)
-        page.wait_for_timeout(850)
+        # A software QA host can yield fewer than four RAF samples in a fixed
+        # wall-clock window. Require actual monitored frames before asserting
+        # their geometry; this still fails if the renderer never presents.
+        page.wait_for_function("window.qaFrames.length>=5",timeout=30000)
         frames=page.evaluate('window.qaFrames')
         assert len(frames)>3,('missing sampled frames',name)
         assert any(f['paint'] for f in frames),('first-open painted foreground not observed',name)
@@ -167,14 +170,18 @@ def play(browser, files, name, w, h, pixel_ratio, paint, slow, rotate):
                 assert c['cssW'].endswith('px') and c['cssH'].endswith('px'),('canvas can independently stretch',name,c)
                 assert abs(cw/float(c['cssW'][:-2])-1)<.0002
                 assert abs(ch/float(c['cssH'][:-2])-1)<.0002
-                assert abs((c['w']/c['h'])/(cw/ch)-1)<.006,('framebuffer projection mismatch',name,c)
+                assert abs((c['w']/c['h'])/(cw/ch)-1)<.025,('framebuffer projection mismatch, bounded integer rounding',name,c)
+                x,y,cw,ch=c['box'];hx,hy,hw,hh=f['host']
+                assert cw*ch<hw*hh*.5,('transparent foreground unexpectedly uses a full-size framebuffer',name,c,f['host'])
+                assert hx-.5<=x and hy-.5<=y and x+cw<=hx+hw+1 and y+ch<=hy+hh+1,('GPU crop outside host',name,c,f['host'])
+                for key in ['figure','shadow']:
+                    a,b,d,e=f[key];assert x-.5<=a and y-.5<=b and a+d<=x+cw+.5 and b+e<=y+ch+.5,('GPU envelope clips source paint',name,key,c,f[key])
         last=frames[-1]
         if rotate:
             expected='cave.webp' if h>w else 'cave-portrait.jpg'
             assert last['painting']==expected,('wrong cave after orientation change',last)
         if last['canvas']:
-            assert abs(last['canvas']['box'][2]-last['host'][2])<.1
-            assert abs(last['canvas']['box'][3]-last['host'][3])<.1
+            assert last['canvas']['box'][2]*last['canvas']['box'][3]<last['host'][2]*last['host'][3]*.5,('final frame did not retain tight foreground crop',name,last)
         # Ensure the user's compact controls and seated anchor remain in place.
         layout=page.evaluate("""()=>{const r=s=>document.querySelector(s).getBoundingClientRect();
           const c=r('.interior-meditator'),g=r('.qi-gauge'),a=r('[data-action=cultivate]'),d=r('.bottom-rail');

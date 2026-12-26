@@ -101,7 +101,7 @@ def run(browser,label,w,h,renderer,phase):
     pg.route('http://arkzone.test/**',serve)
     result={}
     try:
-        pg.goto(f'http://arkzone.test/ArkZone/?scenePhase={phase}'+('&sceneRenderer=paint' if renderer=='paint' else ''))
+        pg.goto(f'http://arkzone.test/ArkZone/?scenePhase={phase}'+('&sceneRenderer=paint' if renderer=='paint' else '&gpuQA=1'))
         pg.wait_for_function("document.querySelector('#asset-loader').hidden && document.querySelector('.abode-plaque-label') && !document.querySelector('.abode-plaque-label').hidden",timeout=30000)
         pg.wait_for_function("mode=>document.querySelector('#landscape').dataset.renderer===mode",arg=renderer,timeout=25000)
         if args.local_body_font:pg.add_style_tag(content="@font-face{font-family:'ComicNeueSansID';src:url('/ArkZone/__qa/ComicNeueSansID.ttf') format('truetype');font-weight:400}")

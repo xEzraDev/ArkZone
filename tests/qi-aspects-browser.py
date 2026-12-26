@@ -36,6 +36,7 @@ files = {
     '/src/qi-bar-vfx.mjs': (ROOT/'src/qi-bar-vfx.mjs','text/javascript'),
     '/src/qi-aspects.mjs': (ROOT/'src/qi-aspects.mjs','text/javascript'),
     '/src/qi-gain-vfx.mjs': (ROOT/'src/qi-gain-vfx.mjs','text/javascript'),
+    '/src/render-quality.mjs': (ROOT/'src/render-quality.mjs','text/javascript'),
     '/mask.webp': (ROOT/'public/art/interior/qi-cavity-thin.webp','image/webp'),
     '/frame.webp': (ROOT/'public/art/interior/qi-frame-thin.webp','image/webp'),
 }
@@ -69,7 +70,7 @@ def exercise(browser, mode):
         # Sample near the beginning of the filled, opaque core, away from meniscus.
         return ImageStat.Stat(im.crop((round(.20*w),round(.39*h),round(.38*w),round(.63*h)))).mean
     try:
-        page.goto(page_url)
+        page.goto(page_url+('?gpuQA=1' if mode=='webgl' else ''))
         page.wait_for_function('Boolean(window.qaRenderer)')
         assert state()['renderer']==mode,state()
         initial=shot()

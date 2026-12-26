@@ -198,7 +198,7 @@ def play(browser,files,name,w,h,paint,notch,out):
         r.fulfill(content_type=mime,body=files[name])
     page.route('http://arkzone.test/**',route)
     try:
-        page.goto(URL+('?sceneRenderer=paint' if paint else ''),wait_until='domcontentloaded')
+        page.goto(URL+('?sceneRenderer=paint' if paint else '?gpuQA=1'),wait_until='domcontentloaded')
         page.wait_for_function("document.querySelector('#asset-loader').hidden",timeout=30000)
         if notch:
             page.add_style_tag(content=f':root{{--safe-t:{notch[0]}px;--safe-b:{notch[1]}px}}')

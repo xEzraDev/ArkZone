@@ -105,7 +105,7 @@ def play(browser,label,w,h,mode,inject):
         page.wait_for_function("document.querySelector('#ark-app').dataset.view==='abode' && document.querySelector('#interior-landscape').dataset.sceneAssets==='ready'",timeout=20000)
         page.wait_for_function("mode=>document.querySelector('#interior-landscape').dataset.renderer===mode",arg=mode,timeout=12000)
     try:
-        page.goto(url+('&sceneRenderer=paint' if mode=='paint' else ''))
+        page.goto(url+('&sceneRenderer=paint' if mode=='paint' else '&gpuQA=1'))
         page.wait_for_function("document.querySelector('#asset-loader').hidden",timeout=25000)
         enter()
         page.wait_for_timeout(400)

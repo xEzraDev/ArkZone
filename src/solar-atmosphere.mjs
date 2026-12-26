@@ -161,41 +161,48 @@ export function createAtmosphereArt(){const art=canvas(),g=art.getContext('2d');
 // the clean parchment plane. Cache locally: a 600s orbit does not need a
 // new full-viewport texture upload every RAF. The sun and moon still move
 // continuously on their independent, much smaller meshes.
-export function paintAtmosphere(art,view,sky,motionTime=0,reduced=false){
+export function atmosphereClear(sky){
+  // At broad sunny midday the atmospheric texture is genuinely transparent.
+  // Pan, phase and ornamental twinkle must not repeatedly upload empty pixels.
+  return sky.daylight>=1&&sky.twilight<=.0001&&sky.blueHour<=.001&&sky.stars<=.001;
+}
+export function paintAtmosphere(art,view,sky,motionTime=0,reduced=false,{worldSpace=false,maxSize=1024,phaseSteps=2048}={}){
   const state=atmospheres.get(art);if(!state?.g)return false;
-  const w=Math.max(1,finite(view.w,1)),h=Math.max(1,finite(view.h,1)),dpr=Math.min(1,1024/Math.max(w,h));
-  const cw=Math.max(1,Math.round(w*dpr)),ch=Math.max(1,Math.round(h*dpr));
-  const size=celestialSize(view),sun=celestialRect(view,sky.sun,size),moon=celestialRect(view,sky.moon,size);
-  const tick=reduced?0:Math.floor(Math.max(0,finite(motionTime,0))*.75);
-  const p=worldRect(view);
-  const key=[cw,ch,Math.round(sky.phase*2048),p.x.toFixed(3),p.y.toFixed(3),p.w.toFixed(3),p.h.toFixed(3),tick,reduced?1:0].join(':');
+  const w=Math.max(1,finite(view.w,1)),h=Math.max(1,finite(view.h,1)),p=worldRect(view);
+  // The live game registers the sky canvas to the complete original world.
+  // Moving the camera moves that ONE texture with every source silhouette,
+  // rather than CPU-repainting it and uploading a viewport on every input.
+  // The standalone educational/QA canvas retains viewport-space behavior.
+  const ox=worldSpace?p.x:0,oy=worldSpace?p.y:0,W=worldSpace?p.w:w,H=worldSpace?p.h:h;
+  const dpr=Math.min(1,Math.max(32,maxSize)/Math.max(W,H)),cw=Math.max(1,Math.round(W*dpr)),ch=Math.max(1,Math.round(H*dpr));
+  const clear=atmosphereClear(sky),tick=reduced||sky.stars<=.001?0:Math.floor(Math.max(0,finite(motionTime,0))*.75);
+  const key=clear?`clear:${cw}:${ch}`:[cw,ch,Math.round(sky.phase*phaseSteps),worldSpace?'world':p.x.toFixed(3),p.y.toFixed(3),p.w.toFixed(3),p.h.toFixed(3),w,h,tick,reduced?1:0].join(':');
   if(key===state.key)return false;
   state.key=key;
-  if(art.width!==cw||art.height!==ch){art.width=cw;art.height=ch}
-  const g=state.g;g.setTransform(cw/w,0,0,ch/h,0,0);g.clearRect(0,0,w,h);
+  if(art.width!==cw)art.width=cw;if(art.height!==ch)art.height=ch;
+  const g=state.g;g.setTransform(cw/W,0,0,ch/H,0,0);g.clearRect(0,0,W,H);
+  if(clear)return true;
+  const size=celestialSize(view),sun=celestialRect(view,sky.sun,size),moon=celestialRect(view,sky.moon,size);
   const night=1-sky.daylight,hz=p.y+p.h*HORIZON;
-  const base=g.createLinearGradient(0,0,0,h);
-  // Night's main indigo wash is shared by terrain AND sky below. A small
-  // additional sky tint gives depth without making the same pale cloud jump
-  // sharply at a terrain alpha edge (the old sky-only 64% tint did that).
+  // Keep the existing visible-viewport grade even if the world is taller;
+  // draw its gradient at the corresponding position in the registered sky.
+  const base=g.createLinearGradient(0,-oy,0,h-oy);
   base.addColorStop(0,rgba(26,42,71,.21*night));base.addColorStop(.44,rgba(51,68,83,.115*night));
   base.addColorStop(.78,rgba(76,88,90,.05*night));base.addColorStop(1,rgba(83,93,94,.025*night));
-  g.fillStyle=base;g.fillRect(0,0,w,h);
-  // The sun remains a coherent source through twilight, with a broad low
-  // pigment wash instead of a global red flash. Blue hour follows sunset.
-  ellipseGlow(g,sun.centerX,hz,p.w*.64,p.h*.22,[227,155,100],.31*sky.twilight,.51);
-  ellipseGlow(g,sun.centerX,hz-p.h*.03,p.w*.39,p.h*.16,[248,199,139],.18*sky.twilight,.42);
-  if(sky.blueHour>.001)ellipseGlow(g,p.x+p.w*.52,p.y+p.h*.04,p.w*.90,p.h*.48,[73,106,145],.17*sky.blueHour,.55);
-  ellipseGlow(g,moon.centerX,moon.centerY,size*1.35,size*1.10,[187,215,222],.11*night*sky.moon.opacity,.38);
-  // Stars are painted behind actual mountains and in the upper vault only.
+  g.fillStyle=base;g.fillRect(0,0,W,H);
+  ellipseGlow(g,sun.centerX-ox,hz-oy,p.w*.64,p.h*.22,[227,155,100],.31*sky.twilight,.51);
+  ellipseGlow(g,sun.centerX-ox,hz-p.h*.03-oy,p.w*.39,p.h*.16,[248,199,139],.18*sky.twilight,.42);
+  if(sky.blueHour>.001)ellipseGlow(g,p.x+p.w*.52-ox,p.y+p.h*.04-oy,p.w*.90,p.h*.48,[73,106,145],.17*sky.blueHour,.55);
+  ellipseGlow(g,moon.centerX-ox,moon.centerY-oy,size*1.35,size*1.10,[187,215,222],.11*night*sky.moon.opacity,.38);
   if(sky.stars>.001){
-    g.save();g.beginPath();g.rect(0,0,w,hz*.94);g.clip();
+    g.save();g.beginPath();g.rect(0,-oy,W,hz*.94);g.clip();
     for(const star of STARS){
-      const x=p.x+p.w*star.x,y=p.y+p.h*star.y;
-      const pulse=reduced?1:.90+.10*Math.sin(tick*.44+star.phase);
-      const a=star.a*sky.stars*pulse;
-      if(star.bright)ellipseGlow(g,x,y,star.r*2.35,star.r*2.35,[208,224,218],a*.20,.35);
-      g.fillStyle=rgba(227,235,223,a);g.beginPath();g.arc(x,y,star.r,0,TAU);g.fill();
+      const x=p.x+p.w*star.x-ox,y=p.y+p.h*star.y-oy;
+      const pulse=reduced?1:.90+.10*Math.sin(tick*.44+star.phase),a=star.a*sky.stars*pulse;
+      // Subpixel points remain legible on a small, low-end atmosphere canvas.
+      const r=worldSpace?Math.max(star.r,.43/dpr):star.r;
+      if(star.bright)ellipseGlow(g,x,y,r*2.35,r*2.35,[208,224,218],a*.20,.35);
+      g.fillStyle=rgba(227,235,223,a);g.beginPath();g.arc(x,y,r,0,TAU);g.fill();
     }
     g.restore();
   }
@@ -205,11 +212,13 @@ export function paintAtmosphere(art,view,sky,motionTime=0,reduced=false){
 // Shared above-world grade: the original ink textures retain contrast at
 // night, with muted cool moonlight and warm directional twilight. The
 // expensive sky canvas remains below the mountain/structure layers.
-export function terrainGrade(sky,view){
+export function terrainGrade(sky,view,{worldSpace=false}={}){
   const n=1-sky.daylight,tw=sky.twilight;
-  const p=worldRect(view),sun=celestialRect(view,sky.sun),moon=celestialRect(view,sky.moon);
-  // World-space illumination uses explicit world-scaled radii, also when a
-  // body is off-screen. Panning cannot move a light relative to its orb.
+  const p=worldRect(view),sun=celestialRect(view,sky.sun),moon=celestialRect(view,sky.moon),ox=worldSpace?p.x:0,oy=worldSpace?p.y:0;
   const px=v=>v.toFixed(2)+'px',radius=`${px(p.w*.8)} ${px(p.h*.75)}`;
-  return `radial-gradient(ellipse ${radius} at ${px(sun.centerX)} ${px(sun.horizon)},${rgba(223,155,101,.21*tw)},${rgba(239,184,125,.045*tw)} 38%,transparent 72%), radial-gradient(ellipse ${radius} at ${px(moon.centerX)} ${px(moon.centerY)},${rgba(166,197,211,.10*n*sky.moon.opacity)},transparent 65%), linear-gradient(180deg,${rgba(29,45,76,.71*n)},${rgba(35,48,70,.45*n)} 58%,${rgba(23,40,61,.36*n)})`;
+  // Same shared grade, anchored to the world on live scenes: the compositor
+  // translates its cached color wash rather than redrawing a giant gradient.
+  const y=screen=>((screen-oy)/p.h*100).toFixed(4)+'%',h=Math.max(1,finite(view.h,1));
+  const low=worldSpace?' '+y(0):'',mid=worldSpace?y(h*.58):'58%',end=worldSpace?' '+y(h):'';
+  return `radial-gradient(ellipse ${radius} at ${px(sun.centerX-ox)} ${px(sun.horizon-oy)},${rgba(223,155,101,.21*tw)},${rgba(239,184,125,.045*tw)} 38%,transparent 72%), radial-gradient(ellipse ${radius} at ${px(moon.centerX-ox)} ${px(moon.centerY-oy)},${rgba(166,197,211,.10*n*sky.moon.opacity)},transparent 65%), linear-gradient(180deg,${rgba(29,45,76,.71*n)}${low},${rgba(35,48,70,.45*n)} ${mid},${rgba(23,40,61,.36*n)}${end})`;
 }

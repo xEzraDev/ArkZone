@@ -78,3 +78,41 @@ The landscape starts at dawn when the play session opens. The sun's daytime half
 The new original, lettering-free jade/antique-gold plaque is a native transparent raster, generated specifically for ArkZone's floating mountain city. Its full 846 x 1859 RGBA canvas (SHA-256: `7c6fce09ac8c27184d330b28d3ba49cad4bfac4ca90a72375e83529ee8da2e79`) is preserved as private review art; its uniformly downsampled 400 x 879 lossless WebP runtime derivative is `public/art/abode/plaque-jade.webp` (273,684 bytes; SHA-256: `888d708b3a898ade0d302f2a39bf522546eb61aaff9fb799662a9b257d6d2e20`). There are no baked letters. The former plaque remains as historical source art but is not preloaded or shipped by the new build.
 
 The live tablet uses the same exact cave-roof mount, unit pan factor, and natural raster aspect across paint/WebGL and viewport changes. Its desired footprint is 76-126 CSS pixels high, capped by available vertical mount space, with a broader face and at least a 44-pixel touch target. A native five-row ABODE label uses the locally installed ComicNeueSansID body face when present (the existing public fallback chain otherwise), remains centered in the clear dark panel, and does not intercept the cave's existing pointer and keyboard navigation. The world paint is unchanged.
+
+## GPU-first city rendering and adaptive performance
+
+The game requests a low-power hardware WebGL context with `failIfMajorPerformanceCaveat` enabled. It does not force a software implementation or install a GPU component. If the browser cannot supply suitable WebGL, reports a known software renderer, or loses its context, the exact registered DOM paint fallback remains playable. Diagnostic `gpuQA=1` (or the existing explicit renderer QA selection) permits a headless software-WebGL fixture only; it is not required or recommended for players. Device-memory/core hints are optional and conservative; a sustained expensive real submission also lowers the city tier.
+
+| Quality | Maximum DPR | Backing pixel budget | Interaction / ambient pacing targets | Atmosphere longest edge |
+| --- | ---: | ---: | ---: | ---: |
+| Constrained | 1 | 1.25M | 30 / 10 Hz | 512 px |
+| Balanced (unknown hints) | 1.5 | 2.25M | 45 / 15 Hz | 768 px |
+| High | 1.75 | 3.5M | 60 / 20 Hz | 1024 px |
+
+`render-quality.mjs` also bounds the actual drawing-buffer area for large screens, quantizes resolution down, and accommodates maximum supported texture dimensions. These are resource budgets and scheduler ceilings, not promises of physical-device FPS. Native terrain, shrine, deck, cave and plaque raster files remain byte-identical; the camera moves one parent/group so every source cut stays registered. Stationary crop geometry is cached on both the GPU and the hidden paint mirror. The atmosphere canvas and shared color grade are registered to the original world, not the viewport: panning translates cached pixels, and an empty noon sky is cleared once rather than repeatedly rasterized/uploaded. Celestial sprites still move by the exact elapsed orbit behind real cutout alpha, including while the camera pans. Invisible/transparent meshes are skipped and their textures upload only on first use. Existing native texture resolution and occlusion remain intact.
+
+Idle scenery updates at an adaptive ambient cadence; a reduced-motion fixed QA phase has no idle rendering callbacks. Visibility, suspension in the Abode, and leaving the viewport stop rendering. Constrained devices park the hidden city's GPU framebuffer at 1×1 without discarding its decoded art; it renders a full, correctly registered frame before switching back from paint. The fixed five-minute sun/moon clock continues independently of the renderer and user input. GPU context loss retains usable paint and native plaque interaction.
+
+`tests/render-quality.test.mjs` checks the policy independently; `tests/city-performance-browser.py` measures actual scene draws, texture uploads, sky clears, static-style changes, native camera registration, and hidden/restored buffers on a simulated constrained Chromium viewport. Existing `city-parallax-browser.py`, `city-occlusion-browser.py` and `solar-cycle-browser.py` cover actual original-source alignment, complete/partial/clear moon and sun concealment, and elapsed scene time. Headless software-WebGL workload counts and emulated device hints are not hardware performance measurements; physical low-end phones remain a separate device-lab validation.
+
+### Matching browser workload measurements
+
+A separate instrumented Chromium before/after benchmark used matching baseline 38c367e and this candidate's production bundles, including explicit headless WebGL QA and forced paint. Counts/rates below are observed workload under that fixture, not physical-device FPS, battery-life or hardware-GPU benchmarks.
+
+| Scenario / observed metric | Before | After |
+| --- | ---: | ---: |
+| Desktop city pan: sky texture uploads | 25 | 0 |
+| Desktop city pan: hidden-paint style writes | 312 | 26 |
+| Desktop city pan: long tasks over 50 ms | 24 | 1 |
+| Desktop idle city: WebGL draw calls / s | 260 | 93.46 |
+| Desktop idle city: animation callbacks / s | 20 | 8.5 |
+| Desktop idle Abode: animation callbacks / s | 61 | 12.5 |
+| Desktop Abode foreground buffer | 1366 x 686 | 346 x 385 |
+| Portrait city draw calls / s | 590 | 86.7 |
+| Portrait pan: sky clears / texture uploads | 25 / 26 | 1 / 3 (including first-use terrain) |
+| Portrait city buffer | 682 x 1358 | 390 x 776 |
+| Portrait Abode foreground buffer | 682 x 1358 | 214 x 238 |
+| Portrait cultivating: animation callbacks / s | 97 | 22 |
+| Compact forced-paint idle Abode: animation callbacks / s | 60.48 | 0 |
+
+Independent reduced-motion fixed-phase constrained city QA also found zero idle draws, sky uploads, sky clears and stationary crop style writes; panning caused no sky redraw/upload and only newly visible terrain's first-use uploads. The city framebuffer parked at 1x1 in the Abode, resumed at the correct size, and retained exact registered original scenery after WebGL context loss. A separate production-default constrained-hint check verified the hardware context policy and retired hidden interior/Qi resources after four seconds with no application errors. Device and GPU capability availability vary; this verification did not use a physical low-end phone or measure its FPS.

@@ -121,7 +121,7 @@ def play(browser,label,w,h,webgl,reduce):
  pg=ctx.new_page();pg.route('**/assets/index-*.js',normal_rate_route);errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))
  result={}
  try:
-  pg.goto(url,wait_until='networkidle')
+  pg.goto(url+('&gpuQA=1' if webgl else ''),wait_until='networkidle')
   pg.wait_for_function("document.querySelector('#asset-loader').hidden",timeout=30000)
   enter(pg)
   pg.wait_for_function("!!document.querySelector('.qi-gauge').dataset.qiRenderer",timeout=30000)
