@@ -158,7 +158,7 @@ Bug reports, design feedback and focused code contributions are welcome.
 
 Copyright © 2026 [xEzraDev](https://github.com/xEzraDev).
 
-The original software source and documentation are released under the [MIT License](LICENSE). Third-party dependencies retain their own licenses; see the [Three.js license notice](docs/third-party/three-LICENSE.txt).
+The original software source and documentation are released under the [MIT License](LICENSE). Third-party dependencies retain their own licenses; see the [Three.js license notice](docs/third-party/three-LICENSE.txt). The supplied Ma Shan Zheng Latin webfont is under its separate [SIL OFL notice](public/fonts/ma-shan-zheng-OFL.txt). ComicNeueSansID is used only as an optional locally installed body face and is not distributed with ArkZone.
 
 The city and portrait cave paintings supplied by the project owner are included for use in ArkZone. No separate public reuse license for these images is asserted. See the [city artwork provenance](documentation/CITY-SOURCE.md) and [cave artwork provenance](documentation/CAVE-SOURCE-QA.md). Genre references are credited for inspiration; ArkZone is an independent project.
 

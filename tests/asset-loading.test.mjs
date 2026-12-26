@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {access,readFile} from 'node:fs/promises';
+import {access,readFile,readdir} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {decodeImage,preloadArt,preparedArt,REQUIRED_ART} from '../src/asset-loading.mjs';
 
@@ -11,11 +11,14 @@ const base='https://example.invalid/ArkZone/';
 test('required art exists and covers both scenes, transparent frame, actions, and no retired panel', async()=>{
   assert.equal(REQUIRED_ART.length,15);
   assert.equal(REQUIRED_ART.length,new Set(REQUIRED_ART).size,'duplicate asset');
-  for(const key of ['art/abode/city.jpg','art/abode/cave-match.webp','art/abode/plaque.webp','art/interior/cave-portrait.jpg','art/interior/cave.webp','art/interior/back.webp','art/interior/qi-frame-long.webp','art/interior/qi-cavity-long.webp','art/interior/cultivate-button.webp','art/interior/breakthrough-button.webp','art/hud/bar.webp','art/hud/bottom-rail.webp'])assert.ok(REQUIRED_ART.includes(key),key);
+  for(const key of ['art/abode/city.jpg','art/abode/cave-match.webp','art/abode/plaque.webp','art/interior/cave-portrait.jpg','art/interior/cave.webp','art/interior/back.webp','art/interior/qi-frame-thin.webp','art/interior/qi-cavity-thin.webp','art/interior/cultivate-button.webp','art/interior/breakthrough-button-jade.webp','art/hud/bar.webp','art/hud/bottom-rail.webp'])assert.ok(REQUIRED_ART.includes(key),key);
   assert.ok(!REQUIRED_ART.includes('art/interior/panel.webp'));
   assert.ok(!REQUIRED_ART.includes('art/interior/qi-frame.webp'));
   assert.ok(!REQUIRED_ART.includes('art/interior/qi-frame-new.webp'));
   assert.ok(!REQUIRED_ART.includes('art/interior/qi-cavity-mask.webp'));
+  assert.ok(!REQUIRED_ART.includes('art/interior/qi-frame-long.webp'));
+  assert.ok(!REQUIRED_ART.includes('art/interior/qi-cavity-long.webp'));
+  assert.ok(!REQUIRED_ART.includes('art/interior/breakthrough-button.webp'));
   await Promise.all(REQUIRED_ART.map(path=>access(new URL('../public/'+path,import.meta.url))));
 });
 test('original and extended Qi frame and masks match the approved lossless textures',async()=>{
@@ -23,11 +26,26 @@ test('original and extended Qi frame and masks match the approved lossless textu
    ['qi-frame-new.webp',104354,'efdd90b147288dc2788f34f6f5a47e4cbc76bdc8f8a71ec207a52425081bc9a0'],
    ['qi-cavity-mask.webp',5834,'5e0db4383ba3154e88e426029aae6fa0ca07378bb6662472e9dce9035c4ff1b5'],
    ['qi-frame-long.webp',108058,'88955946a31e67e59d92b2b3f6316bf9d56160445b3636b5ea687a2ceb5bb664'],
-   ['qi-cavity-long.webp',5978,'ed648f480ec3eb51950987d496086eb49647302005512132ce73af5041a223dd']
+   ['qi-cavity-long.webp',5978,'ed648f480ec3eb51950987d496086eb49647302005512132ce73af5041a223dd'],
+   ['qi-frame-thin.webp',82658,'f36196e458e01a4129f193c4519e41f5a75fcfcca33b033907ce9d5571d13a65'],
+   ['qi-cavity-thin.webp',8154,'1fc344d5cb5310b65ca8dcfbbb6c1f2d88c2b906df1921bf76cda61c972d29d9'],
+   ['breakthrough-button-jade.webp',114732,'05f7f9c992032f4f5e5cfb4b454f731adcabe417717304c6284422886d44745c']
   ]){
    const bytes=await readFile(new URL('../public/art/interior/'+path,import.meta.url));
    assert.equal(bytes.length,length,path);assert.equal(createHash('sha256').update(bytes).digest('hex'),sha,path);
   }
+});
+test('header WOFF2 is the supplied OFL face and personal-use body typeface stays local',async()=>{
+  const folder=new URL('../public/fonts/',import.meta.url);
+  assert.deepEqual((await readdir(folder)).sort(),['ma-shan-zheng-OFL.txt','ma-shan-zheng-latin.woff2'].sort());
+  const bytes=await readFile(new URL('ma-shan-zheng-latin.woff2',folder));
+  assert.equal(bytes.length,12488);
+  assert.equal(createHash('sha256').update(bytes).digest('hex'),'23578f412c173b6ca8e5b6aa9de31b67a0f821599d38c3050748051ed9832b5e');
+  const ofl=await readFile(new URL('ma-shan-zheng-OFL.txt',folder),'utf8');
+  assert.ok(ofl.includes('SIL OPEN FONT LICENSE Version 1.1'));
+  const css=await readFile(new URL('../src/ui.css',import.meta.url),'utf8');
+  assert.ok(css.includes("src:local('ComicNeueSansID')"));
+  assert.ok(!/url\([^)]*ComicNeueSansID/i.test(css),'personal-use font must never be fetched or released');
 });
 test('bounded requests, monotone count of actually ready art, GitHub Pages path and no duplicate fetch', async()=>{
   const releases=[], requested=[], events=[], cache=new Map();

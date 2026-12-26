@@ -5,8 +5,8 @@ export const REQUIRED_ART = Object.freeze([
   'art/abode/plaque.webp', 'art/abode/fore-match.webp', 'art/hud/bar.webp',
   'art/hud/bottom-rail.webp',
   'art/interior/cave-portrait.jpg', 'art/interior/cave.webp', 'art/interior/meditator.webp',
-  'art/interior/back.webp', 'art/interior/qi-frame-long.webp', 'art/interior/qi-cavity-long.webp',
-  'art/interior/cultivate-button.webp', 'art/interior/breakthrough-button.webp',
+  'art/interior/back.webp', 'art/interior/qi-frame-thin.webp', 'art/interior/qi-cavity-thin.webp',
+  'art/interior/cultivate-button.webp', 'art/interior/breakthrough-button-jade.webp',
 ]);
 
 // Successful image objects remain available to both the paint and GPU paths.

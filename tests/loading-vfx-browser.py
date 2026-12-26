@@ -14,8 +14,8 @@ p=argparse.ArgumentParser(description=__doc__)
 p.add_argument('--dist',type=Path,required=True);p.add_argument('--out-dir',type=Path,required=True)
 p.add_argument('--browser',default=os.environ.get('CHROMIUM_EXECUTABLE'));args=p.parse_args()
 out=args.out_dir;out.mkdir(parents=True,exist_ok=True)
-target='art/interior/qi-cavity-long.webp'
-manifest=['art/abode/'+s for s in ('city.jpg','far-match.webp','cave-match.webp','plaque.webp','fore-match.webp')]+['art/hud/bar.webp','art/hud/bottom-rail.webp']+['art/interior/'+s for s in ('cave-portrait.jpg','cave.webp','meditator.webp','back.webp','qi-frame-long.webp','qi-cavity-long.webp','cultivate-button.webp','breakthrough-button.webp')]
+target='art/interior/qi-cavity-thin.webp'
+manifest=['art/abode/'+s for s in ('city.jpg','far-match.webp','cave-match.webp','plaque.webp','fore-match.webp')]+['art/hud/bar.webp','art/hud/bottom-rail.webp']+['art/interior/'+s for s in ('cave-portrait.jpg','cave.webp','meditator.webp','back.webp','qi-frame-thin.webp','qi-cavity-thin.webp','cultivate-button.webp','breakthrough-button-jade.webp')]
 gate="[data-state=ready]#asset-loader[hidden]"
 class Source(SimpleHTTPRequestHandler):
  def log_message(self,*args):pass
@@ -46,12 +46,12 @@ def enter(pg):
  pg.touchscreen.tap(x,y);pg.wait_for_function("document.querySelector('#ark-app').dataset.view==='abode' && document.querySelector('#interior-landscape').dataset.sceneAssets==='ready'")
 def alpha_checks():
  result={}
- for name in ['art/hud/bottom-rail.webp','art/abode/cave-match.webp','art/abode/plaque.webp','art/interior/back.webp','art/interior/qi-frame-long.webp',target,'art/interior/cultivate-button.webp','art/interior/breakthrough-button.webp']:
+ for name in ['art/hud/bottom-rail.webp','art/abode/cave-match.webp','art/abode/plaque.webp','art/interior/back.webp','art/interior/qi-frame-thin.webp',target,'art/interior/cultivate-button.webp','art/interior/breakthrough-button-jade.webp']:
   raw=(args.dist/name).read_bytes();im=Image.open(io.BytesIO(raw));assert 'A' in im.getbands(),name
   a=im.getchannel('A');w,h=a.size;hist=a.histogram();corners=[a.getpixel((x,y)) for x in [0,w-1] for y in [0,h-1]]
   assert max(corners)==0 and hist[0] and sum(hist[220:])>10,(name,corners,hist[0])
   d={'size':[w,h],'sha256':hashlib.sha256(raw).hexdigest(),'corners':corners,'alphaZeroPct':round(hist[0]*100/(w*h),2)}
-  if name=='art/interior/qi-frame-long.webp':
+  if name=='art/interior/qi-frame-thin.webp':
    roi=a.crop((round(w*.19),round(h*.39),round(w*.81),round(h*.60)))
    prop=roi.histogram()[0]/(roi.width*roi.height)
    assert prop>.75,('frame has a baked solid field',prop);d['centralOpeningZeroAlphaPct']=round(prop*100,2)
@@ -190,7 +190,7 @@ try:
     ctx=b.new_context(viewport={'width':390,'height':844},is_mobile=True,has_touch=True,device_scale_factor=1,reduced_motion='reduce' if mode=='retry' else 'no-preference')
     ctx.add_init_script("let old=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(k,...a){return k.includes('webgl')?null:old.call(this,k,...a)}")
     ctx.add_init_script("""window.__decoded=[];const decode=HTMLImageElement.prototype.decode;HTMLImageElement.prototype.decode=async function(){const r=await decode.call(this);const path=new URL(this.src,location.href).pathname; if(path.includes('/art/'))window.__decoded.push(path);"""
-      + ("""if(path.endsWith('/art/interior/qi-cavity-long.webp')){window.__releaseKnownDecodeReady=true; await new Promise(resolve=>{window.__releaseKnownDecode=resolve});}""" if mode=='held' else '')
+      + ("""if(path.endsWith('/art/interior/qi-cavity-thin.webp')){window.__releaseKnownDecodeReady=true; await new Promise(resolve=>{window.__releaseKnownDecode=resolve});}""" if mode=='held' else '')
       + """return r}""")
     pg=ctx.new_page();errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))
     server.fail_once=mode=='retry';server.requests.clear()

@@ -13,11 +13,13 @@ parser=argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--dist',type=Path,required=True)
 parser.add_argument('--out-dir',type=Path,required=True)
 parser.add_argument('--browser',default=os.environ.get('CHROMIUM_EXECUTABLE'))
+parser.add_argument('--local-body-font',type=Path,help='Optional private preview of the owner-provided personal-use TTF; never a public artifact.')
 parser.add_argument('--case',nargs='*',default=['desktop','phone','phone-fallback','phone-dom','compact'])
 args=parser.parse_args();dist=args.dist.resolve();out=args.out_dir.resolve();out.mkdir(parents=True,exist_ok=True)
-mask=Image.open(dist/'art/interior/qi-cavity-long.webp').convert('RGBA').getchannel('A')
-frame=Image.open(dist/'art/interior/qi-frame-long.webp').convert('RGBA')
-assert mask.size==frame.size==(3120,260)
+if args.local_body_font:assert args.local_body_font.is_file() and args.local_body_font.name=='ComicNeueSansID.ttf'
+mask=Image.open(dist/'art/interior/qi-cavity-thin.webp').convert('RGBA').getchannel('A')
+frame=Image.open(dist/'art/interior/qi-frame-thin.webp').convert('RGBA')
+assert mask.size==frame.size==(3328,208)
 url='http://arkzone.test/ArkZone/?scenePhase=.5'
 entry=next((dist/'assets').glob('index-*.js'))
 js=entry.read_text(encoding='utf8');needle='now:()=>performance.now()'
@@ -28,7 +30,7 @@ def geometry(pg,label,action=None):
     selectors={'char':'.interior-meditator','threshold':'#qi-progress-text','bar':'.qi-gauge','rate':'#qi-rate','action':'.action-row','footer':'.bottom-rail'}
     boxes=pg.evaluate("""sel=>Object.fromEntries(Object.entries(sel).map(([k,s])=>{let r=document.querySelector(s).getBoundingClientRect();return [k,[r.x,r.y,r.width,r.height]]}))""",selectors)
     b=boxes;bottom=lambda v:v[1]+v[3];center=lambda v:v[0]+v[2]/2
-    assert abs(b['bar'][2]/b['bar'][3]-12)<.10,('stretched raster',label,b)
+    assert abs(b['bar'][2]/b['bar'][3]-16)<.10,('stretched raster',label,b)
     assert bottom(b['char'])<=b['threshold'][1]+1 and bottom(b['threshold'])<=b['bar'][1]+.5 and bottom(b['bar'])<=b['rate'][1]+.5 and bottom(b['rate'])<=b['action'][1]+.5,('stack order/character overlap',label,b)
     for k in ['threshold','rate','action']:assert abs(center(b[k])-center(b['bar']))<3,(k,b)
     assert abs(center(b['char'])-center(b['bar']))<8,('character gauge misaligned',b)
@@ -36,13 +38,14 @@ def geometry(pg,label,action=None):
     if action:
         btn=pg.locator('[data-action="'+action+'"]')
         assert btn.is_visible() and btn.is_enabled()
+        if action=='breakthrough':assert btn.evaluate("e=>{let s=getComputedStyle(e);return s.backgroundImage.includes('breakthrough-button-jade.webp')&&s.backgroundSize==='contain'}"),'wrong breakthrough artwork or distorted background'
         bounds=btn.bounding_box();assert bounds['height']>=43.9 and bounds['width']>=43.9,bounds
         assert btn.evaluate("""e=>{let r=e.getBoundingClientRect();return e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))}"""),'covered action'
     if label=='desktop':
         # User's marked area is roughly x588-1337, y609-663. Account for
         # original transparent padding by projecting the actual frame alpha.
         box=b['bar'];edge=frame.getchannel('A').getbbox()
-        visible=[box[0]+edge[0]/3120*box[2],box[1]+edge[1]/260*box[3],box[0]+edge[2]/3120*box[2],box[1]+edge[3]/260*box[3]]
+        visible=[box[0]+edge[0]/3328*box[2],box[1]+edge[1]/208*box[3],box[0]+edge[2]/3328*box[2],box[1]+edge[3]/208*box[3]]
         assert 560<=visible[0]<=620 and 1300<=visible[2]<=1365 and 615<=sum(visible[1::2])/2<=660,('bar misses marked desktop placement',visible)
         b['visibleFrame']=visible
     return b
@@ -107,6 +110,8 @@ def play(browser,label,w,h,mode,reduce):
     pg=ctx.new_page();errors=[];pg.on('pageerror',lambda e:errors.append(str(e)))
     def serve(route):
         rel=urlsplit(route.request.url).path.removeprefix('/ArkZone/').lstrip('/')
+        if rel=='__qa/ComicNeueSansID.ttf' and args.local_body_font:
+            route.fulfill(content_type='font/ttf',body=args.local_body_font.read_bytes());return
         f=dist/(rel or 'index.html')
         if f.is_file():route.fulfill(content_type=('text/javascript' if f.suffix=='.js' else guess_type(str(f))[0] or 'application/octet-stream'),body=f.read_bytes())
         else:route.fulfill(status=404,body='')
@@ -133,7 +138,22 @@ def play(browser,label,w,h,mode,reduce):
     try:
         pg.goto(url+('&sceneRenderer=paint' if mode in ('canvas2d','dom') else ''))
         pg.wait_for_function("document.querySelector('#asset-loader').hidden",timeout=25000)
+        if args.local_body_font:
+            pg.add_style_tag(content="@font-face{font-family:'ComicNeueSansID';src:url('/ArkZone/__qa/ComicNeueSansID.ttf') format('truetype');font-style:normal;font-weight:400;font-display:swap}")
+        pg.evaluate("""async()=>{await document.fonts.load('400 22px "Ma Shan Zheng"','Wandering Cultivator');try{await document.fonts.load('400 16px "ComicNeueSansID"','Qi gained')}catch{}}""")
         enter();pg.wait_for_function("m=>document.querySelector('.qi-gauge').dataset.qiRenderer===m",arg=mode,timeout=10000)
+        # CDP exposes actual rendered font faces, not only requested CSS.
+        cdp=ctx.new_cdp_session(pg);cdp.send('DOM.enable');cdp.send('CSS.enable')
+        root_id=cdp.send('DOM.getDocument')['root']['nodeId']
+        def rendered(selector):
+            node=cdp.send('DOM.querySelector',{'nodeId':root_id,'selector':selector})['nodeId']
+            return cdp.send('CSS.getPlatformFontsForNode',{'nodeId':node})['fonts']
+        heading=rendered('.player-title');body=rendered('#qi-progress-text')
+        assert any('mashanzheng' in (f.get('familyName','')+f.get('postScriptName','')).replace(' ','').lower() and f.get('isCustomFont') for f in heading),('actual heading font missing',heading)
+        assert pg.locator('#qi-rate').evaluate("e=>getComputedStyle(e).fontFamily.startsWith('ComicNeueSansID')"),'body stack missing exact local face'
+        if args.local_body_font:
+            assert any('ComicNeueSansID' in f.get('familyName','')+f.get('postScriptName','') for f in body),('exact privately served body font not rendered',body)
+        font_proof={'header':heading,'body':body,'privateBodyPreview':bool(args.local_body_font)}
         pg.evaluate("""([file,line,col])=>{const real=performance.now.bind(performance);let t=real();window.__qaSimulationReads=0;
           Object.defineProperty(performance,'now',{configurable:true,value:function(){
           const a=String(new Error().stack) .split('\\n')[2]||'',prefix=file+':'+line+':';
@@ -141,7 +161,7 @@ def play(browser,label,w,h,mode,reduce):
           if(Math.abs(n-col)<28){window.__qaSimulationReads++;return t}return real()
           }});window.__qaAdvance=ms=>{t+=ms}}""",[entry.name,line,column])
         pg.wait_for_function('window.__qaSimulationReads>0',timeout=6000)
-        progress(0,60,1);pg.screenshot(path=out/(label+'-empty.png'));result={'initialLayout':geometry(pg,label,'cultivate'),'emptyTrack':empty_proof(pg),'empty':fill_proof(pg,label+'-empty',0)}
+        progress(0,60,1);pg.screenshot(path=out/(label+'-empty.png'));result={'fonts':font_proof,'initialLayout':geometry(pg,label,'cultivate'),'emptyTrack':empty_proof(pg),'empty':fill_proof(pg,label+'-empty',0)}
         pg.screenshot(path=out/(label+'-empty.png'))
         pg.get_by_role('button',name='Cultivate',exact=True).click()
         advance(30000);progress(30,60,1);geometry(pg,label)

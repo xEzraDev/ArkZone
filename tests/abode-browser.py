@@ -111,12 +111,12 @@ def cultivation_layout(pg,w,h,notch,action=None):
  assert rate[1]+rate[3]<=dock_top+.65,('Qi rate occluded by bottom rail',rate,dock_top)
  center=lambda r:r[0]+r[2]/2
  assert abs(center(char)-center(bar))<=9 and abs(center(bar)-center(threshold))<=3 and abs(center(bar)-center(rate))<=3,('Qi controls off-center',char,bar,threshold,rate)
- assert abs(bar[2]/bar[3]-12)<.1,('long frame distorted',bar)
+ assert abs(bar[2]/bar[3]-16)<.1,('long frame distorted',bar)
  assert char[1]+char[3]<=threshold[1]+1 and threshold[1]+threshold[3]<=bar[1]+1 and bar[1]+bar[3]<=rate[1]+1,('wrong Qi stack order',char,threshold,bar,rate)
  paint=pg.locator('.qi-gauge').evaluate("""g=>{let bg=(el,pseudo=null)=>[getComputedStyle(el,pseudo).backgroundColor,getComputedStyle(el,pseudo).backgroundImage];return {frame:bg(g,'::after'),container:bg(document.querySelector('#cultivation-meter')),gauge:bg(g),track:bg(document.querySelector('#qi-progress')),panel:bg(document.querySelector('#cultivation-panel'))}}""")
- assert 'qi-frame-long.webp' in paint['frame'][1],('missing frame in actual paint',paint)
+ assert 'qi-frame-thin.webp' in paint['frame'][1],('missing frame in actual paint',paint)
  for key in ['panel','container','gauge','track']:assert paint[key]==['rgba(0, 0, 0, 0)','none'],('unexpected baked gauge backdrop',key,paint)
- assert pg.locator('.qi-empty-track').evaluate("e=>{let s=getComputedStyle(e);return s.display!=='none'&&s.backgroundImage.includes('linear-gradient')&&(s.maskImage||s.webkitMaskImage).includes('qi-cavity-long.webp')}"),'missing masked empty track'
+ assert pg.locator('.qi-empty-track').evaluate("e=>{let s=getComputedStyle(e);return s.display!=='none'&&s.backgroundImage.includes('linear-gradient')&&(s.maskImage||s.webkitMaskImage).includes('qi-cavity-thin.webp')}"),'missing masked empty track'
  info={'back':backbox,'rail':top,'figure':char,'bar':bar,'rate':rate,'threshold':threshold,'gaugePaint':paint}
  if action:
   button=pg.locator(f'[data-action="{action}"]');button_size(button,w,h,notch);box=bounds(button)
@@ -125,7 +125,8 @@ def cultivation_layout(pg,w,h,notch,action=None):
   assert button.get_attribute('type')=='button'
   # Require the requested generated raster in the visible button's paint tree, not only in the network log.
   srcs=button.evaluate("""e=>[e,...e.querySelectorAll('*')].flatMap(n=>[n.currentSrc,...[null,'::before','::after'].map(p=>getComputedStyle(n,p).backgroundImage)]).filter(Boolean)""")
-  assert any(action+'-button.webp' in u for u in srcs),('button does not paint its own art',action,srcs)
+  art_name='breakthrough-button-jade.webp' if action=='breakthrough' else 'cultivate-button.webp'
+  assert any(art_name in u for u in srcs),('button does not paint its own art',action,srcs)
   assert re.search(action,button.get_attribute('aria-label') or button.inner_text(),re.I),('missing accessible name',action)
   info['button']=box
  return info
@@ -456,7 +457,7 @@ def case(browser,label,w,h,webgl,phase,mobile,notch=None):
   check(not pg.evaluate('window.__qaStorageAttempts'),'storage access even without cultivation')
   check(all(u.startswith(url) for u in seen),'request outside tested Pages subdirectory',seen,url)
   if 'journey' in info:
-   for suffix in ['meditator.webp','cave-portrait.jpg' if h>w else 'cave.webp','qi-frame-long.webp','qi-cavity-long.webp','back.webp','cultivate-button.webp','breakthrough-button.webp']:
+   for suffix in ['meditator.webp','cave-portrait.jpg' if h>w else 'cave.webp','qi-frame-thin.webp','qi-cavity-thin.webp','back.webp','cultivate-button.webp','breakthrough-button-jade.webp']:
     check(any(u.endswith('/'+suffix) for u in seen),'not loaded real artwork',suffix,seen)
    check(not any(u.endswith('/panel.webp') or u.endswith('/cave-portrait.webp') or u.endswith('/art/interior/qi-frame.webp') for u in seen),'obsolete portrait requested')
    info['journey']['interiorAssetRequests']=sorted({u.split('/ArkZone/')[-1] for u in seen if '/art/interior/' in u})

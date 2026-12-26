@@ -76,3 +76,18 @@ The uniformly scaled 12:1 frame and the actual connected aperture govern all ren
 The threshold is centered above the bar, and the gain rate and conditional action sit below. The original cave paintings are reframed uniformly around their existing source seat coordinates; the bar now belongs to the platform just below the character rather than the floor beyond its front edge. Phone and compact layouts reserve their measured stack and footer safe area.
 
 Local QA: the focused long-layout browser regression verified five complete journeys (1919 x 970 desktop WebGL, 390 x 844 portrait WebGL, portrait Canvas2D, portrait DOM-only, and 568 x 320 compact/reduced motion). The desktop frame's visible bounds were approximately x588–1330 and y614–662, with the threshold above, rate below and no character/footer overlap. Empty and spent fluid were zero; measured 30/60 and 60/60 fronts matched the engine, including the dark masked track and at most two antialiased edge samples on the small fallback views. Every journey verified manual Breakthrough, 0/300, +2/s, the next actual two-Qi receipt, city return and stateless reload. The isolated three-renderer aspect QA and actual desktop/phone cave pixel checks also passed. Physical-device Safari remains a separate validation goal.
+
+## Thinner gauge, typography and breakthrough seal
+
+The active gauge is now 16:1 instead of 12:1. Both original 520 x 260 decorative halves and a repeated 8-pixel-wide straight rail are assembled at a 4160 x 260 size, then the **entire** frame and mask are reduced uniformly to 3328 x 208. The width stays the same in the responsive HUD, so the rendered height is 25% smaller without squashing either ornament. The original frame and 12:1 files remain available as source/history, but neither is loaded by this release.
+
+The redesigned Breakthrough action reuses the silver smoke, metallic frame and end ornaments drawn from the owner's approved bar.png derivative, removes only 160 central straight-rail pixels to form an 880 x 260 compact plate, and adds a masked, subdued dark-jade inner field. Its artwork is displayed with uniform contain scaling inside a real HTML button; the required 44px minimum target and state/label are independent of the raster. The Cultivate artwork and progression rules are unchanged.
+
+| Active asset | Bytes | SHA-256 |
+| --- | ---: | --- |
+| qi-frame-thin.webp | 82,658 | f36196e458e01a4129f193c4519e41f5a75fcfcca33b033907ce9d5571d13a65 |
+| qi-cavity-thin.webp | 8,154 | 1fc344d5cb5310b65ca8dcfbbb6c1f2d88c2b906df1921bf76cda61c972d29d9 |
+| breakthrough-button-jade.webp | 114,732 | 05f7f9c992032f4f5e5cfb4b454f731adcabe417717304c6284422886d44745c |
+| ma-shan-zheng-latin.woff2 | 12,488 | 23578f412c173b6ca8e5b6aa9de31b67a0f821599d38c3050748051ed9832b5e |
+
+The owner-supplied Ma Shan Zheng Latin WOFF2 is bundled under its [SIL Open Font License](../public/fonts/ma-shan-zheng-OFL.txt) for headings and Abode sign lettering; unsupported glyphs use the font stack's system fallback. ComicNeueSansID (Dominique Idiart) is the first-choice normal text face **only when locally installed**. Its [author listing](https://www.dafont.com/comicneuesansid.font) specifies personal use, and the provided TTF contains no license granting public redistribution. It is deliberately not bundled or fetched by the website. Devices without that installed face use the explicitly defined Comic Neue, Comic Sans MS and system font fallback chain. A private browser font fixture can use the owner's existing TTF without adding it to the project or public release.

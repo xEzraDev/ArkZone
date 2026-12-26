@@ -1,11 +1,17 @@
+/* Exact owner-supplied Ma Shan Zheng Latin webfont, distributed under OFL.
+   ComicNeueSansID is a local-only personal-use face, never a public download. */
+@font-face{font-family:'Ma Shan Zheng';src:url('/fonts/ma-shan-zheng-latin.woff2') format('woff2');font-style:normal;font-weight:400;font-display:swap}
+@font-face{font-family:'ComicNeueSansID';src:local('ComicNeueSansID');font-style:normal;font-weight:400;font-display:swap}
 :root {
- --ink:#263b32;--paper:#e8dfc9;--bronze:#867147;--line:#b8a077;--serif:Georgia,'Songti SC','Times New Roman',serif;--sans:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+ --ink:#263b32;--paper:#e8dfc9;--bronze:#867147;--line:#b8a077;
+ --heading:'Ma Shan Zheng','Songti SC','Noto Serif CJK SC',Georgia,serif;
+ --body:'ComicNeueSansID','Comic Neue','Comic Sans MS',system-ui,'Segoe UI',sans-serif;
  --safe-t:env(safe-area-inset-top,0px);--safe-b:env(safe-area-inset-bottom,0px);--safe-l:env(safe-area-inset-left,0px);--safe-r:env(safe-area-inset-right,0px);
- font-family:var(--sans);font-synthesis:none;color:var(--ink);color-scheme:light;background:#162824;-webkit-text-size-adjust:100%
+ font-family:var(--body);font-synthesis:none;color:var(--ink);color-scheme:light;background:#162824;-webkit-text-size-adjust:100%
 }
 *{box-sizing:border-box}
 html,body{width:100%;height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
-h1,h2,h3,p{margin:0}button,select{font:inherit;color:inherit}
+h1,h2,h3,p{margin:0}h1,h2,h3{font-family:var(--heading);font-weight:400}button,select{font:inherit;color:inherit}
 button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}button:disabled{cursor:not-allowed}
 :focus-visible{outline:3px solid #d19b4f;outline-offset:2px}button:focus:not(:focus-visible){outline:none}
 .sr-only{position:absolute!important;width:1px;height:1px;margin:-1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
@@ -16,10 +22,10 @@ button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:tran
 .player-rail::before{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;border-style:solid;border-color:transparent;border-width:8px clamp(24px,5vw,90px);border-image-source:var(--hud-brush);border-image-slice:45 155 fill;border-image-repeat:stretch}
 .player-rail{grid-area:rail;min-width:0;padding:calc(7px + var(--safe-t)) max(28px,calc(var(--safe-r) + 12px)) 8px max(28px,calc(var(--safe-l) + 12px));display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid #927d4f}
 .player-id,.resources,.rank-line{display:flex;align-items:center}.player-id,.player-info{min-width:0}.player-id{gap:11px}.player-info{display:grid;gap:3px}
-.sigil{width:33px;height:35px;flex:0 0 auto;display:grid;place-items:center;background:#823e32;color:#f6dfb7;border:1px solid #d3ad7d;outline:1px solid #a47350;outline-offset:-4px;border-radius:2px 3px 2px 1px;font:500 21px/1 'Songti SC','Noto Serif CJK SC',serif;transform:rotate(-1.5deg)}
-.player-title{font:500 clamp(16px,1.5vw,22px)/1.1 var(--serif);text-shadow:0 1px 2px #17261e;white-space:nowrap}.rank-line{column-gap:8px;font:550 11px/1.15 var(--sans);color:#dddebf}.realm-tag{font-weight:600;white-space:nowrap}.mastery-tag{font-weight:400}.mastery-tag>span:first-child{color:#b9a574;margin-right:6px}
+.sigil{width:33px;height:35px;flex:0 0 auto;display:grid;place-items:center;background:#823e32;color:#f6dfb7;border:1px solid #d3ad7d;outline:1px solid #a47350;outline-offset:-4px;border-radius:2px 3px 2px 1px;font:400 21px/1 var(--heading);transform:rotate(-1.5deg)}
+.player-title{font:400 clamp(18px,1.5vw,24px)/1.1 var(--heading);text-shadow:0 1px 2px #17261e;white-space:nowrap}.rank-line{column-gap:8px;font:550 11px/1.15 var(--body);color:#dddebf}.realm-tag{font-weight:600;white-space:nowrap}.mastery-tag{font-weight:400}.mastery-tag>span:first-child{color:#b9a574;margin-right:6px}
 .resources{gap:clamp(10px,2vw,30px)}.resource{display:grid;gap:2px;padding-inline-start:clamp(8px,1.7vw,22px);border-inline-start:1px solid #c8b88a54}
-.resource>span{font:600 10px/1 var(--sans);letter-spacing:.1em;text-transform:uppercase;color:#d7ccac}.resource>strong{font:600 16px/1.12 var(--serif);color:#fcf4df;font-variant-numeric:tabular-nums;white-space:nowrap}
+.resource>span{font:600 10px/1 var(--body);letter-spacing:.1em;text-transform:uppercase;color:#d7ccac}.resource>strong{font:600 16px/1.12 var(--body);color:#fcf4df;font-variant-numeric:tabular-nums;white-space:nowrap}
 .world-area{position:relative;grid-area:world;min-width:0;min-height:0;overflow:hidden;isolation:isolate;background:#a2b1a4}
 .landscape{position:absolute;inset:0;overflow:hidden;background:linear-gradient(135deg,#cfcebd,#a5b4a8 56%,#637b6e);touch-action:none}
 .landscape:focus-visible{outline-offset:-5px}
@@ -86,12 +92,12 @@ button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:tran
 .back-button span{display:block;width:40px;height:40px;background:var(--back-art) center/contain no-repeat;
  --ink-edge:drop-shadow(0 1px 0 #ffefd5aa) drop-shadow(0 -1px 0 #f7e6c266);
  filter:var(--ink-edge)}
-/* Frame and fluid share a 3120 x 260 composition assembled at original pixel
-   size from the preserved decorative ends and a repeated straight center rail.
-   The empty cavity receives its own restrained ink-jade backing; the outer art
-   remains truly transparent. The entire assembled gauge scales uniformly. */
+/* The 16:1 frame is assembled without stretching its original end caps,
+   then reduced uniformly to 3328 x 208 along with its cavity mask. The
+   entire rendered gauge scales uniformly; the ink-jade empty backing
+   remains clipped to the exact same aperture. */
 #cultivation-meter{width:100%;padding:0 3px 2px;display:grid;justify-items:center;gap:3px;background:none}
-.qi-gauge{position:relative;width:100%;aspect-ratio:12 / 1;isolation:isolate;display:grid;place-items:center;--qi-fill-clip:100%}
+.qi-gauge{position:relative;width:100%;aspect-ratio:16 / 1;isolation:isolate;display:grid;place-items:center;--qi-fill-clip:100%}
 .qi-gauge::after{content:'';position:absolute;inset:0;z-index:2;pointer-events:none;background:var(--qi-frame-art) center/100% 100% no-repeat}
 .qi-fluid-vfx,.qi-gain-vfx{position:absolute;inset:0;display:block;width:100%;height:100%;pointer-events:none}
 .qi-fluid-vfx{z-index:1}.qi-gain-vfx{z-index:3}
@@ -107,43 +113,47 @@ button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:tran
  clip-path:inset(0 var(--qi-fill-clip) 0 0)}
 @supports (mask-image:linear-gradient(#fff,#fff)) or (-webkit-mask-image:linear-gradient(#fff,#fff)){
  .qi-empty-track,.qi-gauge[data-qi-renderer=dom] .qi-material-fallback{display:block}}
-#qi-progress{position:absolute;left:var(--qi-cavity-x,4.00641%);top:var(--qi-cavity-y,27.69231%);
- width:var(--qi-cavity-w,91.73077%);height:var(--qi-cavity-h,45.76923%);
+#qi-progress{position:absolute;left:var(--qi-cavity-x,3.00481%);top:var(--qi-cavity-y,27.69231%);
+ width:var(--qi-cavity-w,93.79808%);height:var(--qi-cavity-h,45.76923%);
  display:block;appearance:none;-webkit-appearance:none;padding:0;border:0;background:transparent;
  opacity:0;pointer-events:none}
 #qi-progress-text,#qi-rate{color:#1e342c;text-shadow:0 0 2px #fff7df,0 1px 2px #faf1d7;
  -webkit-text-stroke:2.2px #f7efd8;paint-order:stroke fill;font-variant-numeric:tabular-nums;white-space:nowrap}
-#qi-progress-text{font:700 clamp(13px,1.1vw,17px)/1.2 var(--sans);text-align:center}
-#qi-rate{font:650 clamp(14px,1.15vw,18px)/1.15 var(--serif);text-align:center}
+#qi-progress-text{font:700 clamp(13px,1.1vw,17px)/1.2 var(--body);text-align:center}
+#qi-rate{font:650 clamp(14px,1.15vw,18px)/1.15 var(--body);text-align:center}
 @media(forced-colors:active){
  .qi-fluid-vfx,.qi-gain-vfx,.qi-empty-track,.qi-material-fallback,.qi-gauge::after{display:none!important}
  #qi-progress{appearance:auto;-webkit-appearance:auto;forced-color-adjust:auto;opacity:1;background:Canvas;z-index:4}
  #qi-progress-text,#qi-rate{forced-color-adjust:auto;-webkit-text-stroke:0;text-shadow:none;color:CanvasText}}
-.action-row{display:flex;align-items:center;justify-content:center;min-height:48px;width:100%}
+.action-row{display:flex;align-items:center;justify-content:center;min-height:54px;width:100%}
 .action-seal{border:0;height:48px;min-height:44px;width:min(155px,100%);padding:0 13px;display:grid;place-items:center;
  background-color:transparent;background-position:center;background-repeat:no-repeat;background-size:100% 100%;
- color:#fff6de;font:600 16px/1.1 var(--serif);letter-spacing:.02em;text-shadow:0 1px 2px #18241e,0 0 4px #20291ed1;
+ color:#fff6de;font:600 16px/1.1 var(--body);letter-spacing:.02em;text-shadow:0 1px 2px #18241e,0 0 4px #20291ed1;
  filter:drop-shadow(0 1px 1px #33291e4d)}
-.cultivate-button{background-image:var(--cultivate-art)}.breakthrough-button{background-image:var(--breakthrough-art)}
+.cultivate-button{background-image:var(--cultivate-art)}
+.breakthrough-button{background-image:var(--breakthrough-art);background-size:contain;
+ width:min(188px,100%);height:54px;font-size:17px;letter-spacing:.015em;
+ text-shadow:0 1px 2px #111c16,0 0 4px #142c20}
 .action-seal:active,.back-button:active span{transform:translateY(1px)}
 @media(hover:hover){.action-seal:hover{filter:brightness(1.12) drop-shadow(0 1px 2px #33291e4d)}.back-button:hover span{filter:var(--ink-edge) brightness(1.08)}}
 @media(forced-colors:active){.action-seal,.back-button{border:1px solid ButtonText}.action-seal{background:ButtonFace;color:ButtonText;text-shadow:none}}
 
 @media(orientation:portrait){
  .player-rail{padding:calc(7px + var(--safe-t)) max(12px,calc(var(--safe-r) + 8px)) 8px max(12px,calc(var(--safe-l) + 8px))}
- .sigil{width:27px;height:30px;font-size:17px}.player-id{gap:7px}.player-title{font-size:16px}.rank-line{font-size:10px}.mastery-tag{display:none}
+ .sigil{width:27px;height:30px;font-size:17px}.player-id{gap:7px}.player-title{font-size:18px}.rank-line{font-size:10px}.mastery-tag{display:none}
  .resource>span{font-size:9px}.resource>strong{font-size:13px}
  #cultivation-panel{width:min(360px,calc(100% - var(--safe-l) - var(--safe-r) - 24px))}
 }
 @media(max-width:360px) and (orientation:portrait){
- .player-title{font-size:14px}.resource>strong{font-size:12px}.resources{gap:8px}.sigil{width:24px}.player-rail{padding-inline:max(7px,var(--safe-l)) max(7px,var(--safe-r))}
+ .player-title{font-size:16px}.resource>strong{font-size:12px}.resources{gap:8px}.sigil{width:24px}.player-rail{padding-inline:max(7px,var(--safe-l)) max(7px,var(--safe-r))}
 }
 @media(max-height:520px) and (orientation:landscape){
- .player-rail{padding-block:calc(3px + var(--safe-t)) 4px}.sigil{width:25px;height:28px;font-size:16px}.player-title{font-size:15px}.rank-line{font-size:9px}.resource>strong{font-size:13px}
+ .player-rail{padding-block:calc(3px + var(--safe-t)) 4px}.sigil{width:25px;height:28px;font-size:16px}.player-title{font-size:16px}.rank-line{font-size:9px}.resource>strong{font-size:13px}
  .game-shell{--dock-height:22px}
  #cultivation-panel{width:min(450px,62vw,calc(100% - var(--safe-l) - var(--safe-r) - 20px));gap:1px;--qi-seat-gap:4px}
  #cultivation-meter{padding:0 2px 1px;gap:2px}#qi-progress-text{font-size:12px}#qi-rate{font-size:13px}
  .action-row,.action-seal{height:44px;min-height:44px}.action-seal{width:144px;font-size:15px}
+ .breakthrough-button{width:min(166px,100%);height:44px;font-size:15px}
  .back-button,.back-button span{width:44px;height:44px}.back-button span{background-size:34px 34px}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}

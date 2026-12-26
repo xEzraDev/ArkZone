@@ -1,10 +1,10 @@
 import {createGainMeter} from './qi-gain-vfx.mjs';
 import {QI_ASPECTS,DEFAULT_QI_ASPECT,resolveQiAspect} from './qi-aspects.mjs';
 
-// 2080 unscaled straight-rail pixels were inserted between the original
-// 1040x260 frame's two preserved halves; its matching cavity mask is identical
-// at the ends and continuous through the new middle. Geometry is shared with UI.
-export const QI_CAVITY=Object.freeze({x:125/3120,y:72/260,w:2862/3120,h:119/260});
+// Assemble both original caps and straight rail at 4160x260, then reduce
+// the entire frame/mask uniformly to 3328x208 (16:1). Normalized geometry
+// therefore uses the unscaled reference coordinates and is shared with UI.
+export const QI_CAVITY=Object.freeze({x:125/4160,y:72/260,w:3902/4160,h:119/260});
 const REFERENCE_ASPECT=782/119;
 const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
 const ratioOf=progress=>Number.isFinite(progress.value)&&progress.max>0?clamp(progress.value/progress.max):0;

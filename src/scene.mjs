@@ -25,9 +25,17 @@ async function loadPaint(id){
   // Only the sign receives lettering. Return the uploaded JPEG itself for both
   // scene renderers: no canvas redraw, isolation mask, filter, or edge feather.
   if(id==='plaque'){
+    // The sign uses the same heading face as the HUD. Font loading is bounded
+    // and never prevents the city from opening with its registered fallback.
+    if(document.fonts){
+      let timer;
+      try{await Promise.race([document.fonts.load('400 16px "Ma Shan Zheng"','ABODE'),
+        new Promise(resolve=>{timer=setTimeout(resolve,1500)})]);}
+      catch{}finally{clearTimeout(timer)}
+    }
     const c=canvas(image.naturalWidth,image.naturalHeight),g=c.getContext('2d');g.drawImage(image,0,0);
     const sy=c.height*.17,step=c.height*.164;
-    g.textBaseline='middle';g.textAlign='center';g.font=`bold ${Math.round(Math.min(c.width*.75,c.height*.158))}px Georgia,serif`;
+    g.textBaseline='middle';g.textAlign='center';g.font=`400 ${Math.round(Math.min(c.width*.75,c.height*.158))}px "Ma Shan Zheng",Georgia,serif`;
     g.fillStyle='#fff1ce';g.shadowColor='rgba(34,24,15,.85)';g.shadowBlur=Math.max(1,c.width*.012);
     for(let i=0;i<5;i++)g.fillText('ABODE'[i],c.width*.5,sy+step*i);
     return c;

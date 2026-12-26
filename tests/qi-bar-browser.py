@@ -15,9 +15,9 @@ p.add_argument('--browser',default=os.environ.get('CHROMIUM_EXECUTABLE'))
 p.add_argument('--case',nargs='*',default=['gpu-phone','fallback-desktop','reduced-compact'])
 args=p.parse_args()
 out=args.out_dir;out.mkdir(parents=True,exist_ok=True)
-frame=Image.open(args.dist/'art/interior/qi-frame-long.webp').convert('RGBA')
-mask=Image.open(args.dist/'art/interior/qi-cavity-long.webp').convert('RGBA').getchannel('A')
-assert frame.size==mask.size==(3120,260),('unaligned frame and mask',frame.size,mask.size)
+frame=Image.open(args.dist/'art/interior/qi-frame-thin.webp').convert('RGBA')
+mask=Image.open(args.dist/'art/interior/qi-cavity-thin.webp').convert('RGBA').getchannel('A')
+assert frame.size==mask.size==(3328,208),('unaligned frame and mask',frame.size,mask.size)
 a=frame.getchannel('A')
 assert max(a.getpixel((x,y)) for x in [0,a.width-1] for y in [0,a.height-1])==0
 assert mask.getbbox() and mask.getpixel((0,0))==0 and 0<sum(mask.histogram()[200:])<mask.width*mask.height*.5

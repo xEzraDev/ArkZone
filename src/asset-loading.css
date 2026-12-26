@@ -13,15 +13,15 @@
 .load-card{width:min(280px,100%);display:grid;justify-items:center;gap:9px}
 .load-seal{display:grid;place-items:center;width:44px;height:52px;padding-bottom:2px;
   border:1px solid #d5bd8a; outline:1px solid #b69d6d; outline-offset:-4px;
-  background:#753c31;color:#f3dfb6;font:400 29px/1 'Songti SC','Noto Serif CJK SC',serif;transform:rotate(-2deg)}
-.load-kicker{margin-top:8px;color:#c4bf9e;font:600 10px/1.4 var(--sans);letter-spacing:.22em;text-transform:uppercase}
-.load-name{font:500 clamp(27px,5vw,36px)/1.15 var(--serif);letter-spacing:.03em}
+  background:#753c31;color:#f3dfb6;font:400 29px/1 var(--heading);transform:rotate(-2deg)}
+.load-kicker{margin-top:8px;color:#c4bf9e;font:600 10px/1.4 var(--body);letter-spacing:.22em;text-transform:uppercase}
+.load-name{font:400 clamp(29px,5vw,38px)/1.15 var(--heading);letter-spacing:.03em}
 .load-rule{display:flex;align-items:center;width:min(210px,92%);gap:12px;margin:11px 0 2px}
 #asset-load-progress{flex:1 1 auto;width:0;height:4px;border:0;appearance:none;-webkit-appearance:none;background:#5b6757;color:var(--load-jade)}
 #asset-load-progress::-webkit-progress-bar{background:#5b6757}
 #asset-load-progress::-webkit-progress-value{background:var(--load-jade)}
 #asset-load-progress::-moz-progress-bar{background:var(--load-jade)}
-#asset-load-count{min-width:40px;font:550 11px/1 var(--sans);color:#ddd4b5;font-variant-numeric:tabular-nums;text-align:right}
-#asset-load-note{max-width:32ch;min-height:1.3em;font:400 14px/1.45 var(--serif);color:#dddbc7}
-#asset-load-retry{min-height:44px;padding:6px 17px;margin-top:5px;border:1px solid #ae9d74;background:#273e34;color:#fff2d0;font:600 15px/1.2 var(--serif);touch-action:manipulation}
+#asset-load-count{min-width:40px;font:550 11px/1 var(--body);color:#ddd4b5;font-variant-numeric:tabular-nums;text-align:right}
+#asset-load-note{max-width:32ch;min-height:1.3em;font:400 14px/1.45 var(--body);color:#dddbc7}
+#asset-load-retry{min-height:44px;padding:6px 17px;margin-top:5px;border:1px solid #ae9d74;background:#273e34;color:#fff2d0;font:600 15px/1.2 var(--body);touch-action:manipulation}
 #asset-load-retry[hidden]{display:none}

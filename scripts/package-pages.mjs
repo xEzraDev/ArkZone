@@ -21,7 +21,10 @@ const notice = 'third-party/three-LICENSE.txt';
 const source = name => name === notice
   ? path.join(root, 'node_modules', 'three', 'LICENSE')
   : path.join(build, name);
-const current = ['index.html', ...assets, ...art, notice].sort();
+// Only the supplied, licensed header webfont and its OFL notice are public.
+// ComicNeueSansID is resolved locally by CSS and is not a release asset.
+const fonts = ['fonts/ma-shan-zheng-latin.woff2','fonts/ma-shan-zheng-OFL.txt'];
+const current = ['index.html', ...assets, ...art, ...fonts, notice].sort();
 // Validate all inputs before changing the previous release.
 const files = {};
 for (const name of current) {
@@ -40,7 +43,8 @@ await writeFile(path.join(site, '.nojekyll'), '');
 for (const name of Object.keys(previous)) {
   // Only remove obsolete previously recorded release assets, never Markdown or unrelated files.
   const safeRetiredArt = /^art\/(abode|hud|interior)\/[A-Za-z0-9_-]+\.(?:webp|jpg)$/;
-  if ((safeAsset.test(name) || safeRetiredArt.test(name)) && !Object.hasOwn(files, name)) {
+  const safeRetiredFont = /^fonts\/[a-zA-Z0-9_-]+\.(?:woff2|txt)$/;
+  if ((safeAsset.test(name) || safeRetiredArt.test(name) || safeRetiredFont.test(name)) && !Object.hasOwn(files, name)) {
     try { await unlink(path.join(site, name)); } catch (e) { if (e.code !== 'ENOENT') throw e; }
   }
 }

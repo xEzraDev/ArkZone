@@ -7,7 +7,7 @@ const n = new Intl.NumberFormat('en', {maximumFractionDigits:0});
 const number = value => n.format(Math.max(0,Math.floor(value||0)));
 const assetUrl = name => new URL('art/'+name,new URL(import.meta.env.BASE_URL,document.baseURI)).href;
 const art = name => 'url("' + assetUrl(name) + '")';
-const QI_FRAME='interior/qi-frame-long.webp', QI_MASK='interior/qi-cavity-long.webp';
+const QI_FRAME='interior/qi-frame-thin.webp', QI_MASK='interior/qi-cavity-thin.webp';
 
 export function mountUI(engine) {
   const el=id=>document.getElementById(id), root=el('ark-app'), city=el('city-lobby'), landscape=el('landscape');
@@ -54,7 +54,8 @@ export function mountUI(engine) {
     atHome=true;root.dataset.view='abode';interior.hidden=false;
     if(!room) {
       interior.style.setProperty('--back-art',art('interior/back.webp'));
-      for (const name of ['cultivate','breakthrough']) interior.style.setProperty('--'+name+'-art',art('interior/'+name+'-button.webp'));
+      interior.style.setProperty('--cultivate-art',art('interior/cultivate-button.webp'));
+      interior.style.setProperty('--breakthrough-art',art('interior/breakthrough-button-jade.webp'));
       room=mountInterior(stage,{hud:el('cultivation-panel')});
     }
     room.setActive(true);gain.observe(engine.getView(),true);
