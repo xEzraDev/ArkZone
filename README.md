@@ -97,7 +97,7 @@ Open the local URL printed by Vite in your browser.
 | `npm run preview` | Preview the production bundle locally |
 | `npm run pages` | Run tests, build and package the GitHub Pages files in `docs/` |
 
-Publishing is separate from building. See the [GitHub Pages deployment guide](docs/PAGES.md) for the release procedure.
+Publishing is separate from building. See the [GitHub Pages deployment guide](documentation/PAGES.md) for the release procedure.
 
 ## Project structure
 
@@ -116,7 +116,8 @@ ArkZone/
 ├── public/art/             Source game artwork
 ├── tests/                  Unit tests and browser QA
 ├── scripts/                Build and packaging utilities
-├── docs/                   Technical documentation and Pages build
+├── documentation/          Project guides and QA reports
+├── docs/                   Generated GitHub Pages build
 ├── LICENSE
 └── README.md
 ```
@@ -125,19 +126,21 @@ ArkZone/
 
 Development follows a build, test, QA, compare and improve cycle. Changes should be validated at the engine level and in the actual browser experience, including small portrait screens and desktop layouts.
 
-The current playtest's regression report covers complete cultivation journeys, asset-loading failures and recovery, transparency, touch and keyboard input, day/night motion, WebGL fallback and reduced motion. See the [latest QA report](docs/LOADING-AND-ALPHA-QA.md) for reproducible test steps and results. Mobile browser emulation is covered; validation on physical iPhone Safari remains a separate testing goal.
+The current playtest's regression report covers complete cultivation journeys, asset-loading failures and recovery, transparency, touch and keyboard input, day/night motion, WebGL fallback and reduced motion. See the [latest QA report](documentation/LOADING-AND-ALPHA-QA.md) for reproducible test steps and results. Mobile browser emulation is covered; validation on physical iPhone Safari remains a separate testing goal.
 
 ## Documentation
 
+See the [documentation index](documentation/README.md) for all project guides and historical reports.
+
 | Topic | Guide |
 | --- | --- |
-| Game systems and future engine design | [Engine design](docs/ENGINE.md) |
-| Current lobby and world registration | [Floating city](docs/ABODE-LOBBY.md) |
-| Cultivation scene and interactions | [Abode interior](docs/ABODE-INTERIOR.md) |
-| Artwork, assets and effects | [Art and Qi update](docs/ART-LOADING-QI.md) |
-| UI and gesture design | [Cultivation HUD](docs/CULTIVATION-HUD.md) |
-| Test strategy | [QA plan](docs/QA-PLAN.md) |
-| Deployment | [GitHub Pages](docs/PAGES.md) |
+| Game systems and future engine design | [Engine design](documentation/ENGINE.md) |
+| Current lobby and world registration | [Floating city](documentation/ABODE-LOBBY.md) |
+| Cultivation scene and interactions | [Abode interior](documentation/ABODE-INTERIOR.md) |
+| Artwork, assets and effects | [Art and Qi update](documentation/ART-LOADING-QI.md) |
+| UI and gesture design | [Cultivation HUD](documentation/CULTIVATION-HUD.md) |
+| Test strategy | [QA plan](documentation/QA-PLAN.md) |
+| Deployment | [GitHub Pages](documentation/PAGES.md) |
 
 ## Contributing
 
@@ -154,7 +157,7 @@ Copyright © 2026 [xEzraDev](https://github.com/xEzraDev).
 
 The original software source and documentation are released under the [MIT License](LICENSE). Third-party dependencies retain their own licenses; see the [Three.js license notice](docs/third-party/three-LICENSE.txt).
 
-The city and portrait cave paintings supplied by the project owner are included for use in ArkZone. No separate public reuse license for these images is asserted. See the [city artwork provenance](docs/CITY-SOURCE.md) and [cave artwork provenance](docs/CAVE-SOURCE-QA.md). Genre references are credited for inspiration; ArkZone is an independent project.
+The city and portrait cave paintings supplied by the project owner are included for use in ArkZone. No separate public reuse license for these images is asserted. See the [city artwork provenance](documentation/CITY-SOURCE.md) and [cave artwork provenance](documentation/CAVE-SOURCE-QA.md). Genre references are credited for inspiration; ArkZone is an independent project.
 
 ---
 

@@ -20,10 +20,10 @@ Developers and players use the same `main` branch; no `gh-pages` branch is requi
    portrait swiping, tapping the world-anchored Abode plaque, entering its interior, starting Cultivate once, breakthrough when the required Qi is reached, and returning to the city. Refresh must reset progression in this milestone.
 
 `docs/pages-build.json` records the byte count and SHA-256 of each shipped file.
-The release includes the complete [Three.js MIT license](third-party/three-LICENSE.txt)
+The release includes the complete [Three.js MIT license](../docs/third-party/three-LICENSE.txt)
 from the pinned package alongside its compiled engine.
 The packaging script replaces only its selected paths and obsolete, previously
-recorded fingerprinted JS/CSS bundles and retired game artwork; it does not clean out this documentation.
+recorded fingerprinted JS/CSS bundles and retired game artwork; project guides live outside the generated release folder in `documentation/`.
 To try the exact static release before pushing, serve `docs/` with a local HTTP
 server (not a file:// URL). To test path prefixes locally, mount that folder
 under `/ArkZone/`. Do not serve the source-tree index directly on Pages.

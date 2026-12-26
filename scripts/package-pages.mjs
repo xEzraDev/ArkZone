@@ -1,4 +1,4 @@
-// Run after Vite. Only game files are copied; Markdown in docs is never changed.
+// Run after Vite. Package the game in docs/ for GitHub Pages; project guides live in documentation/.
 import { copyFile, mkdir, readFile, readdir, unlink, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
