@@ -41,6 +41,8 @@ The WebGL2 path uses a four-octave domain-warped jade-and-gold flow, caustics, v
 
 A lazy WebGL2 context renders only as needed, capped at approximately 30fps and device-pixel ratio 2. Canvas2D provides the same cavity-clipped animated fill when WebGL is unavailable or lost; native accessible progress and a masked DOM material fallback remain available. Reduced motion snaps to the actual target without moving fluid or emitting particles, while hidden/inactive/empty states stop unnecessary rendering. On leaving and returning, the gauge resynchronizes without replaying hidden-earned pulses. All renderer paths remain visual-only; no saves, rate changes, automatic breakthrough, or rewards are driven by the effect.
 
+The renderer also accepts an optional visual-only aspect key when mounted and exposes `setAspect(key)` for a host to select Jade, Gold (the guide's Amber alias), Azure, Crimson or Void. The GLSL palette uniforms, Canvas2D fluid/particles and masked DOM fallback use matching palettes; the live HUD still defaults to the original jade colors. There are no new selection controls, gameplay schools, or realm-to-aspect mappings.
+
 ## Local QA results
 
 - Production Pages package built; 63/63 Node tests passed. The generated manifest contains 20 game/license files (15 art assets). Final corrected bundle: index-DYracXkG.css and index-Djpt3sTd.js. All 20 manifest entries and 15 published artwork copies were independently verified byte-for-byte; the retired frame is omitted from the release.
@@ -52,3 +54,10 @@ A lazy WebGL2 context renders only as needed, capped at approximately 30fps and 
 
 The final local QA gate is green. Public release and independent live-site verification remain pending. Tests used Chromium, including iPhone-style viewport and safe-area emulation; physical Safari, actual mobile GPU/thermal behavior and native OS gestures remain separate checks.
 
+## Local aspect-palette follow-up
+
+The palette API adds no gameplay selection controls and retains the existing jade appearance. The approved raster and cavity mask are unchanged.
+
+- 66/66 Node tests passed; the local Pages build succeeded. Its current bundles are index-DPuo79cI.css and index-lfSfqXdl.js. All 20 manifest entries, including 15 approved art copies, matched their expected hashes and sources.
+- Isolated Chromium renderer QA passed for WebGL2, Canvas2D and the masked DOM fallback. At the same 50% Qi progress it verified distinct aspect colors, no visible fill at zero, safe aspect lookup and color retention after WebGL context loss.
+- A separate Chromium production-entry smoke check passed for 390 x 844 WebGL2, 1366 x 768 Canvas2D and 568 x 320 reduced motion. Each exercised the actual city, Abode, cultivation, manual breakthrough, return and session reset on reload. The dedicated older browser regression command timed out in its first phone-entry step on this Windows host before testing Qi; the independent smoke check used compatible Chrome launch flags. Physical iPhone Safari and the complete legacy suite remain unverified.

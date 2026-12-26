@@ -97,7 +97,7 @@ button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:tran
    Never replace the owner-provided shader with a stylized CSS bar in WebGL. */
 .qi-material-fallback{display:none;position:absolute;inset:0;z-index:1;pointer-events:none;
  -webkit-mask:var(--qi-mask-art) center/100% 100% no-repeat;mask:var(--qi-mask-art) center/100% 100% no-repeat;mask-mode:alpha;
- background:linear-gradient(180deg,#b0dcc1,#74b18e 34%,#315c4c 95%);
+ background:var(--qi-fallback-material,linear-gradient(180deg,#b0dcc1,#74b18e 34%,#315c4c 95%));
  clip-path:inset(0 var(--qi-fill-clip) 0 0)}
 @supports (mask-image:linear-gradient(#fff,#fff)) or (-webkit-mask-image:linear-gradient(#fff,#fff)){
  .qi-gauge[data-qi-renderer=dom] .qi-material-fallback{display:block}}

@@ -1,4 +1,5 @@
 import {createGainMeter} from './qi-gain-vfx.mjs';
+import {QI_ASPECTS,DEFAULT_QI_ASPECT,resolveQiAspect} from './qi-aspects.mjs';
 
 // The prepared RGBA mask and frame share the exact 1040x260 reference crop.
 // These measurements come from the reference's connected cavity, not the frame bounds.
@@ -39,11 +40,11 @@ uniform float u_time;
 uniform float u_fill;
 uniform float u_velocity;
 uniform float u_surge;
-const vec3 DEEP=vec3(.02,.09,.08);
-const vec3 MID=vec3(.14,.64,.50);
-const vec3 BRIGHT=vec3(.68,.98,.86);
-const vec3 HIGHLIGHT=vec3(1.,.96,.78);
-const vec3 ACCENT=vec3(.95,.82,.42);
+uniform vec3 DEEP;
+uniform vec3 MID;
+uniform vec3 BRIGHT;
+uniform vec3 HIGHLIGHT;
+uniform vec3 ACCENT;
 float hash(vec2 p){
   p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);
   return fract(p.x*p.y);
@@ -147,13 +148,19 @@ function makeGpu(canvas,mask){
     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,mask);
     if(gl.getError()!==gl.NO_ERROR)throw Error('Qi mask texture unavailable');
     const u=Object.fromEntries(['mask','resolution','rect','time','fill','velocity','surge'].map(k=>[k,gl.getUniformLocation(program,'u_'+k)]));
+    const colors=Object.fromEntries(['deep','mid','bright','highlight','accent'].map(k=>[k,gl.getUniformLocation(program,k.toUpperCase())]));
+    let lastPalette;
     gl.useProgram(program);gl.uniform1i(u.mask,0);gl.uniform4f(u.rect,QI_CAVITY.x,QI_CAVITY.y,QI_CAVITY.w,QI_CAVITY.h);
     gl.disable(gl.BLEND);gl.disable(gl.DEPTH_TEST);gl.clearColor(0,0,0,0);
     return {clear(){if(!gl.isContextLost()){gl.viewport(0,0,canvas.width,canvas.height);gl.clear(gl.COLOR_BUFFER_BIT)}},
-      draw(time,fill,velocity,surge){
+      draw(time,fill,velocity,surge,palette){
         if(gl.isContextLost())throw Error('Qi WebGL context lost');
         gl.viewport(0,0,canvas.width,canvas.height);gl.clear(gl.COLOR_BUFFER_BIT);
         gl.useProgram(program);gl.bindVertexArray(vao);
+        if(palette!==lastPalette){
+          for(const k of Object.keys(colors))gl.uniform3fv(colors[k],palette.shader[k]);
+          lastPalette=palette;
+        }
         gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,texture);
         gl.uniform2f(u.resolution,canvas.width,canvas.height);gl.uniform1f(u.time,time);
         gl.uniform1f(u.fill,fill);gl.uniform1f(u.velocity,velocity);gl.uniform1f(u.surge,surge);
@@ -170,7 +177,7 @@ function clipped(ctx,mask,w,h){
   ctx.save();ctx.globalCompositeOperation='destination-in';ctx.globalAlpha=1;
   ctx.drawImage(mask,0,0,w,h);ctx.restore();
 }
-function paintFluid(ctx,mask,w,h,t,f,surge){
+function paintFluid(ctx,mask,w,h,t,f,surge,c){
   ctx.clearRect(0,0,w,h);
   const r=box(w,h);
   if(f>0){
@@ -181,8 +188,7 @@ function paintFluid(ctx,mask,w,h,t,f,surge){
     for(let i=0;i<=14;i++){const k=i/14;ctx.lineTo(f>=.999999?w:front(k),r.y+r.h*k)}
     ctx.lineTo(f>=.999999?w:front(1),h);ctx.lineTo(0,h);ctx.closePath();ctx.clip();
     const base=ctx.createLinearGradient(0,r.y,0,r.y+r.h);
-    base.addColorStop(0,'#123c37');base.addColorStop(.22,'#378b75');base.addColorStop(.49,'#a5e9b6');
-    base.addColorStop(.72,'#5cae88');base.addColorStop(1,'#143d35');
+    [0,.22,.49,.72,1].forEach((n,i)=>base.addColorStop(n,c.fluid[i]));
     ctx.fillStyle=base;ctx.fillRect(0,0,w,h);
     ctx.globalCompositeOperation='screen';ctx.lineCap='round';
     for(let i=0;i<10;i++){
@@ -192,12 +198,12 @@ function paintFluid(ctx,mask,w,h,t,f,surge){
         const u=j/12;ctx.lineTo(r.x+r.w*u,y+Math.sin(u*18+phase)*r.h*.10+
           Math.sin(u*32-phase*.78)*r.h*.045);
       }
-      ctx.strokeStyle=i%3?'#8ee4c4':'#f7de92';ctx.lineWidth=Math.max(.4,r.h*.024);
+      ctx.strokeStyle=c.veins[i%3?1:0];ctx.lineWidth=Math.max(.4,r.h*.024);
       ctx.globalAlpha=.10+(i%3)*.06;ctx.stroke();
     }
     if(f<.9999){
-      ctx.globalAlpha=.9;ctx.lineWidth=Math.max(1,r.h*.055);ctx.strokeStyle='#faffdb';
-      ctx.shadowColor='#a6f8dc';ctx.shadowBlur=Math.max(2,r.h*.13);ctx.beginPath();
+      ctx.globalAlpha=.9;ctx.lineWidth=Math.max(1,r.h*.055);ctx.strokeStyle=c.front;
+      ctx.shadowColor=c.glow;ctx.shadowBlur=Math.max(2,r.h*.13);ctx.beginPath();
       for(let i=0;i<=14;i++){const k=i/14,x=front(k)-.6,y=r.y+r.h*k;i?ctx.lineTo(x,y):ctx.moveTo(x,y)}
       ctx.stroke();ctx.shadowBlur=0;
     }
@@ -206,14 +212,14 @@ function paintFluid(ctx,mask,w,h,t,f,surge){
   if(surge>=0&&surge<=1){
     const x=r.x+r.w*(-.08+1.16*surge),d=Math.max(3,r.w*.045);
     const g=ctx.createLinearGradient(x-d,0,x+d,0);
-    g.addColorStop(0,'#ffd78400');g.addColorStop(.45,'#e2fbe3b8');g.addColorStop(.5,'#fffbdf');g.addColorStop(1,'#ffd78400');
+    [0,.45,.5,1].forEach((n,i)=>g.addColorStop(n,c.surge[i]));
     ctx.save();ctx.globalCompositeOperation='screen';ctx.globalAlpha=Math.sin(surge*Math.PI);
     ctx.fillStyle=g;ctx.fillRect(x-d,0,d*2,h);ctx.restore();
   }
   clipped(ctx,mask,w,h);
 }
 function seeded(n){const k=Math.sin(n*127.1+311.7)*43758.5453123;return k-Math.floor(k)}
-function smoke(ctx,r,x,k,seed){
+function smoke(ctx,r,x,k,seed,c){
   // Soft tapered calligraphic tails peel back from the fluid front. Every
   // paint operation is subsequently multiplied by the exact cavity mask.
   for(let i=0;i<4;i++){
@@ -225,62 +231,68 @@ function smoke(ctx,r,x,k,seed){
     ctx.bezierCurveTo(x-len*.38*t,sy+drift,
       x-len*.63*t,sy-r.h*.31*t,x-len*t,sy-r.h*.17*t);
     const fade=Math.sin(t*Math.PI);
-    ctx.strokeStyle=i%3?'#c2ffe7':'#f7de96';ctx.lineCap='round';
+    ctx.strokeStyle=c.smoke[i%3?1:0];ctx.lineCap='round';
     ctx.globalAlpha=fade*.18;ctx.lineWidth=Math.max(1.2,r.h*.15);ctx.stroke();
     ctx.globalAlpha=fade*.63;ctx.lineWidth=Math.max(.5,r.h*.034);ctx.stroke();
   }
 }
-function spark(ctx,r,x,y,k,seed,surge=false){
+function spark(ctx,r,x,y,k,seed,c,surge=false){
   const angle=(seeded(seed)-.5)*Math.PI;
   const d=r.h*(surge?1.6:.95)*k,xx=x-d*Math.cos(angle),yy=y-d*Math.sin(angle);
   const fade=Math.sin(k*Math.PI);if(fade<=0)return;
-  ctx.globalAlpha=fade*.62;ctx.strokeStyle=seeded(seed+3)>.4?'#d3fff2':'#f4d599';
+  ctx.globalAlpha=fade*.62;ctx.strokeStyle=c.spark[seeded(seed+3)>.4?1:0];
   ctx.lineCap='round';ctx.lineWidth=Math.max(.4,r.h*.028);
   ctx.beginPath();ctx.moveTo(xx,yy);ctx.lineTo(xx+Math.cos(angle)*r.h*.18,yy+Math.sin(angle)*r.h*.18);ctx.stroke();
-  ctx.globalAlpha=fade*.97;ctx.fillStyle='#fbffe8';ctx.beginPath();
+  ctx.globalAlpha=fade*.97;ctx.fillStyle=c.core;ctx.beginPath();
   ctx.arc(xx,yy,Math.max(.55,r.h*.034),0,Math.PI*2);ctx.fill();
 }
-function arc(ctx,r,x,age,seed){
+function arc(ctx,r,x,age,seed,c){
   if(age<.01||age>.27)return;
   const k=age/.27, y=r.y+r.h*(.65+seeded(seed)*.17);
   ctx.beginPath();ctx.moveTo(x,y);
   for(let i=1;i<=5;i++){
     ctx.lineTo(x-r.h*i*.10+(seeded(seed+i)-.5)*r.h*.24,y-r.h*i*.12);
   }
-  ctx.globalAlpha=Math.sin(k*Math.PI)*.36;ctx.strokeStyle='#84eec6';ctx.lineWidth=Math.max(1.8,r.h*.10);ctx.stroke();
-  ctx.globalAlpha=Math.sin(k*Math.PI)*.94;ctx.strokeStyle='#fffbe1';ctx.lineWidth=Math.max(.65,r.h*.029);ctx.stroke();
+  ctx.globalAlpha=Math.sin(k*Math.PI)*.36;ctx.strokeStyle=c.arc[0];ctx.lineWidth=Math.max(1.8,r.h*.10);ctx.stroke();
+  ctx.globalAlpha=Math.sin(k*Math.PI)*.94;ctx.strokeStyle=c.arc[1];ctx.lineWidth=Math.max(.65,r.h*.029);ctx.stroke();
 }
-function paintEffects(ctx,mask,w,h,f,gainAge,surgeAge,seq){
+function paintEffects(ctx,mask,w,h,f,gainAge,surgeAge,seq,c){
   ctx.clearRect(0,0,w,h);
   const r=box(w,h),x=r.x+r.w*clamp(f),seed=seq*29.17;
   ctx.save();ctx.globalCompositeOperation='lighter';
   if(gainAge>=0&&gainAge<GAIN_TIME){
     const k=gainAge/GAIN_TIME;
-    smoke(ctx,r,x,k,seed);arc(ctx,r,x,gainAge,seed+8);
+    smoke(ctx,r,x,k,seed,c);arc(ctx,r,x,gainAge,seed+8,c);
     for(let i=0;i<8;i++){
       const q=clamp((k-i*.025)/.86);
-      if(q>0&&q<1)spark(ctx,r,x,r.y+r.h*(.22+seeded(seed+i)*.58),q,seed+i*5.1);
+      if(q>0&&q<1)spark(ctx,r,x,r.y+r.h*(.22+seeded(seed+i)*.58),q,seed+i*5.1,c);
     }
   }
   if(surgeAge>=0&&surgeAge<SURGE_TIME){
     const k=surgeAge/SURGE_TIME,waveX=r.x+r.w*clamp(-.08+1.16*k);
-    smoke(ctx,r,waveX,k,seed+81);arc(ctx,r,waveX,surgeAge,seed+52);
+    smoke(ctx,r,waveX,k,seed+81,c);arc(ctx,r,waveX,surgeAge,seed+52,c);
     for(let i=0;i<18;i++){
       const q=clamp((k-i*.017)/.76);
       if(q>0&&q<1)spark(ctx,r,r.x+r.w*(.04+.92*seeded(seed+i*3.4)),
-        r.y+r.h*(.15+.70*seeded(seed+i*7.9)),q,seed+i*7.1,true);
+        r.y+r.h*(.15+.70*seeded(seed+i*7.9)),q,seed+i*7.1,c,true);
     }
   }
   ctx.restore();clipped(ctx,mask,w,h);
 }
 
-export function mountQiBarVfx(gauge,progress,{maskImage}={}){
+export function mountQiBarVfx(gauge,progress,{maskImage,aspect=DEFAULT_QI_ASPECT}={}){
   const meter=createGainMeter(),motion=matchMedia('(prefers-reduced-motion: reduce)');
   let fluid=newCanvas('qi-fluid-vfx'),particle=newCanvas('qi-gain-vfx'),gpu=null,soft=null,pc=null;
   gauge.append(fluid,particle);
   let mode='dom',initialized=false,active=false,disposed=false,raf=null,last=0,w=0,h=0;
   let target=0,current=0,velocity=0,gainStart=null,surgeStart=null,seq=0;
   const origin=performance.now(),maskReady=!!(maskImage?.naturalWidth&&maskImage?.naturalHeight);
+  let aspectKey=resolveQiAspect(aspect)??DEFAULT_QI_ASPECT,palette=QI_ASPECTS[aspectKey];
+  function applyAspect(){
+    gauge.dataset.qiAspect=aspectKey;
+    gauge.style.setProperty('--qi-fallback-material',palette.css.dom);
+  }
+  applyAspect();
   const permitted=()=>active&&!disposed&&!document.hidden;
   const moving=()=>permitted()&&!motion.matches&&mode!=='dom';
   const age=(start,now)=>start===null?-1:Math.max(0,(now-start)/1000);
@@ -341,12 +353,12 @@ export function mountQiBarVfx(gauge,progress,{maskImage}={}){
     if(surgeAge>=SURGE_TIME){surgeStart=null;surgeAge=-1}
     const phase=surgeAge<0?-1:surgeAge/SURGE_TIME;
     const t=motion.matches?0:(now-origin)/1000;
-    if(gpu){try{gpu.draw(t,current,velocity,phase)}catch{fallback()}}
-    if(soft)paintFluid(soft,maskImage,w,h,t,current,phase);
+    if(gpu){try{gpu.draw(t,current,velocity,phase,palette)}catch{fallback()}}
+    if(soft)paintFluid(soft,maskImage,w,h,t,current,phase,palette.css);
     fluid.style.visibility=mode==='dom'?'hidden':'visible';
     const effect=surgeAge>=0?'breakthrough':gainAge>=0?'gain':'idle';
     if(effect!=='idle'&&pc&&mode!=='dom'){
-      paintEffects(pc,maskImage,w,h,current,gainAge,surgeAge,seq);
+      paintEffects(pc,maskImage,w,h,current,gainAge,surgeAge,seq,palette.css);
       particle.style.visibility='visible';
     }else{
       clear2d(pc,particle);particle.style.visibility='hidden';
@@ -403,6 +415,16 @@ export function mountQiBarVfx(gauge,progress,{maskImage}={}){
       gainStart=null;surgeStart=performance.now();seq++;current=target;velocity=0;
       render(surgeStart);wake();
     },
+    // Visual choice only: don't alter the engine, fill, or effect timestamps.
+    // There are deliberately no aspects exposed as gameplay controls yet.
+    setAspect(key){
+      const next=resolveQiAspect(key);
+      if(disposed||next===null)return false;
+      if(next===aspectKey)return true;
+      aspectKey=next;palette=QI_ASPECTS[next];applyAspect();
+      if(permitted()){ensure();if(measure())render(performance.now());wake()}
+      return true;
+    },
     reset,
     dispose(){
       if(disposed)return;reset();disposed=true;
@@ -410,7 +432,8 @@ export function mountQiBarVfx(gauge,progress,{maskImage}={}){
       document.removeEventListener('visibilitychange',onVisibility);motion.removeEventListener('change',onMotion);
       fluid.removeEventListener('webglcontextlost',onLost);gpu?.dispose(true);gpu=null;
       fluid.remove();particle.remove();
-      for(const key of ['qiRenderer','qiFill','qiTarget','qiEffect','qiMotion'])delete gauge.dataset[key];
+      for(const key of ['qiRenderer','qiFill','qiTarget','qiEffect','qiMotion','qiAspect'])delete gauge.dataset[key];
+      gauge.style.removeProperty('--qi-fallback-material');
     }
   };
 }
