@@ -35,8 +35,28 @@ for(let r=0;r<REALM_NAMES.length;r++){
 }
 export const SESSION_REALMS=Object.freeze(realms);
 
-export function createSessionProgression(){return {realmIndex:0,qi:0,mastery:{sword:0}};}
+// Character attributes follow the actual live ladder's outgoing transition
+// kind, not Qi, elapsed time, TEST gain or the older prototype's stat bonuses.
+// Integer half-up growth (10% minor, 20% major), with at least +1 per stat.
+// The 81 immutable baselines keep HP/Attack/Defense in exact safe integers.
+const characterStats=[Object.freeze({maxHP:100,attack:10,defense:5})];
+for(const from of SESSION_REALMS.slice(0,-1)){
+  const previous=characterStats[from.index];
+  const percent=from.nextBreakthroughKind==='major'?20:10;
+  const grow=n=>n+Math.max(1,Math.floor((n*percent+50)/100));
+  characterStats.push(Object.freeze({maxHP:grow(previous.maxHP),attack:grow(previous.attack),defense:grow(previous.defense)}));
+}
+export const SESSION_CHARACTER_STATS=Object.freeze(characterStats);
+
+export function createSessionProgression(){return {realmIndex:0,qi:0,currentHP:SESSION_CHARACTER_STATS[0].maxHP,mastery:{sword:0}};}
 function indexOf(p){return Number.isInteger(p?.realmIndex)?Math.max(0,Math.min(SESSION_REALMS.length-1,p.realmIndex)):0;}
+export function getSessionCharacterStats(p){
+  const base=SESSION_CHARACTER_STATS[indexOf(p)];
+  // Current health is independent state for future combat; no live action
+  // reduces it yet. A view never mutates the model or the immutable baseline.
+  const currentHP=Number.isSafeInteger(p?.currentHP)?Math.max(0,Math.min(base.maxHP,p.currentHP)):base.maxHP;
+  return {currentHP,...base};
+}
 export function getSessionRealm(p,multiplier=TEST_QI_MULTIPLIER){
   const base=SESSION_REALMS[indexOf(p)];
   return {...base,qiPerSecond:base.baseQiGain*sessionQiMultiplier(multiplier)};
@@ -82,10 +102,11 @@ export function creditSessionQi(p,wholeSeconds,multiplier=TEST_QI_MULTIPLIER,car
 // unspent whole Qi. The immutable receipt describes the PAID transition, not
 // the subsequent stage's next opportunity. Unsuccessful actions return false.
 export function advanceSessionRealm(p){
-  const current=SESSION_REALMS[indexOf(p)],balance=safeQi(p.qi);
+  if(!Number.isInteger(p?.realmIndex)||p.realmIndex<0||p.realmIndex>=SESSION_REALMS.length)return false;
+  const current=SESSION_REALMS[p.realmIndex],balance=safeQi(p.qi);
   if(current.isFinal||current.requiredQi===null||balance<current.requiredQi)return false;
   const next=SESSION_REALMS[current.index+1];
-  p.qi=balance-current.requiredQi;p.realmIndex=next.index;
+  p.qi=balance-current.requiredQi;p.realmIndex=next.index;p.currentHP=SESSION_CHARACTER_STATS[next.index].maxHP;
   return Object.freeze({kind:current.nextBreakthroughKind,from:current.name,to:next.name,cost:current.requiredQi,
     fromIndex:current.index,toIndex:next.index});
 }

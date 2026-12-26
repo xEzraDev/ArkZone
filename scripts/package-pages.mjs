@@ -3,7 +3,7 @@ import { copyFile, mkdir, readFile, readdir, unlink, writeFile } from 'node:fs/p
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { REQUIRED_ART as art } from '../src/asset-loading.mjs';
+import { RELEASE_ART as art } from '../src/asset-loading.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const build = path.join(root, 'dist');
@@ -42,7 +42,7 @@ for (const name of current) {
 await writeFile(path.join(site, '.nojekyll'), '');
 for (const name of Object.keys(previous)) {
   // Only remove obsolete previously recorded release assets, never Markdown or unrelated files.
-  const safeRetiredArt = /^art\/(abode|hud|interior)\/[A-Za-z0-9_-]+\.(?:webp|jpg)$/;
+  const safeRetiredArt = /^art\/(abode|hud|interior|character)\/[A-Za-z0-9_-]+\.(?:webp|jpg)$/;
   const safeRetiredFont = /^fonts\/[a-zA-Z0-9_-]+\.(?:woff2|txt)$/;
   if ((safeAsset.test(name) || safeRetiredArt.test(name) || safeRetiredFont.test(name)) && !Object.hasOwn(files, name)) {
     try { await unlink(path.join(site, name)); } catch (e) { if (e.code !== 'ENOENT') throw e; }

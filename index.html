@@ -7,6 +7,7 @@
   <title>ArkZone · Quiet Reach</title>
   <link rel="stylesheet" href="./src/ui.css">
   <link rel="stylesheet" href="./src/asset-loading.css">
+  <link rel="stylesheet" href="./src/character-panel.css">
 </head>
 <body>
 <section id="asset-loader" data-state="loading" aria-labelledby="load-name" aria-describedby="asset-load-note">
@@ -23,7 +24,7 @@
 <main inert aria-busy="true" id="ark-app" class="game-shell" aria-label="ArkZone cultivation game" data-view="city">
   <header class="player-rail" aria-label="Player status">
     <div class="player-id">
-      <div class="player-avatar" aria-hidden="true"><span class="avatar-portrait"></span></div>
+      <button id="open-character" class="player-avatar" type="button" aria-label="Open character panel" aria-haspopup="dialog" aria-controls="character-panel" aria-expanded="false"><span class="avatar-portrait" aria-hidden="true"></span><span class="avatar-control-label sr-only">Character</span></button>
       <div class="player-info">
         <span class="player-title">Wandering Cultivator</span>
         <strong id="record-realm" class="realm-tag">Mortal Realm</strong>
@@ -69,6 +70,32 @@
     <span class="bottom-rail-flow bottom-rail-flow-right"></span>
     <div class="dock-slots" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
   </div>
+  <section id="character-panel" class="character-panel" role="dialog" aria-modal="true" aria-labelledby="character-name" hidden>
+    <button id="back-from-character" class="back-button character-back" type="button" aria-label="Back from character panel"><span aria-hidden="true"></span></button>
+    <div class="character-scroll">
+      <header class="character-identity">
+        <h1 id="character-name">Wandering Cultivator</h1>
+        <p id="character-realm">Mortal Realm</p>
+      </header>
+      <figure class="character-figure">
+        <div id="character-portrait-slot" class="character-portrait-slot" data-art-state="idle">
+          <div id="character-portrait-status" class="character-portrait-status" role="status">Preparing portrait…</div>
+          <button id="character-portrait-retry" type="button" hidden>Retry portrait</button>
+        </div>
+      </figure>
+      <section class="character-attributes" aria-labelledby="character-attributes-heading">
+        <h2 id="character-attributes-heading">Attributes</h2>
+        <div class="character-health">
+          <div class="character-health-label"><label for="character-hp">HP</label><span id="character-hp-display" aria-hidden="true">100 / 100</span></div>
+          <progress id="character-hp" aria-label="Health" aria-valuetext="100 of 100 HP" value="100" max="100"></progress>
+        </div>
+        <dl class="character-stat-line">
+          <div><dt aria-label="Attack">ATK</dt><dd><span id="character-attack" aria-hidden="true">10</span><span id="character-attack-full" class="sr-only">10</span></dd></div>
+          <div><dt aria-label="Defense">DEF</dt><dd><span id="character-defense" aria-hidden="true">5</span><span id="character-defense-full" class="sr-only">5</span></dd></div>
+        </dl>
+      </section>
+    </div>
+  </section>
 </main>
 <script type="module" src="./src/main.mjs"></script>
 </body></html>

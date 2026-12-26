@@ -1,6 +1,6 @@
 # ArkZone — Engine overview
 
-> The current playable milestone exposes only the city, Abode interior and a one-time Cultivate action and manual Qi-threshold Breakthrough. The engine modules below are retained for later design; player persistence and other activities are not active in the session-only playtest. See [current scope](ABODE-INTERIOR.md).
+> The current playable milestone exposes the city, Abode interior, Character Panel attributes, a one-time Cultivate action and manual Qi-threshold Breakthrough. The engine modules below are retained for later design; player persistence and other activities are not active in the session-only playtest. See [current scope](ABODE-INTERIOR.md).
 
 ## Product direction (confirmed)
 An idle, text-first cultivation RPG with lightweight 2.5D visual presentation. Both PC (landscape) and phones (portrait), prioritizing iOS screen fit. Single-player initially. Original fantasy world and original assets; Tale of Immortal and Overmortal serve as genre references rather than copied content. Start with system functionality, then polished art and content.
@@ -21,6 +21,21 @@ Let `b` denote a state's **normal** base Qi gain/s; numbered realms use zero-bas
 
 `TEST_QI_MULTIPLIER = 10_000` in `src/session-progression.mjs` is a temporary global live-session gain multiplier, currently enabled and clearly identified beside the gain. Set it to 1 for the normal rate. It modifies **only** the amount awarded per full second, never the base rate progression or threshold. The engine pays exact whole-second packets, preserves uncredited partial old-rate work across a paid promotion using private fixed-point arithmetic (credited with the next full-second packet), keeps any surplus, saturates at `Number.MAX_SAFE_INTEGER`, and publishes the immutable paid transition (`sequence`, `kind`, `from`, `to`, `cost`) only after success. UI feedback consumes that receipt's kind. There is no automatic chaining or zero-cost final step. Existing page navigation and visibility behavior continue in memory, but refreshing resets everything. Spirit Stones remain 0; no combat, economy, save, or offline account progression is added.
 
+### Live character attributes
+
+The same immutable 81-state ladder selects the live `SESSION_CHARACTER_STATS` baseline by realm index. This table is isolated from the older combat/mastery/equipment prototype. Mortal Realm starts at 100 maximum HP, 10 Attack and 5 Defense. For each successfully paid transition, a previous integer attribute `n` grows by `n + max(1, floor((n * percent + 50) / 100))`, using 10% for minors and 20% for majors (round half-up, always at least +1).
+
+| Realm | Max HP | Attack | Defense |
+| --- | ---: | ---: | ---: |
+| Mortal Realm | 100 | 10 | 5 |
+| Qi Gathering Realm I | 120 | 12 | 6 |
+| Qi Gathering Realm II | 132 | 13 | 7 |
+| Qi Gathering Realm X | 283 | 28 | 15 |
+| Foundation Establishment Realm I | 340 | 34 | 18 |
+| Mahayana Realm X | 410,948 | 41,679 | 22,356 |
+
+Current HP is separately stored in the live session and fully restored to the new maximum in the same atomic paid breakthrough action. There is no live damage or combat action yet. Failed/unpaid attempts, ordinary Qi ticks, TEST multiplication, invalid actions and the terminal realm do not change attributes or heal. The public engine view exposes `currentHP`, `maxHP`, `attack`, and `defense`, with existing `hp`/`maxHp` aliases for vitality displays. The character panel is read-only: it never changes the simulation, awards or currency. A new page begins again at the Mortal baseline; no character persistence, gear effects or inventory are enabled.
+
 ## Planned prototype loop (not exposed live)
 1. Cultivate and gain Qi over time; manually break through to the next major realm.
 2. Select an enemy and enter a continuous real-time hunt. Independent player and enemy attack clocks, no turn rounds or per-hit log.
@@ -33,7 +48,7 @@ Let `b` denote a state's **normal** base Qi gain/s; numbered realms use zero-bas
 - `combat.mjs`: deterministic independent microsecond clocks, enemy respawn and loot escrow. No renderer or storage dependency.
 - `economy.mjs`: harvesting, resource inventory, recipes, food, alchemy and crafting.
 - `persistence.mjs`: local versioned JSON save, cap and repair.
-- `engine.mjs`: live `createSessionEngine` with whole-second cultivation, immutable paid receipts and no storage; separate legacy simulation orchestration retains 250 ms fixed simulation steps. Away periods are clamped to 24 hours by default, may later be tuned. Cultivation, gathering, hunt and idle lobby are separate activities for this first slice; parallel activities and whether Qi grows during hunts remain design choices.
+- `engine.mjs`: live `createSessionEngine` with whole-second cultivation, immutable paid receipts, live character stats/HP restoration and no storage; separate legacy simulation orchestration retains 250 ms fixed simulation steps. Away periods are clamped to 24 hours by default, may later be tuned. Cultivation, gathering, hunt and idle lobby are separate activities for this first slice; parallel activities and whether Qi grows during hunts remain design choices.
 - `ui.mjs`, `ui.css`, `scene.mjs`: full viewport in-game HUD with a swipeable floating-city painting, separate structure and environment layers, world-anchored Abode plaque, and generated HUD icons; Three.js render-only layered 2.5D presentation with DOM fallback. The city scene is independent of the simulation. See [the current city source](CITY-SOURCE.md) and [Abode lobby](ABODE-LOBBY.md). Visual renderer does not change outcomes and can degrade to CSS if WebGL is unavailable.
 
 ## Legacy prototype tuning and controls

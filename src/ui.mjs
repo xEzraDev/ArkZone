@@ -2,6 +2,7 @@ import {mountLandscape} from './scene.mjs';
 import {mountInterior} from './interior-scene.mjs';
 import {mountQiBarVfx,QI_CAVITY} from './qi-bar-vfx.mjs';
 import {preparedArt} from './asset-loading.mjs';
+import {mountCharacterPanel} from './character-panel.mjs';
 
 import {formatQi,fullQi,formatAmount,fullAmount} from './number-format.mjs';
 const number = fullQi;
@@ -12,6 +13,9 @@ const QI_FRAME='interior/qi-frame-thin.webp', QI_MASK='interior/qi-cavity-thin.w
 export function mountUI(engine) {
   const el=id=>document.getElementById(id), root=el('ark-app'), city=el('city-lobby'), landscape=el('landscape');
   const interior=el('abode-interior'), stage=el('interior-landscape'), back=el('back-to-city');
+  const avatar=el('open-character'),characterBack=el('back-from-character'),rail=root.querySelector('.player-rail');
+  const character=mountCharacterPanel(el('character-panel'),{base:new URL(import.meta.env.BASE_URL,document.baseURI),backArt:art('interior/back.webp')});
+  let characterOpen=false;
   const cultivate=interior.querySelector('[data-action=cultivate]'), ascend=interior.querySelector('[data-action=breakthrough]'), progress=el('qi-progress');
   const gauge=progress.parentElement;
   // All fallback and native-control geometry uses the exact same long aperture.
@@ -27,7 +31,7 @@ export function mountUI(engine) {
   const dock=root.querySelector('.bottom-rail'), dockMotion=matchMedia('(prefers-reduced-motion: reduce)');
   // The ornament is ambient, not a Qi meter: real gains remain in the cave gauge.
   // Pause decorative motion while hidden or reduced-motion; the decoded art stays.
-  const syncDockMotion=()=>{dock.dataset.vfx=document.hidden||dockMotion.matches?'static':'active'};
+  const syncDockMotion=()=>{dock.dataset.vfx=document.hidden||dockMotion.matches||characterOpen?'static':'active'};
   syncDockMotion();document.addEventListener('visibilitychange',syncDockMotion);
   dockMotion.addEventListener('change',syncDockMotion);
   const destroyCity=mountLandscape(landscape);
@@ -62,7 +66,7 @@ export function mountUI(engine) {
     attr(balance,'data-value',String(stones));attr(balance,'title',exactStones);
     attr(balance.parentElement,'title',exactStones);
     text('session-qi','Cultivation Qi: '+number(v.qi));attr(el('session-qi'),'data-value',String(v.qi));
-    text('record-hp',vitality);
+    text('record-hp',vitality);character.render(v);
     el('ark-app').querySelector('.player-info').title='Sword mastery: '+v.mastery.title+' · Vitality: '+vitality+' · Cultivation Qi: '+number(v.qi);
     const started=v.hasCultivated===true,final=v.realm.isFinal===true,ready=!final&&v.canBreakthrough===true;
     landscape.dataset.breakthroughReady=String(ready);
@@ -91,12 +95,12 @@ export function mountUI(engine) {
     testTag.hidden=!test;
     if(test){text('qi-test-indicator','TEST \u00d7'+multiplier);attr(testTag,'title','Temporary test mode: Qi gain multiplied by '+multiplier);}
     attr(root,'data-qi-test-mode',String(test));
-    if(atHome&&ready&&!wasReady)text('cultivation-notice',`${kind==='major'?'Major':'Minor'} breakthrough is ready.`);
-    gain.observe(v,atHome);
+    if(atHome&&!characterOpen&&ready&&!wasReady)text('cultivation-notice',`${kind==='major'?'Major':'Minor'} breakthrough is ready.`);
+    gain.observe(v,atHome&&!characterOpen);
     wasReady=ready;root.dataset.cultivated=String(started);
   }
   function enter(event) {
-    if(atHome)return;
+    if(atHome||characterOpen)return;
     atHome=true;root.dataset.view='abode';interior.hidden=false;
     if(!room) {
       interior.style.setProperty('--back-art',art('interior/back.webp'));
@@ -110,21 +114,43 @@ export function mountUI(engine) {
     city.inert=true;city.setAttribute('aria-hidden','true');
   }
   function leave() {
-    if(!atHome)return;atHome=false;gain.reset();
+    if(!atHome||characterOpen)return;atHome=false;gain.reset();
     room?.setActive(false);root.dataset.view='city';
     city.inert=false;city.removeAttribute('aria-hidden');
     landscape.dispatchEvent(new CustomEvent('abode:visibility',{detail:{active:true}}));
     landscape.focus({preventScroll:true});interior.hidden=true;
   }
+  function openCharacter(){
+    if(characterOpen||root.inert)return;
+    characterOpen=true;
+    // The city remains geometrically mounted so its camera cannot reset on a
+    // zero-sized resize. Only the active scene's rendering/input are parked.
+    landscape.dispatchEvent(new CustomEvent('abode:visibility',{detail:{active:false,character:true}}));
+    if(atHome){gain.reset();room?.setActive(false)}
+    root.dataset.view='character';character.render(engine.getView());character.show();
+    attr(avatar,'aria-expanded','true');character.focus();
+    rail.inert=true;city.inert=true;interior.inert=true;city.setAttribute('aria-hidden','true');interior.setAttribute('aria-hidden','true');
+    syncDockMotion();
+  }
+  function closeCharacter(){
+    if(!characterOpen)return;
+    characterOpen=false;root.dataset.view=atHome?'abode':'city';
+    rail.inert=false;interior.inert=false;interior.removeAttribute('aria-hidden');attr(avatar,'aria-expanded','false');
+    if(atHome){room?.setActive(true);gain.observe(engine.getView(),true)}
+    else{city.inert=false;city.removeAttribute('aria-hidden');landscape.dispatchEvent(new CustomEvent('abode:visibility',{detail:{active:true}}))}
+    // Restore the same real invoking control, not a new scene or navigation
+    // history entry. Cultivation receipts and elapsed solar time never reset.
+    character.hide();avatar.focus({preventScroll:true});syncDockMotion();
+  }
   function initiate() {
-    if(!atHome||engine.getView().hasCultivated)return;
+    if(!atHome||characterOpen||engine.getView().hasCultivated)return;
     if(engine.action('cultivate')) {
       text('cultivation-notice','Cultivation has begun. Your Qi is growing.');
       back.focus({preventScroll:true});
     }
   }
   function breakthrough(event) {
-    if(!atHome||event.detail>1||!engine.getView().canBreakthrough)return;
+    if(!atHome||characterOpen||event.detail>1||!engine.getView().canBreakthrough)return;
     if(engine.action('breakthrough')) {
       const view=engine.getView(),paid=view.lastBreakthrough;
       // Feedback consumes the newly published paid event, never the next
@@ -136,18 +162,28 @@ export function mountUI(engine) {
       if(ascend.hidden)back.focus({preventScroll:true});
     }
   }
+  function characterKey(event){
+    // A tap on nonfocusable paper may move focus to the document body. The
+    // modal must still support Escape and Tab, not rely on bubbling from Back.
+    if(!characterOpen)return;
+    if(event.key==='Escape'){event.preventDefault();event.stopPropagation();closeCharacter()}
+    else if(event.key==='Tab'){event.stopPropagation();character.trap(event)}
+  }
   function key(event) {
+    if(characterOpen)return;
     if(atHome&&event.key==='Escape'){event.preventDefault();leave()}
     if(event.repeat&&event.target===ascend&&['Enter',' '].includes(event.key))event.preventDefault();
   }
   landscape.addEventListener('abode:enter',enter);back.addEventListener('click',leave);cultivate.addEventListener('click',initiate);
   ascend.addEventListener('click',breakthrough);root.addEventListener('keydown',key);
+  avatar.addEventListener('click',openCharacter);characterBack.addEventListener('click',closeCharacter);document.addEventListener('keydown',characterKey,true);
   const unsubscribe=engine.subscribe(render);
   return ()=>{
     landscape.removeEventListener('abode:enter',enter);back.removeEventListener('click',leave);
     cultivate.removeEventListener('click',initiate);ascend.removeEventListener('click',breakthrough);root.removeEventListener('keydown',key);
     document.removeEventListener('visibilitychange',syncDockMotion);dockMotion.removeEventListener('change',syncDockMotion);
     delete dock.dataset.vfx;disposed=true;realmFitObserver?.disconnect();window.removeEventListener('resize',fitRealm);
-    unsubscribe();gain.dispose();room?.dispose();destroyCity();
+    avatar.removeEventListener('click',openCharacter);characterBack.removeEventListener('click',closeCharacter);document.removeEventListener('keydown',characterKey,true);
+    unsubscribe();character.dispose();gain.dispose();room?.dispose();destroyCity();
   };
 }

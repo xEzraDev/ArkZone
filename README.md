@@ -18,14 +18,15 @@ ArkZone is inspired by the cultivation progression and atmosphere of Xianxia RPG
 
 The game pairs a 2.5D, ink-wash presentation with a text-first interface. It is designed for portrait mobile play, particularly iOS, and landscape desktop browsers. The game opens directly into its world rather than a marketing landing page.
 
-> **Current milestone:** The floating-city lobby and Abode cultivation loop are playable. Combat, mastery training, economy, and persistent saves are not yet available in the current player interface. Refreshing the page intentionally starts a new session.
+> **Current milestone:** The floating-city lobby, Abode cultivation loop, and full-screen Character Panel are playable. Combat, mastery training, economy, and persistent saves are not yet available in the current player interface. Refreshing the page intentionally starts a new session.
 
 ## Play the current build
 
 1. Explore Quiet Reach by swiping or dragging across the city. Find the vertical **Abode** plaque.
 2. Enter the Abode and select **Cultivate** once. Mortal Realm normally earns 1 Qi per second; the temporary, explicitly labelled **TEST ×10,000** multiplier is currently enabled, so the live starting gain is 10,000 Qi per second.
 3. When you have **60 Qi**, select **Breakthrough** to advance from Mortal Realm to Qi Gathering Realm I. Continue manually through each Roman-numbered stage; costs are paid exactly and surplus is carried.
-4. Return to the city whenever you like. Cultivation continues within the same session.
+4. Tap your avatar in the city or Abode to inspect your current realm, HP, ATK and DEF. Back returns to the same scene and does not interrupt cultivation.
+5. Return to the city whenever you like. Cultivation continues within the same session.
 
 | Action | Mobile | Desktop |
 | --- | --- | --- |
@@ -33,6 +34,8 @@ The game pairs a 2.5D, ink-wash presentation with a text-first interface. It is 
 | Enter the Abode | Tap its entrance or plaque | Click the entrance or plaque |
 | Begin cultivation | Tap Cultivate | Click Cultivate |
 | Advance a realm | Tap Breakthrough when available | Click Breakthrough when available |
+| Open character panel | Tap the avatar | Click the avatar or focus it and press Enter |
+| Close character panel | Tap Back | Click Back or press Escape |
 | Return to the city | Tap Back | Click Back or press Escape |
 
 **Note:** Closed-game earnings and player saves are intentionally disabled in this milestone. Current progress is not retained after a page reload.
@@ -43,6 +46,7 @@ The game pairs a 2.5D, ink-wash presentation with a text-first interface. It is 
 | --- | --- | --- |
 | World exploration | Playable | Painted floating city with every extracted structure in its original position, background celestial occlusion, five-minute animated day and night phases (ten-minute full orbit) and world-anchored Abode |
 | Cultivation | Playable | Passive Qi, a transparent progression gauge, 80 manual transitions across Mortal and eight ten-stage cultivation realms (81 states) |
+| Character attributes | Playable | Original standing cultivator portrait, read-only HP / ATK / DEF; paid realm advances grow attributes and restore HP |
 | Presentation | Playable | Three.js 2.5D scenery, responsive HUD, asset preloading and retry, Qi effects, reduced-motion support |
 | Real-time auto-combat | Engine prototype | Repeated monster encounters; voluntary retreat banks pending loot, defeat forfeits unbanked loot |
 | Martial mastery | Engine prototype | Sword mastery from level 1 to 100, rank bonuses and the Sword Saint title |

@@ -9,6 +9,11 @@ export const REQUIRED_ART = Object.freeze([
   'art/interior/cultivate-button-ink.webp', 'art/interior/breakthrough-button-ink.webp',
 ]);
 
+// The standing portrait belongs to a separate optional page. It ships with
+// the game but must never delay the city startup gate.
+export const OPTIONAL_ART=Object.freeze(['art/character/standing.webp']);
+export const RELEASE_ART=Object.freeze([...REQUIRED_ART,...OPTIONAL_ART]);
+
 // Successful image objects remain available to both the paint and GPU paths.
 // Failed requests are not cached here. A retry never restarts the simulation.
 const images = new Map();

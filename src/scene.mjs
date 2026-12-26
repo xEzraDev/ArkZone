@@ -63,7 +63,7 @@ export function mountLandscape(host){
   host.removeAttribute('aria-hidden');if(!host.hasAttribute('tabindex'))host.tabIndex=0;
   host.style.touchAction='none';host.style.cursor='grab';host.style.overscrollBehaviorX='none';host.dataset.renderer='paint';host.dataset.citySource='city.jpg';host.dataset.cityRig='layered';
   const imgs={sky:createAtmosphereArt(),sun:createCelestialArt('sun'),moon:createCelestialArt('moon'),mist:mistBrush()},aspects={},nodes={},mats={},meshes={},textures=[];
-  let renderer,scene,camera,quad,caveGroup,gpuWorld,webglLost=false,or,oi,inView=true,suspended=false,disposed=false,ready=false,raf=0,timer=0,timerKind='',last=0,lastRender=0,forceFrame=true,previousView='';
+  let renderer,scene,camera,quad,caveGroup,gpuWorld,webglLost=false,or,oi,inView=true,suspended=false,characterCovered=false,disposed=false,ready=false,raf=0,timer=0,timerKind='',last=0,lastRender=0,forceFrame=true,previousView='';
   let w=1,h=1,pan=0,velocity=0,drag=null,geometry=null,motionTime=0,lastInput=-Infinity,previousTrack='',layoutKey='',staticKey='',gradeKey='',quality=deviceRenderQuality(1,1),glMax,slow=false,slowFrames=0,parked=false;
   const softwareQA=allowSoftwareRendering(params),meshRects=new WeakMap();
   const publishQuality=()=>{host.dataset.renderQuality=quality.tier;host.dataset.renderDpr=quality.dpr.toFixed(3);host.dataset.renderIdleHz=String(quality.idleHz);host.dataset.renderInteractiveHz=String(quality.interactiveHz)};
@@ -186,8 +186,8 @@ export function mountLandscape(host){
     if(forcedPhase!==null&&cycle===null&&reduced.matches)return;
     schedule(idleInterval());
   }
-  function park(){
-    if(quality.tier!=='low'||!renderer||webglLost||parked)return;
+  function park(force=false){
+    if((!force&&quality.tier!=='low')||!renderer||webglLost||parked)return;
     // Hidden GPU buffers need not consume the whole phone screen while the
     // Abode owns it. Keep decoded art and texture cache to avoid re-uploading
     // the city; mirror paint remains available until the next complete frame.
@@ -210,7 +210,7 @@ export function mountLandscape(host){
     if(e.type==='pointerup'&&!d.moved&&geometry){const r=host.getBoundingClientRect();if(withinAbode(e.clientX-r.left,e.clientY-r.top,geometry))enter('pointer');}
     try{host.releasePointerCapture(e.pointerId)}catch{}wakeInput();}
   function key(e){if(e.altKey||e.ctrlKey||e.metaKey)return;const step=Math.max(45,w*.19);if(e.key==='ArrowLeft')pan-=step;else if(e.key==='ArrowRight')pan+=step;else if(e.key==='Home')pan=0;else if(e.key==='Enter'){if(geometry&&Math.abs(geometry.layers.plaque.x+geometry.layers.plaque.w/2-w/2)<w/2)enter('keyboard');}else return;e.preventDefault();velocity=0;pan=clamp(pan,geometry.min,geometry.max);wakeInput();}
-  on(host,'abode:visibility',e=>{suspended=e.detail?.active===false;last=0;if(suspended){velocity=0;syncBreakthrough();cancel();park()}else wake(true)});
+  on(host,'abode:visibility',e=>{suspended=e.detail?.active===false;characterCovered=suspended&&e.detail?.character===true;last=0;if(suspended){if(drag)up({type:'pointercancel',pointerId:drag.id});velocity=0;syncBreakthrough();cancel();park(characterCovered)}else wake(true)});
   on(host,'pointerdown',down);on(host,'pointermove',move,{passive:false});for(const evt of ['pointerup','pointercancel','lostpointercapture'])on(host,evt,up);on(host,'keydown',key);
   // A second finger turns this contact into a pinch, not a pan or a cave tap.
   // Listen on the whole game: the second finger may land on a HUD rail.
@@ -236,7 +236,7 @@ export function mountLandscape(host){
     scene=new T.Scene();camera=new T.OrthographicCamera(0,1,1,0,.1,10);camera.position.z=2;quad=new T.PlaneGeometry(1,1);gpuWorld=new T.Group();scene.add(gpuWorld);caveGroup=new T.Group();gpuWorld.add(caveGroup);
     for(const id of slots){const tex=new T.Texture(imgs[id]);tex.colorSpace=T.SRGBColorSpace;tex.generateMipmaps=['cave','plaque','fore','distant','panorama','cityNearWest','cityNearEast','deck'].includes(id);tex.minFilter=tex.generateMipmaps?T.LinearMipmapLinearFilter:T.LinearFilter;tex.magFilter=T.LinearFilter;tex.needsUpdate=true;textures.push(tex);
       const mat=mats[id]=new T.MeshBasicMaterial({map:tex,transparent:true,depthTest:false,depthWrite:false,toneMapped:false});const m=meshes[id]=new T.Mesh(quad,mat);(id==='cave'||id==='plaque'?caveGroup:gpuWorld).add(m);}
-    previousView='';wake(true);
+    previousView='';if(suspended)park(characterCovered);else wake(true);
   }).catch(()=>{if(!disposed){webglLost=true;fallback();}});
   return ()=>{disposed=true;cancel();or?.disconnect();oi?.disconnect();readinessObserver?.disconnect();listeners.splice(0).forEach(fn=>fn());textures.forEach(t=>t.dispose());Object.values(mats).forEach(m=>m.dispose());quad?.dispose();renderer?.dispose();renderer?.domElement.remove();paint.remove();overlayWorld.remove();breakthroughStatus.remove();host.style.touchAction=original.touch;host.style.cursor=original.cursor;if(original.cameraX)host.style.setProperty('--city-camera-x',original.cameraX);else host.style.removeProperty('--city-camera-x');
     original.tab===null?host.removeAttribute('tabindex'):host.setAttribute('tabindex',original.tab);if(original.aria!==null)host.setAttribute('aria-hidden',original.aria);

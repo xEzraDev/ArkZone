@@ -11,6 +11,7 @@ This directory contains the project's design guides, implementation notes and QA
 - [Floating city lobby](ABODE-LOBBY.md)
 - [Abode interior](ABODE-INTERIOR.md)
 - [Cultivation HUD](CULTIVATION-HUD.md)
+- [Character Panel](CHARACTER-PANEL.md)
 - [Qi bar animated fill VFX](QI-BAR-VFX.md)
 - [December 25 asset loading and Qi effects (historical)](ART-LOADING-QI.md)
 - [Asset loader implementation](ASSET-LOADING.md)

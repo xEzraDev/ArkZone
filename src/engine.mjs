@@ -2,7 +2,7 @@ import {createProgression,tickCultivation,breakthrough,getRealm,getMastery,gainM
 import {createCombat,startCombat,advanceCombat,leaveCombat,ENEMIES} from './combat.mjs';
 import {createEconomy,gather,craft,consume,addLoot,RECIPES,CONSUMABLES,ITEM_NAMES,canCraft,INVENTORY_CAP,HARVEST_SECONDS} from './economy.mjs';
 import {load,save,OFFLINE_CAP_SECONDS} from './persistence.mjs';
-import {TEST_QI_MULTIPLIER,SESSION_SECOND_US,sessionQiMultiplier,createSessionProgression,getSessionRealm,creditSessionQi,retainSessionPartialQi,advanceSessionRealm} from './session-progression.mjs';
+import {TEST_QI_MULTIPLIER,SESSION_SECOND_US,sessionQiMultiplier,createSessionProgression,getSessionRealm,getSessionCharacterStats,creditSessionQi,retainSessionPartialQi,advanceSessionRealm} from './session-progression.mjs';
 const STEP_MS=250;
 const allowedActivities=new Set(['cultivate','gather','combat','lobby']);
 const bounded=(v,min,max)=>Number.isFinite(v)?Math.min(max,Math.max(min,v)):min;
@@ -85,13 +85,13 @@ export function createSessionEngine({now=()=>Date.now(),qiMultiplier=TEST_QI_MUL
   const getRealm=()=>getSessionRealm(progression,multiplier);
   const ready=realm=>started&&!realm.isFinal&&realm.requiredQi!==null&&progression.qi>=realm.requiredQi;
   const snapshot=()=>{
-    const realm=getRealm();
+    const realm=getRealm(),character=getSessionCharacterStats(progression);
     return {
       hasCultivated:started,canBreakthrough:ready(realm),activity:started?'cultivate':'lobby',
       qi:progression.qi,spiritStones,realm,mastery:getMastery(progression),
       baseQiGain:realm.baseQiGain,qiPerSecond:realm.qiPerSecond,isTestMode:multiplier!==1,qiMultiplier:multiplier,
       isMaxRealm:realm.isMaxRealm,nextBreakthroughKind:realm.nextBreakthroughKind,lastBreakthrough,
-      hp:100,maxHp:100,offlineSeconds:0,warning:''
+      ...character,hp:character.currentHP,maxHp:character.maxHP,offlineSeconds:0,warning:''
     };
   };
   const emit=()=>{const v=snapshot();for(const f of listeners)f(v);};

@@ -44,14 +44,14 @@ test('unavailable gameplay actions cannot change, pause or restart the city expe
   t+=1565;a.tick();assert.equal(a.getView().qi,1);assert.equal(a.getView().activity,'cultivate');
 });
 
-test('Spirit Stones and unrelated stats remain unchanged through the live cultivation ladder and reload',()=>{
+test('Spirit Stones and mastery remain unchanged while paid character stats advance; reload restarts all live values',()=>{
   let t=0;const a=normal(()=>t),observed=[];a.subscribe(v=>observed.push({stones:v.spiritStones,hp:v.hp,maxHp:v.maxHp,title:v.mastery.title}));
   assert.ok(a.action('cultivate'));t=999_000;a.tick();assert.equal(a.getView().qi,999);
   t=1_000_000;a.tick();assert.equal(a.getView().qi,1000);t=1_500_000;a.tick();assert.equal(a.getView().qi,1500);
   assert.ok(a.action('breakthrough'));assert.equal(a.getView().qi,1440);assert.ok(a.action('breakthrough'));assert.equal(a.getView().qi,1375);
   t+=1000;a.tick();assert.equal(a.getView().qi,1381);assert.ok(observed.length>=7);
-  for(const v of observed)assert.deepEqual(v,observed[0]);assert.equal(observed[0].stones,0);
-  assert.equal(a.persist(),false);const fresh=normal(()=>t).getView();assert.equal(fresh.qi,0);assert.equal(fresh.spiritStones,0);
+  for(const v of observed){assert.equal(v.stones,0);assert.equal(v.title,observed[0].title);assert.equal(v.hp,v.maxHp)}assert.equal(observed[0].hp,100);assert.equal(observed.at(-1).hp,132);assert.equal(a.getView().attack,13);assert.equal(a.getView().defense,7);
+  assert.equal(a.persist(),false);const fresh=normal(()=>t).getView();assert.equal(fresh.qi,0);assert.equal(fresh.spiritStones,0);assert.equal(fresh.hp,100);assert.equal(fresh.maxHp,100);assert.equal(fresh.attack,10);assert.equal(fresh.defense,5);
 });
 
 test('normal manual breakthrough is ready at 60, never early; records only committed kind and exact new threshold',()=>{
@@ -138,7 +138,7 @@ test('all 80 test-mode clicks retain whole overflow; actual debugger payouts mak
   t+=1000;a.tick();assert.equal(a.getView().qi,qi+4_435_178_190_000);assert.equal(a.getView().lastBreakthrough.sequence,80);
 });
 
-test('backwards/nonfinite clocks never award; very large finite elapsed saturates exact Qi without duplicate gains or new stats',()=>{
+test('backwards/nonfinite clocks never award; very large finite elapsed saturates exact Qi without duplicate gains or phantom stat growth',()=>{
   let t=0;const a=createSessionEngine({now:()=>t});assert.ok(a.action('cultivate'));
   t=750;a.tick();t=500;a.tick();assert.equal(a.getView().qi,0);assert.equal(a.action('breakthrough'),false);
   t=NaN;a.tick();assert.equal(a.getView().qi,0);t=Infinity;a.tick();assert.equal(a.getView().qi,0);
@@ -146,6 +146,6 @@ test('backwards/nonfinite clocks never award; very large finite elapsed saturate
   let calls=0;const stop=a.subscribe(()=>calls++);t=1e18;a.tick();assert.equal(a.getView().qi,SESSION_QI_CAP);
   const count=calls;t+=1024;a.tick();assert.equal(a.getView().qi,SESSION_QI_CAP);assert.equal(calls,count,'capped tick emitted a phantom gain');
   for(let i=0;i<80;i++){const before=a.getView();assert.equal(before.realm.index,i);assert.ok(a.action('breakthrough'));assert.equal(a.getView().qi,before.qi-before.realm.requiredQi);}
-  const max=a.getView();assert.equal(max.realm.name,'Mahayana Realm X');assert.equal(max.spiritStones,0);assert.equal(max.hp,100);assert.equal(a.action('breakthrough'),false);
+  const max=a.getView();assert.equal(max.realm.name,'Mahayana Realm X');assert.equal(max.spiritStones,0);assert.equal(max.hp,410948);assert.equal(max.maxHp,410948);assert.equal(max.attack,41679);assert.equal(max.defense,22356);assert.equal(a.action('breakthrough'),false);
   t+=1024;a.tick();assert.equal(a.getView().qi,SESSION_QI_CAP);assert.ok(Number.isSafeInteger(a.getView().qi));stop();
 });
