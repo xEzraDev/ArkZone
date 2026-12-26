@@ -5,8 +5,8 @@ import {solarPhase,skyAt,celestialRect,celestialSize,createCelestialArt,clipCele
 const artBase=new URL('art/abode/',new URL(import.meta.env.BASE_URL,document.baseURI));
 const surface='position:absolute;inset:0;overflow:hidden;pointer-events:none;';
 const layerStyle='position:absolute;left:0;top:0;display:block;max-width:none;user-select:none;pointer-events:none;transform-origin:0 0;';
-const slots=['far','sky','sun','moon','distant','panorama','mist','cityNear','deck','cave','plaque','fore'];
-const artFiles={far:'city-sky.webp',distant:'city-distant.webp',panorama:'city-middle.webp',cityNear:'city-near.webp',deck:'city-deck.webp',cave:'cave-match.webp',plaque:'plaque-jade.webp',fore:'fore-match.webp'};
+const slots=['far','sky','sun','moon','distant','panorama','mist','cityNearWest','cityNearEast','deck','cave','plaque','fore'];
+const artFiles={far:'city-sky.webp',distant:'city-distant.webp',panorama:'city-middle.webp',cityNearWest:'city-near-west.webp',cityNearEast:'city-near-east.webp',deck:'city-deck.webp',cave:'cave-match.webp',plaque:'plaque-jade.webp',fore:'fore-match.webp'};
 const assets=Object.keys(artFiles);
 function el(tag,cls,css){const node=document.createElement(tag);node.className=cls;node.style.cssText=css;return node;}
 function canvas(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c;}
@@ -157,7 +157,7 @@ export function mountLandscape(host){
     renderer.outputColorSpace=T.SRGBColorSpace;renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.75));renderer.domElement.style.cssText=surface+'width:100%;height:100%;visibility:hidden;';renderer.domElement.setAttribute('aria-hidden','true');host.insertBefore(renderer.domElement,effects);
     on(renderer.domElement,'webglcontextlost',e=>{e.preventDefault();webglLost=true;fallback();wake()});on(renderer.domElement,'webglcontextrestored',()=>{webglLost=false;previousView='';wake()});
     scene=new T.Scene();camera=new T.OrthographicCamera(0,1,1,0,.1,10);camera.position.z=2;quad=new T.PlaneGeometry(1,1);caveGroup=new T.Group();scene.add(caveGroup);
-    for(const id of slots){const tex=new T.Texture(imgs[id]);tex.colorSpace=T.SRGBColorSpace;tex.generateMipmaps=['cave','plaque','fore','distant','panorama','cityNear','deck'].includes(id);tex.minFilter=tex.generateMipmaps?T.LinearMipmapLinearFilter:T.LinearFilter;tex.magFilter=T.LinearFilter;tex.needsUpdate=true;textures.push(tex);
+    for(const id of slots){const tex=new T.Texture(imgs[id]);tex.colorSpace=T.SRGBColorSpace;tex.generateMipmaps=['cave','plaque','fore','distant','panorama','cityNearWest','cityNearEast','deck'].includes(id);tex.minFilter=tex.generateMipmaps?T.LinearMipmapLinearFilter:T.LinearFilter;tex.magFilter=T.LinearFilter;tex.needsUpdate=true;textures.push(tex);
       const mat=mats[id]=new T.MeshBasicMaterial({map:tex,transparent:true,depthTest:false,depthWrite:false,toneMapped:false});const m=meshes[id]=new T.Mesh(quad,mat);(id==='cave'||id==='plaque'?caveGroup:scene).add(m);}
     previousView='';wake();
   }).catch(()=>{if(!disposed){webglLost=true;fallback();}});

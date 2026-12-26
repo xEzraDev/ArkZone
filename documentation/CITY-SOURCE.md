@@ -10,7 +10,7 @@ The owner supplied this image and explicitly selected the **image itself as the 
 
 The earlier checked-in city was byte-for-byte equal to the supplied JPEG. Preserve the historical source. On December 26 the owner supplied a 4x upscaled copy for integration. The active city uses an optimized derivative of that master, not the original file bytes or regenerated artwork; see [current source and runtime hashes](UPSCALED-ART-HUD.md). The cave and optional atmospheric/foreground overlays are separate additions, not elements of the source painting. The project MIT license covers software and associated documentation; no third-party reuse license for this owner-supplied image is asserted here. Upstream artist and original publication are unverified.
 
-The current layered-lobby revision preserves the source JPEG byte-for-byte in the repository and assembles five registered derived planes instead of displaying it as one opaque sprite. See [current depth rig](ABODE-LOBBY.md#current-registered-depth-rig) for the source-to-layer procedure, exact derivative hashes and tests. The source coordinate system below is unchanged.
+The current layered-lobby revision preserves the source JPEG byte-for-byte in the repository and assembles six native, registered derived planes instead of displaying it as one opaque sprite. See [current depth rig](ABODE-LOBBY.md#current-registered-depth-rig) for the source-to-layer procedure, exact derivative hashes and tests. The source coordinate system below is unchanged.
 
 ## Abode registration
 

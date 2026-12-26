@@ -27,10 +27,13 @@ for(const [w,h] of sizes){
     const fg=v.layers.fore;assert.ok(fg.x<0&&fg.x+fg.w>w,'support foreground cut edges are outside frame');eps(fg.y+fg.h,h);
     const m=v.layers.panorama;assert.ok(m.x<=.001&&m.x+m.w>=w-.001&&m.y<=.001&&m.y+m.h>=h-.001,'original unfeathered city fills the entire viewport');eps(m.w/m.h,CITY.w/CITY.h);
     if(requested===Infinity)eps(m.x+m.w,w);if(requested===-Infinity)eps(m.x,0);
-    const d=v.layers.distant,n=v.layers.cityNear,pad=m.w*RIG.cityNear.pad/CITY.w;
-    assert.ok(d.x<=.001&&d.x+d.w>=w-.001&&d.y<=.001&&d.y+d.h>=h-.001,'distant plane never exposes a cut edge');
-    assert.ok(n.x+pad<=.001&&n.x+n.w-pad>=w-.001,'near source edge stays outside viewport even at both clamps');
-    eps(n.w/n.h,(CITY.w+2*RIG.cityNear.pad)/CITY.h);eps(d.w/d.h,CITY.w/CITY.h);
+    const n=v.layers.cityNear,scale=m.w/CITY.w;
+    assert.ok(n.x<=.001&&n.x+n.w>=w-.001,'virtual near source edges stay outside viewport at clamps');
+    eps(n.w/n.h,CITY.w/CITY.h);
+    const farOrigin=m.x+v.pan*(1-RIG.distant.factor);
+    for(const [id,box,origin] of [['distant',RIG.distant.crop,farOrigin],['cityNearWest',RIG.cityNear.west,n.x],['cityNearEast',RIG.cityNear.east,n.x]]){
+      const [x0,y0,x1,y1]=box,r=v.layers[id];eps(r.x,origin+x0*scale);eps(r.y,m.y+y0*scale);eps(r.w,(x1-x0)*scale);eps(r.h,(y1-y0)*scale);
+    }
     const cave=v.layers.cave,sign=v.layers.plaque;
     eps((cave.x+cave.w*.5-m.x)*CITY.w/m.w,1062);eps((cave.y+cave.h*280/289-m.y)*CITY.h/m.h,302);
     eps(cave.w*CITY.w/m.w,70);eps(cave.w/cave.h,618/289);
@@ -43,11 +46,12 @@ for(const [w,h] of sizes){
 test('selected production art matches the reviewed source derivatives byte for byte',()=>{
  const approved=[
   ['abode/city.jpg',1158785,'96e55d008dcbdde2ffff7c60ce279caba2ba189a968e3fdf8872e8ced7ca18f6'],
-  ['abode/city-sky.webp',6728,'cd46fba2c77d72b5344fd8a04084568a9e7edd03e809032cf56e4a0da26b8001'],
-  ['abode/city-distant.webp',54570,'f0247272688eb582365ca9ea980589e4195f231ea0403e18e905cbe266739c1a'],
-  ['abode/city-middle.webp',742350,'a4de4f3f71bda124aed71a5d93e47bf610089ddd42eb891d6774f459886dc17b'],
-  ['abode/city-near.webp',555008,'4136668ebaedaae606cabebea342f1660decc00e812830788730f1e917cc15b0'],
-  ['abode/city-deck.webp',25108,'670e539b6154ed04d2d11549369fba6df9bbb9481682f3677e2af43fd921ebc8'],
+  ['abode/city-sky.webp',675770,'8fdbde977950d6e4d0b3c7b10348f6b1080573cf9cdd9dbea51c2a1e83fb0bf1'],
+  ['abode/city-distant.webp',88202,'3137f7b8a4e70a08e6014cc161d6122c9bbcf4fb327b9d55c45a574cccdf0881'],
+  ['abode/city-middle.webp',883690,'bbff98ad8075b72a7a21efbd525327d9a8a050be45f4805d07edb5c6230bab00'],
+  ['abode/city-near-west.webp',876860,'750bfc9db7e49c967d524a540264b65c004693951f6f5959e443f4634a037436'],
+  ['abode/city-near-east.webp',1176998,'e3a65fe8fae66062b9c03f57f75cc295036a757e2f877dec787a8ef276be9d8e'],
+  ['abode/city-deck.webp',55614,'7831b635e34a14a3a048e2fd12c9c7d3f3aaf94320a5ef210c2fdd2040bca0e0'],
   ['abode/far-match.webp',97826,'3a55b9adca83a7aede90de4fd230b263aa3475babbbf48c058ccfda5aa551596'],
   ['abode/cave-match.webp',161674,'341cb2fe878b3610cd638d0175093d19faaa4a388539d8b11747009bb38d1411'],
   ['abode/plaque-jade.webp',273684,'888d708b3a898ade0d302f2a39bf522546eb61aaff9fb799662a9b257d6d2e20'],

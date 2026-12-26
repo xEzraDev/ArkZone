@@ -105,7 +105,7 @@ def sky_window(pg,body):
       const g=document.querySelector('#landscape'),star=g.querySelector('.abode-'+body),s=star.getBoundingClientRect();
       const center=[s.x+s.width/2,s.y+s.height/2],r=s.width*.16;
       const c=document.createElement('canvas');c.width=c.height=1;const ctx=c.getContext('2d',{willReadFrequently:true});
-      const terrain=[...['distant','panorama','cityNear','fore'].map(id=>g.querySelector('.abode-'+id))].map(n=>({n,b:n.getBoundingClientRect(),w:n.naturalWidth||n.width,h:n.naturalHeight||n.height}));
+      const terrain=[...['distant','panorama','cityNearWest','cityNearEast','deck','fore'].map(id=>g.querySelector('.abode-'+id))].map(n=>({n,b:n.getBoundingClientRect(),w:n.naturalWidth||n.width,h:n.naturalHeight||n.height}));
       let sum=0,n=0;
       for(let dy=-1;dy<=1;dy+=.25)for(let dx=-1;dx<=1;dx+=.25){
         if(dx*dx+dy*dy>1)continue;let transmission=1;
@@ -213,7 +213,7 @@ def run(browser,label,w,h,renderer):
         pg.get_by_role('button',name='Back to city').click();night=expect(pg,0,renderer);recenter(pg);night=expect(pg,0,renderer)
         assert night['sun']<.005 and night['moon']>.995,night
         visible_arc(night,'sun');visible_arc(night,'moon')
-        assert night['skyPixels']['mean']>45,('night sky and stars absent',night)
+        assert 14<night['skyPixels']['mean']<45 and '0.71' in night['grade'],('night atmospheric differential or shared indigo wash is incorrect',night)
         assert dusk['moonRect']['x']>night['moonRect']['x'] and dusk['moonRect']['y']>night['moonRect']['y'],('moon did not rise',dusk,night)
         result['midnightAfterAbode']=night;result['moonWindow']=sky_window(pg,'moon');assert result['moonWindow']>.63,('midnight disc blocked by city matte',result['moonWindow'],night)
         result['nightLuma']=capture(pg,label+'-midnight')

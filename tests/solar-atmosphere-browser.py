@@ -79,7 +79,7 @@ def play(browser,w,h,label,out):
         for s in (dawn,dusk):
             assert s['sunPixels']['top']>4000 and s['sunPixels']['bottom']==0 and s['moonPixels']['top']>4000 and s['moonPixels']['bottom']==0,s
             assert 0<s['sunOpacity']<1 and 0<s['moonOpacity']<1,s
-        assert noon['atmosphere']['total']==0 and midnight['atmosphere']['meanAlpha']>45,(noon,midnight)
+        assert noon['atmosphere']['total']==0 and 14<midnight['atmosphere']['meanAlpha']<45,(noon,midnight)
         assert pg.evaluate("reducedCache()")=={'changed':False,'same':True}
         star=pg.evaluate("starProof()")
         assert star['changed']>40 and star['lower']==0 and star['twinkle'],star

@@ -76,7 +76,7 @@ test('twilight and sparse stars crossfade smoothly without recoloring a sunny no
  assert.ok(orbit(299999).daylight>orbit(300001).daylight);
  assert.ok(orbit(599999).daylight<orbit(600001).daylight);
  const day=terrainGrade(orbit(150000),view),night=terrainGrade(orbit(450000),view);
- assert.ok(day.includes('0.0000)')&&night.includes('0.4200)'),'shared grade must return to clear noon and measured indigo night');
+ assert.ok(day.includes('0.0000)')&&night.includes('0.7100)')&&night.includes('0.4500)'),'shared grade must return to clear noon and measured indigo night');
  assert.equal(terrainGrade(orbit(750000),view),day);
 });
 

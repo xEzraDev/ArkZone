@@ -3,11 +3,11 @@
 export const CITY = Object.freeze({w:1536,h:658,gateX:757,deckX:1062,deckY:302});
 export const RIG = Object.freeze({
   far:      { factor:.23, kind:'sky' },
-  distant:  { factor:.78, kind:'distant mountains and floating shrines' },
+  distant:  { factor:.78, kind:'floating shrines', crop:[345,0,585,300] },
   panorama: { factor:1, kind:'terrain', focalY:.42, initialCenterX:757/1536 },
   cave:     { factor:1, kind:'structure', worldX:CITY.deckX/CITY.w, worldY:CITY.deckY/CITY.h, paintedWidth:70/CITY.w, footX:.50, footY:280/289, mountX:.50, mountY:.045 },
   plaque:   { parent:'cave', kind:'attachment' },
-  cityNear: { factor:1.14, kind:'connected near mountain islands', pad:144 },
+  cityNear: { factor:1.14, kind:'connected near mountain islands', west:[0,0,490,658], east:[810,0,1536,658] },
   deck:     { factor:1, kind:'interactive original platform', x:965, y:250, w:186, h:142 },
   fore:     { factor:1.27, kind:'near flora' },
 });
@@ -28,15 +28,18 @@ export function sceneGeometry(w,h,pan=0,aspects={},time=0){
   // All decomposed textures share the original untrimmed design coordinates.
   // The clean paper and distant cutouts move more slowly than the city.
   const origin=w/2-pw*centerX(w,pw),top=(h-ph)*RIG.panorama.focalY;
-  const plane=factor=>rect(origin-p*factor,top,pw,ph);
-  const layers={far:plane(RIG.far.factor),distant:plane(RIG.distant.factor),panorama:plane(1)};
-  const pad=pw*RIG.cityNear.pad/CITY.w;
-  // The outermost source cliffs are clipped by the original image boundary.
-  // Keep that boundary outside the viewport at either scroll stop; this is
-  // a translation clamp, not an aspect change or a mirrored continuation.
-  const nearest=clamp(origin-p*RIG.cityNear.factor,w-pw,0);
-  layers.cityNear=rect(nearest-pad,top,pw+2*pad,ph);
-  const pm=layers.panorama,scale=pw/CITY.w,deck=RIG.deck;
+  const scale=pw/CITY.w,plane=factor=>rect(origin-p*factor,top,pw,ph);
+  // Native cropped textures stay registered in the full untrimmed source.
+  // The two foreground island crops share a virtual near-plane translation,
+  // not a changed aspect or independent stretch; its source edges remain
+  // outside the viewport even when the near translation reaches a clamp.
+  const crop=(plane,[x0,y0,x1,y1])=>rect(plane.x+x0*scale,plane.y+y0*scale,(x1-x0)*scale,(y1-y0)*scale);
+  const layers={far:plane(RIG.far.factor),distant:crop(plane(RIG.distant.factor),RIG.distant.crop),panorama:plane(1)};
+  const nearest=clamp(origin-p*RIG.cityNear.factor,w-pw,0),nearPlane=rect(nearest,top,pw,ph);
+  layers.cityNear=nearPlane; // logical reference only, not an uploaded texture
+  layers.cityNearWest=crop(nearPlane,RIG.cityNear.west);
+  layers.cityNearEast=crop(nearPlane,RIG.cityNear.east);
+  const pm=layers.panorama,deck=RIG.deck;
   layers.deck=rect(pm.x+deck.x*scale,pm.y+deck.y*scale,deck.w*scale,deck.h*scale);
   const ca=fit(aspects.cave,618/289),cw=pw*RIG.cave.paintedWidth,ch=cw/ca,mount=RIG.cave;
   const anchorX=pm.x+pm.w*mount.worldX,anchorY=pm.y+pm.h*mount.worldY;

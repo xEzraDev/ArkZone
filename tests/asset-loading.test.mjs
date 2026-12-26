@@ -9,12 +9,13 @@ function deferred(){let resolve,reject;const promise=new Promise((r,j)=>{resolve
 const base='https://example.invalid/ArkZone/';
 
 test('required art exists and covers both scenes, transparent frame, actions, and no retired panel', async()=>{
-  assert.equal(REQUIRED_ART.length,20);
+  assert.equal(REQUIRED_ART.length,21);
   assert.equal(REQUIRED_ART.length,new Set(REQUIRED_ART).size,'duplicate asset');
-  for(const key of ['art/abode/city-sky.webp','art/abode/city-distant.webp','art/abode/city-middle.webp','art/abode/city-near.webp','art/abode/city-deck.webp','art/abode/cave-match.webp','art/abode/plaque-jade.webp','art/interior/cave-portrait.jpg','art/interior/cave.webp','art/interior/back.webp','art/interior/qi-frame-thin.webp','art/interior/qi-cavity-thin.webp','art/interior/cultivate-button-ink.webp','art/interior/breakthrough-button-ink.webp','art/hud/bottom-rail.webp','art/hud/circle.webp','art/hud/circle-empty.webp','art/hud/spirit-stones.webp'])assert.ok(REQUIRED_ART.includes(key),key);
+  for(const key of ['art/abode/city-sky.webp','art/abode/city-distant.webp','art/abode/city-middle.webp','art/abode/city-near-west.webp','art/abode/city-near-east.webp','art/abode/city-deck.webp','art/abode/cave-match.webp','art/abode/plaque-jade.webp','art/interior/cave-portrait.jpg','art/interior/cave.webp','art/interior/back.webp','art/interior/qi-frame-thin.webp','art/interior/qi-cavity-thin.webp','art/interior/cultivate-button-ink.webp','art/interior/breakthrough-button-ink.webp','art/hud/bottom-rail.webp','art/hud/circle.webp','art/hud/circle-empty.webp','art/hud/spirit-stones.webp'])assert.ok(REQUIRED_ART.includes(key),key);
   assert.ok(!REQUIRED_ART.includes('art/interior/panel.webp'));
   assert.ok(!REQUIRED_ART.includes('art/hud/bar.webp'));
   assert.ok(!REQUIRED_ART.includes('art/abode/plaque.webp'));
+  assert.ok(!REQUIRED_ART.includes('art/abode/city-near.webp'),'old shared near texture retired');
   assert.ok(!REQUIRED_ART.includes('art/interior/qi-frame.webp'));
   assert.ok(!REQUIRED_ART.includes('art/interior/qi-frame-new.webp'));
   assert.ok(!REQUIRED_ART.includes('art/interior/qi-cavity-mask.webp'));

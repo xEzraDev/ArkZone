@@ -15,7 +15,7 @@ p.add_argument('--dist',type=Path,required=True);p.add_argument('--out-dir',type
 p.add_argument('--browser',default=os.environ.get('CHROMIUM_EXECUTABLE'));args=p.parse_args()
 out=args.out_dir;out.mkdir(parents=True,exist_ok=True)
 target='art/interior/qi-cavity-thin.webp'
-manifest=['art/abode/'+s for s in ('city-sky.webp','city-distant.webp','city-middle.webp','city-near.webp','city-deck.webp','cave-match.webp','plaque-jade.webp','fore-match.webp')]+['art/hud/bottom-rail.webp','art/hud/circle.webp','art/hud/circle-empty.webp','art/hud/spirit-stones.webp']+['art/interior/'+s for s in ('cave-portrait.jpg','cave.webp','meditator.webp','back.webp','qi-frame-thin.webp','qi-cavity-thin.webp','cultivate-button-ink.webp','breakthrough-button-ink.webp')]
+manifest=['art/abode/'+s for s in ('city-sky.webp','city-distant.webp','city-middle.webp','city-near-west.webp','city-near-east.webp','city-deck.webp','cave-match.webp','plaque-jade.webp','fore-match.webp')]+['art/hud/bottom-rail.webp','art/hud/circle.webp','art/hud/circle-empty.webp','art/hud/spirit-stones.webp']+['art/interior/'+s for s in ('cave-portrait.jpg','cave.webp','meditator.webp','back.webp','qi-frame-thin.webp','qi-cavity-thin.webp','cultivate-button-ink.webp','breakthrough-button-ink.webp')]
 gate="[data-state=ready]#asset-loader[hidden]"
 class Source(SimpleHTTPRequestHandler):
  def log_message(self,*args):pass

@@ -172,8 +172,11 @@ export function paintAtmosphere(art,view,sky,motionTime=0,reduced=false){
   const g=state.g;g.setTransform(cw/w,0,0,ch/h,0,0);g.clearRect(0,0,w,h);
   const night=1-sky.daylight,hz=h*HORIZON;
   const base=g.createLinearGradient(0,0,0,h);
-  base.addColorStop(0,rgba(26,42,71,.64*night));base.addColorStop(.44,rgba(51,68,83,.34*night));
-  base.addColorStop(.78,rgba(76,88,90,.15*night));base.addColorStop(1,rgba(83,93,94,.07*night));
+  // Night's main indigo wash is shared by terrain AND sky below. A small
+  // additional sky tint gives depth without making the same pale cloud jump
+  // sharply at a terrain alpha edge (the old sky-only 64% tint did that).
+  base.addColorStop(0,rgba(26,42,71,.21*night));base.addColorStop(.44,rgba(51,68,83,.115*night));
+  base.addColorStop(.78,rgba(76,88,90,.05*night));base.addColorStop(1,rgba(83,93,94,.025*night));
   g.fillStyle=base;g.fillRect(0,0,w,h);
   // The sun remains a coherent source through twilight, with a broad low
   // pigment wash instead of a global red flash. Blue hour follows sunset.
@@ -205,5 +208,5 @@ export function terrainGrade(sky,view){
   const w=Math.max(1,finite(view.w,1)),h=Math.max(1,finite(view.h,1));
   const sun=celestialRect(view,sky.sun),moon=celestialRect(view,sky.moon);
   const sx=(sun.centerX/w*100).toFixed(2),mx=(moon.centerX/w*100).toFixed(2),my=(moon.centerY/h*100).toFixed(2);
-  return `radial-gradient(ellipse at ${sx}% 42%,${rgba(223,155,101,.21*tw)},${rgba(239,184,125,.045*tw)} 38%,transparent 72%), radial-gradient(ellipse at ${mx}% ${my}%,${rgba(166,197,211,.075*n*sky.moon.opacity)},transparent 65%), linear-gradient(180deg,${rgba(29,45,76,.42*n)},${rgba(35,48,70,.26*n)} 58%,${rgba(23,40,61,.32*n)})`;
+  return `radial-gradient(ellipse at ${sx}% 42%,${rgba(223,155,101,.21*tw)},${rgba(239,184,125,.045*tw)} 38%,transparent 72%), radial-gradient(ellipse at ${mx}% ${my}%,${rgba(166,197,211,.10*n*sky.moon.opacity)},transparent 65%), linear-gradient(180deg,${rgba(29,45,76,.71*n)},${rgba(35,48,70,.45*n)} 58%,${rgba(23,40,61,.36*n)})`;
 }
