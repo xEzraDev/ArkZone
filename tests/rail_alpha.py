@@ -9,6 +9,7 @@ def rail_geometry(pg):
       let s=getComputedStyle(e),a=getComputedStyle(e,'::before'),r=e.getBoundingClientRect();
       let view=document.querySelector('#ark-app').dataset.view;
       let world=document.querySelector(view==='city'?'#landscape':'#interior-landscape').getBoundingClientRect();
+      let source=document.querySelector('#landscape .city-original-art')?.getBoundingClientRect(),matte=document.querySelector('.city-bottom-field')?.getBoundingClientRect();
       return {
         view,color:s.backgroundColor,image:s.backgroundImage,borders:[
           s.borderTopWidth,s.borderBottomWidth,s.borderLeftWidth,s.borderRightWidth
@@ -17,7 +18,7 @@ def rail_geometry(pg):
         insets:[a.left,a.top,a.right,a.bottom].map(v=>parseFloat(v)||0),
         safeBottom:parseFloat(s.getPropertyValue('--safe-b'))||0,
         rect:[r.x,r.y,r.width,r.height],world:[world.x,world.y,world.width,world.height],
-        viewport:[innerWidth,innerHeight], art:a.borderImageSource,
+        viewport:[innerWidth,innerHeight], art:a.borderImageSource,sourceBottom:source?.bottom??null,matte:matte?[matte.x,matte.y,matte.width,matte.height]:null,
         underlay:!!document.elementFromPoint(innerWidth/2,innerHeight-2)?.closest('.world-area')
       }
     }""")
@@ -29,7 +30,9 @@ def assert_rail_geometry(pg):
     x,y,w,h=g['rect'];wx,wy,ww,wh=g['world']
     if g['view']=='city':
         assert wy+wh<=y+.65,('complete city behind rail',g)
-        assert not g['underlay'],('city artwork extends under bottom rail',g)
+        assert g['sourceBottom']<=y+.65,('original picture extends under bottom rail',g)
+        assert g['matte'] and abs(g['matte'][1]+g['matte'][3]-(y+h))<1 and g['matte'][1]<=y+.65,('bottom color continuation missing under menu',g)
+        assert g['underlay'],('exposed dark shell behind transparent menu',g)
     else:
         assert y>=wy and abs(wh+wy-(y+h))<.65 and abs(wx-x)<.65 and abs(ww-w)<.65,('no actual Abode world behind transparent dock',g)
         assert g['underlay'],('footer overlay intercepts input or exposes shell instead of world',g)

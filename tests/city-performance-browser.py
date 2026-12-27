@@ -14,14 +14,14 @@ PROBE=r'''(({safe,hz})=>{
  window.requestAnimationFrame=f=>{s.requested++;return hz?setTimeout(()=>{s.raf++;f(performance.now())},1000/hz):nativeRAF(t=>{s.raf++;f(t)})};window.cancelAnimationFrame=id=>hz?clearTimeout(id):nativeCAF(id);window.__nativeCadence=()=>new Promise(resolve=>{let t=[];const f=v=>{t.push(v);if(t.length<31)nativeRAF(f);else{let d=t.slice(1).map((v,i)=>v-t[i]).sort((a,b)=>a-b);resolve(d[Math.floor(d.length/2)])}};nativeRAF(f)});
  const nativeTimer=window.setTimeout;window.setTimeout=function(f,t,...a){s.timerArmed++;return nativeTimer.call(this,typeof f==='function'?((...x)=>{s.timerFired++;return f(...x)}):f,t,...a)};const get=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(k,...a){if(String(k).includes('webgl')){s.allGL++;if(this.closest('#landscape'))s.cityCtx++;return null}return get.call(this,k,...a)};
  for(const k of ['clearRect','drawImage','fillRect']){const f=CanvasRenderingContext2D.prototype[k];CanvasRenderingContext2D.prototype[k]=function(...a){if(this.canvas.closest('#landscape')||String(this.canvas.className).startsWith('abode-'))s.city2d++;return f.apply(this,a)}}
- addEventListener('DOMContentLoaded',()=>{for(const[k,v]of Object.entries(safe))document.documentElement.style.setProperty('--safe-'+k,v+'px');const c=document.querySelector('#landscape');new MutationObserver(r=>s.cityMut+=r.length).observe(c,{subtree:true,attributes:true,childList:true});});
+ addEventListener('DOMContentLoaded',()=>{for(const[k,v]of Object.entries(safe))document.documentElement.style.setProperty('--safe-'+k,v+'px');const c=document.querySelector('#city-lobby');new MutationObserver(r=>s.cityMut+=r.length).observe(c,{subtree:true,attributes:true,childList:true});});
  try{new PerformanceObserver(l=>{for(const e of l.getEntries())s.long.push(e.duration)}).observe({type:'longtask',buffered:false})}catch{}
 })'''
 def snapshot(pg):
  return pg.evaluate(r'''()=>{const l=document.querySelector('#landscape'),top=document.querySelector('.player-rail'),bottom=document.querySelector('.bottom-rail'),root=document.querySelector('#ark-app');const box=n=>{if(!n)return null;const r=n.getBoundingClientRect();return [r.x,r.y,r.width,r.height]},content=l.querySelector('.city-scroll-content'),c=content.getBoundingClientRect(),v=l.getBoundingClientRect();
  const imgs=[...l.querySelectorAll('img')].filter(n=>n.naturalWidth>0).map(n=>({src:n.currentSrc||n.src,natural:[n.naturalWidth,n.naturalHeight],box:box(n),fit:getComputedStyle(n).objectFit,pos:getComputedStyle(n).objectPosition,visible:getComputedStyle(n).visibility==='visible'}));
  const img=imgs.find(n=>/\/city\.(jpg|jpeg|webp|png)/i.test(n.src))||imgs.sort((a,b)=>b.natural[0]*b.natural[1]-a.natural[0]*a.natural[1])[0];const buttons=[...l.querySelectorAll('button,[role=button]')].map(n=>({id:n.id,cls:n.className,aria:n.getAttribute('aria-label'),box:box(n),name:n.textContent.trim(),disabled:!!n.disabled}));
- return {view:root.dataset.view,host:box(l),top:box(top),topBleed:Math.max(0,-parseFloat(getComputedStyle(top,'::before').bottom)||0),matte:box(l.querySelector('.city-head-matte')),sideMattes:[...l.querySelectorAll('.city-side-matte')].map(n=>({box:box(n),hidden:n.hidden,paint:getComputedStyle(n).backgroundImage})),sideCaps:[...l.querySelectorAll('.city-side-cap')].map(n=>({box:box(n),hidden:n.hidden})),bottom:box(bottom),img,imgs,buttons,scroll:{x:Math.max(0,v.x-c.x),max:Math.max(0,c.width-v.width),native:l.scrollLeft,client:[v.width,v.height],dims:[c.width,c.height],overflow:getComputedStyle(l).overflowX,touch:getComputedStyle(l).touchAction},doc:[document.documentElement.scrollWidth,document.documentElement.scrollHeight],viewport:[innerWidth,innerHeight],dpr:devicePixelRatio,renderer:l.dataset.renderer,dataset:{...l.dataset},canvas:l.querySelectorAll('canvas').length,activeAnimations:l.getAnimations({subtree:true}).filter(a=>a.playState==='running').length,globalAnimations:document.getAnimations().filter(a=>a.playState==='running').length,perf:{...window.__qa},focus:document.activeElement.id};}''')
+ return {view:root.dataset.view,host:box(l),top:box(top),topBleed:Math.max(0,-parseFloat(getComputedStyle(top,'::before').bottom)||0),matte:box(l.querySelector('.city-head-matte')),sideMattes:[...l.querySelectorAll('.city-side-matte')].map(n=>({box:box(n),hidden:n.hidden,paint:getComputedStyle(n).backgroundImage})),sideCaps:[...l.querySelectorAll('.city-side-cap')].map(n=>({box:box(n),hidden:n.hidden})),bottom:box(bottom),bottomField:box(document.querySelector('.city-bottom-field')),bottomEdge:box(document.querySelector('.city-bottom-edge')),bottomWash:box(document.querySelector('.city-bottom-wash')),dockPlate:bottom.getBoundingClientRect().top+parseFloat(getComputedStyle(bottom,'::before').top),dockSlots:[...bottom.querySelectorAll('.dock-slots > span')].map(box),washPointer:getComputedStyle(document.querySelector('.city-bottom-wash')).pointerEvents,img,imgs,buttons,scroll:{x:Math.max(0,v.x-c.x),max:Math.max(0,c.width-v.width),native:l.scrollLeft,client:[v.width,v.height],dims:[c.width,c.height],overflow:getComputedStyle(l).overflowX,touch:getComputedStyle(l).touchAction},doc:[document.documentElement.scrollWidth,document.documentElement.scrollHeight],viewport:[innerWidth,innerHeight],dpr:devicePixelRatio,renderer:l.dataset.renderer,dataset:{...l.dataset},canvas:l.querySelectorAll('canvas').length,activeAnimations:l.getAnimations({subtree:true}).filter(a=>a.playState==='running').length,globalAnimations:document.getAnimations().filter(a=>a.playState==='running').length,perf:{...window.__qa},focus:document.activeElement.id};}''')
 def contain_box(im):
  bx,by,bw,bh=im['box'];nw,nh=im['natural'];sc=min(bw/nw,bh/nh)
  if abs(bw/bh-nw/nh)<.01:return bx,by,bw,bh
@@ -35,6 +35,9 @@ def verify_layout(s,touch,prior=False):
  assert [nw,nh]==[3072,1316],s
  assert abs(w-nw*sx)<1.65 and abs(h-nh*sx)<1.65,(s,(x,y,w,h),sx)
  assert y>=ly-1 and y+h<=ly+lh+1 and abs((w/h)/(nw/nh)-1)<.003,s
+ bx,by,bw,bh=s['bottomField'];ex,ey,ew,eh=s['bottomEdge'];assert s['washPointer']=='none' and max(abs(ex-x),abs(ew-w),abs(ey-y-h),abs(by-y-h))<1,('bottom matte/source misregistration',s)
+ assert bx<=lx+.75 and bx+bw>=lx+lw-.75 and abs(by+bh-s['bottom'][1]-s['bottom'][3])<1 and abs(ey+eh-by-bh)<1,('bottom matte does not fill menu area',s)
+ assert len(s['dockSlots'])==4 and all(q[1]>=s['bottom'][1]-.75 and q[1]+q[3]<=s['viewport'][1]+.75 for q in s['dockSlots']),('menu circles clipped',s)
  assert abs(ly-s['top'][1]-s['top'][3])<1 and abs(y-(ly+reserved))<1 and y+h<=s['bottom'][1]+1,('gap or art obscured by HUD',s,(x,y,w,h))
  mx,my,mw,mh=s['matte'];assert max(abs(mx-x),abs(mw-w),abs(my-ly),abs(my+mh-y))<1,('matte does not join the top rail or exact source edge',s)
 
@@ -130,7 +133,26 @@ def source_check(pg,s,fit,label):
    diffs=[sum(abs(a-b) for a,b in zip(shot.getpixel((outside,yy)),shot.getpixel((inside,yy))))/3 for yy in range(top,bottom)]
    mean=round(sum(diffs)/len(diffs),2);p95=round(sorted(diffs)[int(.95*(len(diffs)-1))],2)
    sides[key]={'mean':mean,'p95':p95};assert mean<24 and p95<65,('visible side-matte seam',label,key,mean,p95)
- return shot,{'sideSeams':sides,'topSeamMean':seam_mean,'topSeamP95':seam_p95,'scroll':s['scroll']['x'],'maxScroll':s['scroll']['max'],'source':n,'fit':[round(v,2) for v in fit],'native':im['natural'],'cornerMAE':corners,'fullMAE':mae}
+ # Sample actual original last row and the first continuation row.
+ # Exclude the existing circular ornaments themselves; they intentionally
+ # paint over the matte, not the original city image.
+ slots=s['dockSlots']
+ def under_circle(xx,yy):
+  return any(bx-2<=xx<=bx+bw+2 and by-2<=yy<=by+bh+2 for bx,by,bw,bh in slots)
+ bb=math.floor(y+h)-2;mt=math.ceil(y+h)+1
+ vals=[sum(abs(a-b) for a,b in zip(shot.getpixel((xx,bb)),shot.getpixel((xx,mt))))/3 for xx in range(left+1,right-1) if not under_circle(xx,mt)]
+ assert vals,('no lower seam samples',s)
+ bottom_seam={'mean':round(sum(vals)/len(vals),2),'p95':round(sorted(vals)[int(.95*(len(vals)-1))],2)}
+ assert bottom_seam['mean']<18 and bottom_seam['p95']<36,('visible lower-source color seam',label,bottom_seam)
+ # The previously exposed solid green shell must not occupy the band
+ # between source bottom and the ornamental rail. Exclude actual icons.
+ dy0=math.ceil(s['bottom'][1])+2;dy1=min(shot.height,math.floor(s['dockPlate'])-2)
+ pixels=[shot.getpixel((xx,yy)) for yy in range(dy0,dy1,2) for xx in range(2,shot.width-2,3) if not under_circle(xx,yy)]
+ assert pixels,('no exposed menu-band samples',s)
+ green=sum(max(abs(c-ref) for c,ref in zip(p,(41,62,53)))<=6 for p in pixels)
+ lum=sum(sum(p)/3 for p in pixels)/len(pixels)
+ assert green/len(pixels)<.005 and lum>120,('old solid green bar visible',label,green,len(pixels),lum)
+ return shot,{'bottomSeam':bottom_seam,'greenPixels':green,'menuSamples':len(pixels),'menuMeanRGB':round(lum,2),'sideSeams':sides,'topSeamMean':seam_mean,'topSeamP95':seam_p95,'scroll':s['scroll']['x'],'maxScroll':s['scroll']['max'],'source':n,'fit':[round(v,2) for v in fit],'native':im['natural'],'cornerMAE':corners,'fullMAE':mae}
 
 def inside_button(pg,selector,mobile):
  loc=pg.locator(selector);r=loc.bounding_box();assert r,selector;x=r['x']+r['width']/2;y=r['y']+r['height']/2
@@ -203,7 +225,7 @@ def run(browser,label,w,h,dpr,touch,safe,simulate=0):
   if label=='desktop':proof['nativeRAFMedianMs']=round(pg.evaluate('window.__nativeCadence()'),2)
   print('PASS',label,'img',proof['fit'],'idle',idle,'hit',hit['box'],flush=True);return {**proof,'hit':hit,'idle':idle,'staticPixels':True,'simulatedRAFHz':simulate,'actualScreen':[w,h,dpr],'requests':len(req),'errors':errors}
  finally:ctx.close()
-zero={'t':0,'r':0,'b':0,'l':0};cases=[('wide',1920,1080,1,False,zero,0),('desktop',1280,720,1,False,zero,0),('short-pc',1919,970,1,False,zero,0),('ultrawide',2560,1080,1,False,zero,0),('phone',390,844,3,True,{'t':47,'r':0,'b':34,'l':0},0),('small',320,568,2,True,{'t':20,'r':0,'b':20,'l':0},0),('notch',844,390,3,True,{'t':0,'r':44,'b':21,'l':44},0),('sim120',390,844,3,True,{'t':47,'r':0,'b':34,'l':0},120)]
+zero={'t':0,'r':0,'b':0,'l':0};cases=[('wide',1920,1080,1,False,zero,0),('desktop',1280,720,1,False,zero,0),('short-pc',1920,970,1,False,zero,0),('ultrawide',2560,1080,1,False,zero,0),('phone',390,844,3,True,{'t':47,'r':0,'b':34,'l':0},0),('small',320,568,2,True,{'t':20,'r':0,'b':20,'l':0},0),('notch',844,390,3,True,{'t':0,'r':44,'b':21,'l':44},0),('sim120',390,844,3,True,{'t':47,'r':0,'b':34,'l':0},120)]
 results={}
 with sync_playwright() as pw:
  b=(pw.chromium.launch(executable_path=args.browser,headless=True,args=['--no-sandbox','--disable-dev-shm-usage','--disable-gpu']) if args.engine=='chromium' else pw.webkit.launch(executable_path=args.browser,headless=True))

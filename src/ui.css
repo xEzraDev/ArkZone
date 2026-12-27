@@ -64,13 +64,13 @@ button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:tran
    overhang. A color-matched strip extends through that overhang to the
    nominal bar edge, so no pale gap or exposed image edge interrupts the
    artwork. No city image texel is under the rail or the bottom slots. */
-.city-lobby{grid-area:world;grid-row:2 / 3;background:linear-gradient(180deg,#d5d1c1 0%,#ebe7d8 34%,#e4e2d3 72%,#cbd0c2 100%)}
-.landscape{position:absolute;top:0;right:var(--safe-r);bottom:0;left:var(--safe-l);overflow:hidden;touch-action:none}
+.city-lobby{grid-area:world;grid-row:2 / 4;background:linear-gradient(180deg,#d5d1c1 0%,#ebe7d8 34%,#e4e2d3 72%,#cbd0c2 100%)}
+.landscape{position:absolute;top:0;right:var(--safe-r);bottom:var(--dock-reserve);left:var(--safe-l);overflow:hidden;touch-action:none}
 /* A truly clipped, non-scrollable viewport; older Safari falls back to
    hidden overflow, with its scroll position guarded by the scene. */
-.landscape{overflow:hidden;overflow:clip;overscroll-behavior:none;touch-action:none}
+.landscape{overflow:hidden;overflow:clip;overscroll-behavior:none;touch-action:none;z-index:1}
 .landscape[data-city-rig="bounded-original"]{overflow:hidden;overflow:clip;overscroll-behavior:none;-webkit-overflow-scrolling:auto;touch-action:none}
-.city-scroll-content{position:relative;min-height:100%;flex:none;transform-origin:0 0;transition:none}
+.city-scroll-content{position:relative;min-height:100%;flex:none;transform:var(--city-shift,none);transform-origin:0 0;transition:none}
 .landscape:focus-visible{outline-offset:-3px}
 .abode-paint{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .abode-paint>img,.abode-plaque-label,.abode-breakthrough-dot{position:absolute;display:block;max-width:none;pointer-events:none;user-select:none}
@@ -321,6 +321,155 @@ button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:tran
 .city-side-left::before{right:0}.city-side-right::before{left:0}
 .city-side-cap::before{background:var(--edge-top)}
 .city-side-cap::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(45,51,39,.20),transparent 87%)}
+/* The source viewport ends at the start of the bottom HUD, but the
+   lobby surface extends behind it. Continue only the last-row colors into
+   a short ink-wash feather and gentle paper matte; the actual picture
+   remains completely above the circular controls. The two planes share
+   the exact same bounded transform. All matte layers are noninteractive. */
+.city-bottom-wash{position:absolute;inset:0 var(--safe-r) 0 var(--safe-l);pointer-events:none;overflow:hidden;overflow:clip;z-index:0}
+.city-bottom-content{position:absolute;top:0;left:0;transform:var(--city-shift,none);transform-origin:0 0;transition:none}
+.city-bottom-field,.city-bottom-edge,.city-bottom-side{position:absolute;pointer-events:none}
+.city-bottom-field{background:
+ radial-gradient(ellipse at 18% 85%,rgba(235,229,211,.24),transparent 55%),
+ radial-gradient(ellipse at 82% 72%,rgba(151,165,150,.12),transparent 52%),
+ linear-gradient(180deg,#d9d8c9,#d7d9c9 55%,#c9cdbb)}
+.city-bottom-edge::before,.city-bottom-side::before{content:'';position:absolute;top:0;height:min(100%,34px);
+ -webkit-mask-image:linear-gradient(180deg,#000 0%,#000 5%,rgba(0,0,0,.68) 24%,rgba(0,0,0,.16) 70%,transparent);
+ mask-image:linear-gradient(180deg,#000 0%,#000 5%,rgba(0,0,0,.68) 24%,rgba(0,0,0,.16) 70%,transparent)}
+.city-bottom-edge::before{left:0;right:0;background:linear-gradient(90deg,
+  #b5ac9b 0.000%,
+  #bab1a2 0.261%,
+  #b3a99d 0.749%,
+  #b5ae9e 1.661%,
+  #c9c1b4 2.507%,
+  #dbd3c8 2.898%,
+  #e3ddd1 4.233%,
+  #d7cfc4 4.787%,
+  #e1d9cc 7.196%,
+  #e1d5c7 11.234%,
+  #d6cec3 13.155%,
+  #b2b0a3 14.979%,
+  #b5b1a5 15.532%,
+  #a19f92 16.053%,
+  #aeac9f 16.249%,
+  #a8a699 16.574%,
+  #b4b1a2 17.030%,
+  #c5c1b5 17.193%,
+  #c3c1b4 17.584%,
+  #b3b4a6 17.812%,
+  #b5b3a6 17.975%,
+  #c2c2b6 18.137%,
+  #bfbdb1 18.268%,
+  #cbc9bd 18.365%,
+  #cdcac1 18.593%,
+  #c1bfb2 18.724%,
+  #949285 18.789%,
+  #cdcbbf 18.984%,
+  #d6d4c8 19.082%,
+  #d3d1c5 19.212%,
+  #dbd9cd 19.245%,
+  #d9d5ca 19.342%,
+  #e3dfd6 19.407%,
+  #e6e2d7 20.091%,
+  #cfcdc1 20.156%,
+  #dddbcf 20.221%,
+  #e6e2d7 20.514%,
+  #d7d5c9 21.003%,
+  #dedacf 21.068%,
+  #bbb7ac 21.133%,
+  #c4c0b5 21.198%,
+  #aeaa9e 21.426%,
+  #b4b0a4 21.491%,
+  #d0ccc0 21.556%,
+  #d3cfc4 21.622%,
+  #c4beb2 21.687%,
+  #d9d3c5 21.719%,
+  #dcd6c8 21.752%,
+  #d8d4c9 22.533%,
+  #c3bfb4 22.826%,
+  #cac4b8 22.924%,
+  #e1dbcf 22.989%,
+  #d3cdc1 23.087%,
+  #e3ddd1 23.152%,
+  #e0dcd1 23.478%,
+  #d6d2c6 23.608%,
+  #d8d4c9 23.966%,
+  #c3bfb4 24.064%,
+  #c1bdb1 24.422%,
+  #b8b4a8 24.455%,
+  #d1cac0 24.487%,
+  #ddd6cc 24.520%,
+  #d5d1c6 25.138%,
+  #dbd7ce 27.971%,
+  #d4d0c5 28.362%,
+  #d9d5cc 28.720%,
+  #d5d1c8 29.827%,
+  #e6dfd5 35.396%,
+  #e6e2d7 44.546%,
+  #f3eee8 54.021%,
+  #f0ede6 62.944%,
+  #e5e1d6 65.386%,
+  #e0dcd1 68.707%,
+  #ede9e0 75.122%,
+  #eae2d5 82.351%,
+  #f2ebdb 82.612%,
+  #efe8d8 82.644%,
+  #c3bdaf 82.742%,
+  #bfbbaf 82.774%,
+  #9c988c 82.839%,
+  #a6a296 82.905%,
+  #c7c3b7 82.970%,
+  #b9b5a9 83.035%,
+  #bdbaab 83.100%,
+  #a19d92 83.360%,
+  #b6b2a7 83.816%,
+  #b9b5a9 84.663%,
+  #c7c0b6 85.054%,
+  #ccc6ba 85.770%,
+  #d8d0c3 85.998%,
+  #8f877c 86.063%,
+  #9d978b 86.128%,
+  #928a7d 86.226%,
+  #aea699 86.259%,
+  #bbb3a8 86.291%,
+  #bab2a7 86.389%,
+  #aaa496 86.486%,
+  #b4aca1 86.747%,
+  #ada799 87.235%,
+  #b9b1a4 87.301%,
+  #aea89a 87.496%,
+  #b3ab9e 87.626%,
+  #c6beb1 87.691%,
+  #cbc3b6 87.756%,
+  #c0b7a8 87.822%,
+  #cfc6b7 87.887%,
+  #c9c0af 88.831%,
+  #d2cabf 89.971%,
+  #d3cabb 91.924%,
+  #d1c9bc 92.380%,
+  #c2bcb0 92.706%,
+  #c1bbaf 92.966%,
+  #cdc7bb 93.650%,
+  #c5bfb1 94.008%,
+  #d0cabe 94.171%,
+  #c2beb2 94.953%,
+  #d5cfc3 95.181%,
+  #dbd5c9 95.441%,
+  #c5bfb3 95.506%,
+  #d9d3c7 95.604%,
+  #cfc7ba 95.702%,
+  #d7cfc2 95.767%,
+  #d2c9b8 95.897%,
+  #d6cdbe 96.092%,
+  #baae98 97.004%,
+  #b7ab93 97.883%,
+  #c6bba9 98.470%,
+  #c0b7a6 99.251%,
+  #c9c0af 100.000%);}
+.city-bottom-side{background:linear-gradient(180deg,#c6c6b6,transparent 34px)}
+.city-bottom-side::before{width:min(100%,52px);background:linear-gradient(to var(--edge-direction),transparent,var(--edge-bottom))}
+.city-bottom-side.city-side-left{--edge-bottom:#b5ac9b}
+.city-bottom-side.city-side-right{--edge-bottom:#c9c0af}
 .city-original-art{object-fit:contain;object-position:center}
 .abode-plaque-label{display:grid;grid-template-rows:repeat(5,minmax(0,1fr));place-items:center;font-family:var(--body,ComicNeueSansID,Comic Sans MS,sans-serif);font-weight:600;line-height:1;color:#fff4d7;text-shadow:0 1px 1px #14251d,0 0 2px #14251d}
 .abode-breakthrough-dot{border-radius:50%;background:#d83b34;border:1px solid #fff1d5;box-shadow:0 1px 2px #39211daa;animation:none;transition:none}

@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
-import {containedCityGeometry,withinAbode,boundedCityOffset,CITY,CAVE,PLAQUE_ASPECT} from '../src/abode-rig.mjs';
+import {containedCityGeometry,withinAbode,boundedCityOffset,bottomCityMatte,CITY,CAVE,PLAQUE_ASPECT} from '../src/abode-rig.mjs';
 const eps=(a,b,e=1e-6)=>assert.ok(Math.abs(a-b)<e,`${a} ≠ ${b}`);
 const inside=(a,b)=>a.x>=b.x-1e-6&&a.y>=b.y-1e-6&&a.x+a.w<=b.x+b.w+1e-6&&a.y+a.h<=b.y+b.h+1e-6;
 const sizes=[[320,480],[390,720],[430,820],[844,205],[568,168],[1366,550],[1920,820],[2560,650],[3440,650]];
@@ -83,6 +83,21 @@ test('desktop side mattes fill only the aspect-ratio gaps at both original edges
   eps(v.leftMatte.y,v.image.y);eps(v.rightMatte.h,v.image.h);eps(v.leftCap.h,20);eps(v.rightCap.w,v.rightMatte.w);
   eps(v.leftMatte.w+v.image.w+v.rightMatte.w,w);eps(v.image.w/v.image.h,CITY.w/CITY.h);
   assert.equal(v.scrollMax,0);
+ }
+});
+test('bottom color matte starts after the original source and covers the entire dock without concealing any art',()=>{
+ for(const touchScroll of [false,true])for(const [w,h] of sizes){
+  const v=containedCityGeometry(w,h,{touchScroll,topReserve:21.5}),before=structuredClone(v),dock=60;
+  const m=bottomCityMatte(v,h+dock);
+  eps(m.field.y,v.image.y+v.image.h);assert.ok(m.field.y<=h+1e-6);
+  eps(m.field.y+m.field.h,h+dock);eps(m.field.w,v.contentW);
+  eps(m.edge.x,v.image.x);eps(m.edge.w,v.image.w);eps(m.edge.y,m.field.y);
+  eps(m.left.w+v.image.w+m.right.w,v.contentW);eps(m.right.x,v.image.x+v.image.w);
+  for(const offset of [0,v.initialScroll,v.scrollMax]){
+   assert.ok(m.field.x-offset<=1e-6&&m.field.x+m.field.w-offset>=w-1e-6);
+   eps(m.edge.x-offset,v.image.x-offset);
+  }
+  assert.deepEqual(v,before,'decorative bottom field must never modify source geometry');
  }
 });
 test('selected production art matches the reviewed source derivatives byte for byte',()=>{

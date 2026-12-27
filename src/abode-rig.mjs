@@ -64,3 +64,17 @@ export function boundedCityOffset(value,reach){
   const max=Number.isFinite(reach)?Math.max(0,reach):0;
   return Number.isFinite(value)?clamp(value,0,max):0;
 }
+
+// The image geometry ends above the HUD. A separate decorative field may
+// continue from that original bottom row under the menu rail, without adding
+// any source pixels within or beneath the controls.
+export function bottomCityMatte(v,totalHeight){
+  if(!v||!Number.isFinite(totalHeight))return null;
+  const y=v.image.y+v.image.h,h=Math.max(0,totalHeight-y);
+  return {
+    field:rect(0,y,v.contentW,h),
+    edge:rect(v.image.x,y,v.image.w,h),
+    left:rect(0,y,v.leftMatte.w,h),
+    right:rect(v.rightMatte.x,y,v.rightMatte.w,h)
+  };
+}
