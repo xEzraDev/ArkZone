@@ -1,6 +1,6 @@
 # December 26: Upscaled landscape and HUD reference
 
-> Historical milestone evidence: the live city is now the complete static original painting, fully contained on PC and natively scrollable on touch where needed, without a custom camera loop or solar cycle. See [current static city and QA](ABODE-LOBBY.md). Earlier measurements and layer paths below describe their original release, not the current renderer.
+> Historical milestone evidence: the live city is now the complete static original painting, fully contained on PC and bounded-swipable on touch where needed, without a custom camera loop or solar cycle. See [current static city and QA](ABODE-LOBBY.md). Earlier measurements and layer paths below describe their original release, not the current renderer.
 
 The owner requested the artwork in `art/upscaled/` and review of `art/test/`. The source masters remain private and unchanged; the game uses proportional, mobile-conscious derivatives under `public/art/`. The preceding city JPEG and its byte-exact acceptance checks remain historical evidence.
 

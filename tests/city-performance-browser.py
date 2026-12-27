@@ -1,10 +1,10 @@
-"""Static original city production browser acceptance; real touch swipes, both edges, exact return, and no desktop scrolling. Simulated 120 Hz is not physical display performance."""
+"""Static original city production browser acceptance; real held bounded swipes, both edges, exact return, and no desktop scrolling. Simulated 120 Hz is not physical display performance."""
 import argparse,io,json,hashlib,math,mimetypes,time,os,tempfile
 from pathlib import Path
 from urllib.parse import urlparse,unquote
 from PIL import Image,ImageChops,ImageStat
 from playwright.sync_api import sync_playwright
-p=argparse.ArgumentParser();p.add_argument('--dist',type=Path,default=Path(__file__).resolve().parents[1]/'dist');p.add_argument('--out-dir','--out',dest='out',type=Path,default=Path(tempfile.mkdtemp(prefix='arkzone-static-city-qa-')));p.add_argument('--browser',default=os.environ.get('CHROMIUM_EXECUTABLE'));p.add_argument('--case','--cases',dest='cases',nargs='*',default=['wide','desktop','phone','small','notch','sim120']);args=p.parse_args();args.out.mkdir(parents=True,exist_ok=True)
+p=argparse.ArgumentParser();p.add_argument('--dist',type=Path,default=Path(__file__).resolve().parents[1]/'dist');p.add_argument('--out-dir','--out',dest='out',type=Path,default=Path(tempfile.mkdtemp(prefix='arkzone-static-city-qa-')));p.add_argument('--browser',default=os.environ.get('CHROMIUM_EXECUTABLE'));p.add_argument('--engine',choices=['chromium','webkit'],default='chromium');p.add_argument('--case','--cases',dest='cases',nargs='*',default=['wide','desktop','short-pc','ultrawide','phone','small','notch','sim120']);args=p.parse_args();args.out.mkdir(parents=True,exist_ok=True)
 URL='http://arkzone.test/ArkZone/'
 files={f.relative_to(args.dist).as_posix():f.read_bytes() for f in args.dist.rglob('*') if f.is_file()}
 assert hashlib.sha256(files['art/abode/city.jpg']).hexdigest()=='96e55d008dcbdde2ffff7c60ce279caba2ba189a968e3fdf8872e8ced7ca18f6'
@@ -18,10 +18,10 @@ PROBE=r'''(({safe,hz})=>{
  try{new PerformanceObserver(l=>{for(const e of l.getEntries())s.long.push(e.duration)}).observe({type:'longtask',buffered:false})}catch{}
 })'''
 def snapshot(pg):
- return pg.evaluate(r'''()=>{const l=document.querySelector('#landscape'),top=document.querySelector('.player-rail'),bottom=document.querySelector('.bottom-rail'),root=document.querySelector('#ark-app');const box=n=>{if(!n)return null;const r=n.getBoundingClientRect();return [r.x,r.y,r.width,r.height]};
+ return pg.evaluate(r'''()=>{const l=document.querySelector('#landscape'),top=document.querySelector('.player-rail'),bottom=document.querySelector('.bottom-rail'),root=document.querySelector('#ark-app');const box=n=>{if(!n)return null;const r=n.getBoundingClientRect();return [r.x,r.y,r.width,r.height]},content=l.querySelector('.city-scroll-content'),c=content.getBoundingClientRect(),v=l.getBoundingClientRect();
  const imgs=[...l.querySelectorAll('img')].filter(n=>n.naturalWidth>0).map(n=>({src:n.currentSrc||n.src,natural:[n.naturalWidth,n.naturalHeight],box:box(n),fit:getComputedStyle(n).objectFit,pos:getComputedStyle(n).objectPosition,visible:getComputedStyle(n).visibility==='visible'}));
  const img=imgs.find(n=>/\/city\.(jpg|jpeg|webp|png)/i.test(n.src))||imgs.sort((a,b)=>b.natural[0]*b.natural[1]-a.natural[0]*a.natural[1])[0];const buttons=[...l.querySelectorAll('button,[role=button]')].map(n=>({id:n.id,cls:n.className,aria:n.getAttribute('aria-label'),box:box(n),name:n.textContent.trim(),disabled:!!n.disabled}));
- return {view:root.dataset.view,host:box(l),top:box(top),topBleed:Math.max(0,-parseFloat(getComputedStyle(top,'::before').bottom)||0),matte:box(l.querySelector('.city-head-matte')),bottom:box(bottom),img,imgs,buttons,scroll:{x:l.scrollLeft,max:l.scrollWidth-l.clientWidth,client:[l.clientWidth,l.clientHeight],dims:[l.scrollWidth,l.scrollHeight],overflow:getComputedStyle(l).overflowX,touch:getComputedStyle(l).touchAction},doc:[document.documentElement.scrollWidth,document.documentElement.scrollHeight],viewport:[innerWidth,innerHeight],dpr:devicePixelRatio,renderer:l.dataset.renderer,dataset:{...l.dataset},canvas:l.querySelectorAll('canvas').length,activeAnimations:l.getAnimations({subtree:true}).filter(a=>a.playState==='running').length,globalAnimations:document.getAnimations().filter(a=>a.playState==='running').length,perf:{...window.__qa},focus:document.activeElement.id};}''')
+ return {view:root.dataset.view,host:box(l),top:box(top),topBleed:Math.max(0,-parseFloat(getComputedStyle(top,'::before').bottom)||0),matte:box(l.querySelector('.city-head-matte')),sideMattes:[...l.querySelectorAll('.city-side-matte')].map(n=>({box:box(n),hidden:n.hidden,paint:getComputedStyle(n).backgroundImage})),sideCaps:[...l.querySelectorAll('.city-side-cap')].map(n=>({box:box(n),hidden:n.hidden})),bottom:box(bottom),img,imgs,buttons,scroll:{x:Math.max(0,v.x-c.x),max:Math.max(0,c.width-v.width),native:l.scrollLeft,client:[v.width,v.height],dims:[c.width,c.height],overflow:getComputedStyle(l).overflowX,touch:getComputedStyle(l).touchAction},doc:[document.documentElement.scrollWidth,document.documentElement.scrollHeight],viewport:[innerWidth,innerHeight],dpr:devicePixelRatio,renderer:l.dataset.renderer,dataset:{...l.dataset},canvas:l.querySelectorAll('canvas').length,activeAnimations:l.getAnimations({subtree:true}).filter(a=>a.playState==='running').length,globalAnimations:document.getAnimations().filter(a=>a.playState==='running').length,perf:{...window.__qa},focus:document.activeElement.id};}''')
 def contain_box(im):
  bx,by,bw,bh=im['box'];nw,nh=im['natural'];sc=min(bw/nw,bh/nh)
  if abs(bw/bh-nw/nh)<.01:return bx,by,bw,bh
@@ -39,37 +39,56 @@ def verify_layout(s,touch,prior=False):
  mx,my,mw,mh=s['matte'];assert max(abs(mx-x),abs(mw-w),abs(my-ly),abs(my+mh-y))<1,('matte does not join the top rail or exact source edge',s)
 
  if w>lw+1:
-  assert touch and sw['overflow'] in ('auto','scroll') and sw['touch']=='pan-x' and abs(sw['max']-(w-lw))<2.5,('native scroll extent',s)
+  assert touch and s['dataset']['cityRig']=='bounded-original' and sw['overflow'] in ('hidden','clip') and sw['touch']=='none' and abs(sw['max']-(w-lw))<2.5,('bounded extent',s)
   assert abs(x-(lx-sw['x']))<2 and -1<=sw['x']<=sw['max']+1,('art versus scroll origin',s)
  else:
   assert sw['max']<=1 and abs(sw['x'])<1 and x>=lx-1 and x+w<=lx+lw+1,('whole image should not scroll',s)
- assert sw['dims'][1]<=sw['client'][1]+1,('unexpected vertical scroll',s)
+ assert abs(sw['native'])<.01 and sw['dims'][1]<=sw['client'][1]+1,('native or vertical scroll exposed',s)
+ if w<lw-1:
+  for i,rect in enumerate([(lx,y,x-lx,h),(x+w,y,lx+lw-x-w,h)]):
+   side=s['sideMattes'][i];assert not side['hidden'] and 'gradient' in side['paint'] and max(abs(a-b) for a,b in zip(side['box'],rect))<1,('unfilled desktop gutter',s)
+   cap=s['sideCaps'][i];assert not cap['hidden'] and abs(cap['box'][1]+cap['box'][3]-y)<1,('gutter top does not meet HUD',s)
+ else:
+  assert all(q['hidden'] for q in s['sideMattes']),('unneeded matte',s)
  assert s['renderer']=='static' and 'phase' not in s['dataset'] and 'pan' not in s['dataset'],('old city camera/clock retained',s)
  assert s['canvas']==0 and s['activeAnimations']==0 and s['globalAnimations']==0,('city animation/canvas',s)
  if not prior:assert s['perf']['allGL']==0,('city acquired GPU context before entering other scenes',s)
  return [x,y,w,h]
 
-def settle(pg):
- last=None;stable=0;series=[]
- for _ in range(40):
-  x=pg.evaluate("document.querySelector('#landscape').scrollLeft");series.append(x)
-  stable=stable+1 if last is not None and abs(x-last)<.25 else 0
-  if stable>=4:return x,series
-  last=x;time.sleep(.055)
- raise AssertionError(('native scroll did not settle',series))
+def position(pg):
+ return pg.evaluate("""()=>{const h=document.querySelector('#landscape'),c=h.querySelector('.city-scroll-content'),a=h.getBoundingClientRect(),b=c.getBoundingClientRect(),i=h.querySelector('.city-original-art').getBoundingClientRect();return {x:a.x-b.x,max:Math.max(0,b.width-a.width),native:h.scrollLeft,covered:i.x<=a.x+.75&&i.right>=a.right-.75,host:[a.x,a.width],image:[i.x,i.width]}}""")
+def check_position(pg):
+ p=position(pg);assert abs(p['native'])<.01 and -.1<=p['x']<=p['max']+.1,p
+ if p['max']>1:assert p['covered'],('blank visible during held swipe',p)
+ return p['x']
 
-def swipe(pg,cdp,s,direction,distance=None,anchor=None):
- # Real browser touch stream, never element.scrollTo or JS scroll dispatch.
+def touch_event(pg,cdp,kind,x,y):
+ if cdp is not None:
+  cdp.send('Input.dispatchTouchEvent',{'type':kind,'touchPoints':[] if kind=='touchEnd' else [{'x':x,'y':y,'id':1}]})
+ else:
+  # Linux WebKit exercises cancelable synthetic touch-list events in its actual engine, but
+  # offers no CDP trusted drag injection. Real taps use touchscreen.
+  return pg.evaluate("""([kind,x,y])=>{const host=document.querySelector('#landscape');if(kind==='touchStart')window.__qaTouchTarget=document.elementFromPoint(x,y)||host;const target=window.__qaTouchTarget||host,t={identifier:1,target,clientX:x,clientY:y,screenX:x,screenY:y,pageX:x,pageY:y};const end=kind==='touchEnd',event=new Event(kind.toLowerCase(),{bubbles:true,cancelable:true});Object.defineProperties(event,{touches:{value:end?[]:[t]},targetTouches:{value:end?[]:[t]},changedTouches:{value:[t]}});target.dispatchEvent(event);if(end)window.__qaTouchTarget=null;return event.defaultPrevented}""",[kind,x,y])
+
+def swipe(pg,cdp,s,direction,distance=None,anchor=None,held_label=None):
+ # Real browser touch stream in Chromium; engine-level synthetic touch-list events on
+ # WebKit. Sample every held move before releasing, including overdrags.
  hx,hy,hw,hh=s['host'];y=hy+hh*.72
  if anchor:x,y=anchor
  else:x=hx+hw*(.85 if direction>0 else .15)
  amount=min(hw*.70,distance if distance is not None else hw*.70)
  end=max(hx+8,min(hx+hw-8,x-direction*amount));assert abs(end-x)>20
- start=s['scroll']['x'];cdp.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':x,'y':y,'id':1}]})
+ start=s['scroll']['x'];touch_event(pg,cdp,'touchStart',x,y);series=[]
  for i in range(1,13):
-  xx=x+(end-x)*i/12;cdp.send('Input.dispatchTouchEvent',{'type':'touchMove','touchPoints':[{'x':xx,'y':y,'id':1}]});time.sleep(.018)
- at_release=pg.evaluate("document.querySelector('#landscape').scrollLeft");cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]});after,series=settle(pg)
- return {'start':start,'atRelease':at_release,'settled':after,'samples':len(series),'delta':after-start}
+  xx=x+(end-x)*i/12;prevented=touch_event(pg,cdp,'touchMove',xx,y);time.sleep(.018);series.append(check_position(pg))
+  if cdp is None and s['scroll']['max']>1 and abs(xx-x)>=6:assert prevented,('WebKit touch move was not canceled',xx,x)
+ at_release=check_position(pg)
+ if held_label:
+  held=snapshot(pg);assert abs(held['scroll']['x']-start)<.1
+  source_check(pg,held,contain_box(held['img']),held_label)
+ touch_event(pg,cdp,'touchEnd',end,y);time.sleep(.22);after=check_position(pg)
+ assert abs(after-at_release)<.1,('unexpected post-release motion',at_release,after)
+ return {'start':start,'atRelease':at_release,'settled':after,'heldSamples':len(series),'delta':after-start}
 
 def edge(pg,cdp,direction):
  logs=[]
@@ -103,7 +122,15 @@ def source_check(pg,s,fit,label):
  diffs=[sum(abs(a-b) for a,b in zip(shot.getpixel((xx,seam_top)),shot.getpixel((xx,source_top))))/3 for xx in range(left+1,right-1)]
  seam_mean=round(sum(diffs)/len(diffs),2);seam_p95=round(sorted(diffs)[int(.95*(len(diffs)-1))],2)
  assert seam_mean<13 and seam_p95<30,('visible top-edge color discontinuity',label,seam_mean,seam_p95)
- return shot,{'topSeamMean':seam_mean,'topSeamP95':seam_p95,'scroll':s['scroll']['x'],'maxScroll':s['scroll']['max'],'source':n,'fit':[round(v,2) for v in fit],'native':im['natural'],'cornerMAE':corners,'fullMAE':mae}
+ sides={}
+ for key,edge_x,direction in [('left',x,-1),('right',x+w,1)]:
+  if (edge_x-hx if direction<0 else hx+hw-edge_x)>4:
+   outside=math.floor(edge_x)-2 if direction<0 else math.ceil(edge_x)+1
+   inside=math.ceil(edge_x)+1 if direction<0 else math.floor(edge_x)-2
+   diffs=[sum(abs(a-b) for a,b in zip(shot.getpixel((outside,yy)),shot.getpixel((inside,yy))))/3 for yy in range(top,bottom)]
+   mean=round(sum(diffs)/len(diffs),2);p95=round(sorted(diffs)[int(.95*(len(diffs)-1))],2)
+   sides[key]={'mean':mean,'p95':p95};assert mean<24 and p95<65,('visible side-matte seam',label,key,mean,p95)
+ return shot,{'sideSeams':sides,'topSeamMean':seam_mean,'topSeamP95':seam_p95,'scroll':s['scroll']['x'],'maxScroll':s['scroll']['max'],'source':n,'fit':[round(v,2) for v in fit],'native':im['natural'],'cornerMAE':corners,'fullMAE':mae}
 
 def inside_button(pg,selector,mobile):
  loc=pg.locator(selector);r=loc.bounding_box();assert r,selector;x=r['x']+r['width']/2;y=r['y']+r['height']/2
@@ -128,17 +155,17 @@ def run(browser,label,w,h,dpr,touch,safe,simulate=0):
   # Old accelerated phase override intentionally left in query: must no longer animate city.
   pg.goto(URL+'?scenePhase=0&sceneCycle=1&qiRenderer=canvas2d');pg.wait_for_function("document.querySelector('#asset-loader').hidden&&document.querySelector('#landscape').dataset.sceneAssets==='ready'",timeout=30000);pg.wait_for_timeout(250)
   s=snapshot(pg);fit=verify_layout(s,touch);shot,proof=source_check(pg,s,fit,label+'-initial');print('LAYOUT',label,json.dumps(proof),flush=True)
-  cdp=ctx.new_cdp_session(pg) if touch else None
+  cdp=ctx.new_cdp_session(pg) if touch and args.engine=='chromium' else None
   initial_hit=next(b for b in s['buttons'] if 'abode' in str(b['aria']).lower())
   hx,hy,hw,hh=s['host'];bx,by,bw,bh=initial_hit['box']
   assert bx>=hx-.75 and bx+bw<=hx+hw+.75 and by>=hy-.75 and by+bh<=hy+hh+.75,('initial target offscreen',s)
   if touch and s['scroll']['max']>1:
    a=pg.evaluate('JSON.parse(JSON.stringify(window.__qa))')
-   left,lsteps=edge(pg,cdp,-1);lf=verify_layout(left,touch);assert abs(lf[0]-left['host'][0])<1.5;_,lp=source_check(pg,left,lf,label+'-left')
-   right,rsteps=edge(pg,cdp,1);rf=verify_layout(right,touch);assert abs((rf[0]+rf[2])-(right['host'][0]+right['host'][2]))<1.5;_,rp=source_check(pg,right,rf,label+'-right')
+   left,lsteps=edge(pg,cdp,-1);lf=verify_layout(left,touch);assert abs(lf[0]-left['host'][0])<1.5;_,lp=source_check(pg,left,lf,label+'-left');left_held=[swipe(pg,cdp,snapshot(pg),-1,held_label=label+'-left-held-'+str(i)) for i in range(2)]
+   right,rsteps=edge(pg,cdp,1);rf=verify_layout(right,touch);assert abs((rf[0]+rf[2])-(right['host'][0]+right['host'][2]))<1.5;_,rp=source_check(pg,right,rf,label+'-right');right_held=[swipe(pg,cdp,snapshot(pg),1,held_label=label+'-right-held-'+str(i)) for i in range(2)]
    work=pg.evaluate('JSON.parse(JSON.stringify(window.__qa))');work={k:work[k]-a[k] for k in a if k!='long'}
-   assert all(v==0 for v in work.values()),('custom rendering during native swipes',work)
-   proof['left']=lp;proof['right']=rp;proof['swipes']={'left':lsteps,'right':rsteps,'work':work};s=right;fit=rf
+   assert all(v==0 for k,v in work.items() if k!='cityMut') and work['cityMut']<=12*(len(lsteps)+len(rsteps)),('unexpected custom render work during bounded swipes',work)
+   proof['left']=lp;proof['right']=rp;proof['swipes']={'left':lsteps,'right':rsteps,'leftHeld':left_held,'rightHeld':right_held,'work':work};s=right;fit=rf
   else:
    if touch:proof['nativeNoOverflowSwipe']=swipe(pg,cdp,s,1)
    else:
@@ -176,10 +203,10 @@ def run(browser,label,w,h,dpr,touch,safe,simulate=0):
   if label=='desktop':proof['nativeRAFMedianMs']=round(pg.evaluate('window.__nativeCadence()'),2)
   print('PASS',label,'img',proof['fit'],'idle',idle,'hit',hit['box'],flush=True);return {**proof,'hit':hit,'idle':idle,'staticPixels':True,'simulatedRAFHz':simulate,'actualScreen':[w,h,dpr],'requests':len(req),'errors':errors}
  finally:ctx.close()
-zero={'t':0,'r':0,'b':0,'l':0};cases=[('wide',1920,1080,1,False,zero,0),('desktop',1280,720,1,False,zero,0),('phone',390,844,3,True,{'t':47,'r':0,'b':34,'l':0},0),('small',320,568,2,True,{'t':20,'r':0,'b':20,'l':0},0),('notch',844,390,3,True,{'t':0,'r':44,'b':21,'l':44},0),('sim120',390,844,3,True,{'t':47,'r':0,'b':34,'l':0},120)]
+zero={'t':0,'r':0,'b':0,'l':0};cases=[('wide',1920,1080,1,False,zero,0),('desktop',1280,720,1,False,zero,0),('short-pc',1919,970,1,False,zero,0),('ultrawide',2560,1080,1,False,zero,0),('phone',390,844,3,True,{'t':47,'r':0,'b':34,'l':0},0),('small',320,568,2,True,{'t':20,'r':0,'b':20,'l':0},0),('notch',844,390,3,True,{'t':0,'r':44,'b':21,'l':44},0),('sim120',390,844,3,True,{'t':47,'r':0,'b':34,'l':0},120)]
 results={}
 with sync_playwright() as pw:
- b=pw.chromium.launch(executable_path=args.browser,headless=True,args=['--no-sandbox','--disable-dev-shm-usage','--disable-gpu'])
+ b=(pw.chromium.launch(executable_path=args.browser,headless=True,args=['--no-sandbox','--disable-dev-shm-usage','--disable-gpu']) if args.engine=='chromium' else pw.webkit.launch(executable_path=args.browser,headless=True))
  try:
   for case in cases:
    if case[0] not in args.cases:continue

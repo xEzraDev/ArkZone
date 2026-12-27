@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {installInputLock} from '../src/input-lock.mjs';
 
 // Simulate listener targets independently from browser input generation. The browser
-// suite additionally drives real trusted touch gestures and samples native touch scroll.
+// suite additionally drives real trusted touch gestures and samples bounded touch swipes.
 function harness() {
   class Target {
     handlers=new Map();

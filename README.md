@@ -30,7 +30,7 @@ The game pairs a 2.5D, ink-wash presentation with a text-first interface. It is 
 
 | Action | Mobile | Desktop |
 | --- | --- | --- |
-| View the city | Native horizontal swipe when the height-fitted painting is wider than the screen | Complete original painting fits the available area; no swipe |
+| View the city | Bounded horizontal swipe when the height-fitted painting is wider than the screen | Complete original painting fits the available area; no swipe |
 | Enter the Abode | Tap its entrance or plaque | Click the entrance or plaque |
 | Begin cultivation | Tap Cultivate | Click Cultivate |
 | Advance a realm | Tap Breakthrough when available | Click Breakthrough when available |
@@ -44,7 +44,7 @@ The game pairs a 2.5D, ink-wash presentation with a text-first interface. It is 
 
 | System | Current status | Direction |
 | --- | --- | --- |
-| World exploration | Playable | Complete original static painting, full fit on PC, native horizontal swipe on touch, no day/night cycle, world-anchored Abode |
+| World exploration | Playable | Complete original static painting, full fit on PC, bounded horizontal swipe on touch, no day/night cycle, world-anchored Abode |
 | Cultivation | Playable | Passive Qi, a transparent progression gauge, 80 manual transitions across Mortal and eight ten-stage cultivation realms (81 states) |
 | Character attributes | Playable | Original standing cultivator portrait, read-only HP / ATK / DEF; paid realm advances grow attributes and restore HP |
 | Presentation | Playable | Static DOM scenery, compositor breathing, optional hardware WebGL breakthrough and Qi effects, responsive HUD and reduced-motion support |
@@ -70,7 +70,7 @@ Normal base gain starts at 1 Qi/s with a 60-Qi Mortal threshold. Minor advanceme
 | Testing | Node.js test runner; Python Playwright browser scenarios |
 | Deployment | GitHub Pages from `main` / `docs` |
 
-The game simulation is separated from visual rendering, so progression rules can be tested independently. Required artwork is decoded before the game begins; visual effects respond to actual cultivation gains rather than driving the simulation. The full original 3072 × 1316 city painting stays between both HUD rails and safe insets. PC displays every edge at once without swipe; iOS/touch screens fit the full image height and use the browser’s native horizontal scroll to view every source edge without stretching, with letterbox only where the ratios require it. The original painting is top-aligned below the actual ornamental overhang, with a subtle source-color matte directly joining the HUD; neither the original source pixels nor the HUD art is cropped or covered. The lobby has no animation loop, canvas or GPU context, and the day/night cycle has been removed. The browser compositor handles the resting cultivator; active character-scale effects follow native display refresh up to 120 Hz on high-tier hardware, 60 Hz on balanced hardware or 30 Hz on constrained hardware. Actual speed depends on the device; no physical frame-rate guarantee is made.
+The game simulation is separated from visual rendering, so progression rules can be tested independently. Required artwork is decoded before the game begins; visual effects respond to actual cultivation gains rather than driving the simulation. The full original 3072 × 1316 city painting stays between both HUD rails and safe insets. PC displays every edge at once without swipe; iOS/touch screens fit the full image height and use strictly bounded horizontal swipe input to view every source edge without stretching. Native elastic overscroll is disabled, so holding a swipe past either extreme cannot reveal blank space. When a desktop/landscape aspect ratio is wider than the complete image, a source-color ink-wash matte fills both side gutters without cropping or resizing the painting. The original painting is top-aligned below the actual ornamental overhang, with a subtle source-color matte directly joining the HUD; neither the original source pixels nor the HUD art is cropped or covered. The lobby changes only a single compositor transform during actual touch movement, with no animation loop, canvas or GPU context, and the day/night cycle has been removed. The browser compositor handles the resting cultivator; active character-scale effects follow native display refresh up to 120 Hz on high-tier hardware, 60 Hz on balanced hardware or 30 Hz on constrained hardware. Actual speed depends on the device; no physical frame-rate guarantee is made.
 
 ## Getting started
 

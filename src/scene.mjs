@@ -1,5 +1,5 @@
 import {preparedArt,decodeImage} from './asset-loading.mjs';
-import {CITY,containedCityGeometry} from './abode-rig.mjs';
+import {CITY,containedCityGeometry,boundedCityOffset} from './abode-rig.mjs';
 
 const artBase=new URL('art/abode/',new URL(import.meta.env.BASE_URL,document.baseURI));
 const artFiles={image:'city.jpg',cave:'cave-match.webp',plaque:'plaque-jade.webp'};
@@ -17,7 +17,7 @@ function place(node,r){
 // asset decode, a changed viewport and the live readiness badge do any work.
 export function mountLandscape(host){
   if(!host)return ()=>{};
-  const content=element('div','city-scroll-content'),paint=element('div','abode-paint'),matte=element('div','city-head-matte'),label=element('span','abode-plaque-label'),dot=element('span','abode-breakthrough-dot'),entrance=element('button','abode-entrance'),status=element('span','sr-only');
+  const content=element('div','city-scroll-content'),paint=element('div','abode-paint'),matte=element('div','city-head-matte'),leftMatte=element('div','city-side-matte city-side-left'),rightMatte=element('div','city-side-matte city-side-right'),leftCap=element('div','city-side-cap city-side-left'),rightCap=element('div','city-side-cap city-side-right'),label=element('span','abode-plaque-label'),dot=element('span','abode-breakthrough-dot'),entrance=element('button','abode-entrance'),status=element('span','sr-only');
   paint.setAttribute('aria-hidden','true');label.setAttribute('aria-hidden','true');dot.setAttribute('aria-hidden','true');dot.hidden=true;
   for(const letter of 'ABODE'){const glyph=document.createElement('span');glyph.textContent=letter;label.append(glyph)}
   status.id=(host.id||'landscape')+'-breakthrough-status';status.setAttribute('role','status');status.setAttribute('aria-live','polite');
@@ -29,7 +29,7 @@ export function mountLandscape(host){
   content.append(paint,entrance);host.append(content,status);
   const root=host.closest('#ark-app'),rail=root?.querySelector('.player-rail'),instructions=document.getElementById('city-instructions'),coarse=matchMedia('(pointer: coarse)');
   const isTouch=()=>coarse.matches||((navigator.maxTouchPoints??0)>0&&(/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'));
-  let loaded=null,disposed=false,suspended=false,geometry=null,w=0,h=0,reserve=0,touch=false,focusSource=null;
+  let loaded=null,disposed=false,suspended=false,geometry=null,w=0,h=0,reserve=0,touch=false,focusSource=null,offset=0,gesture=null,suppressClick=false;
   const listeners=[],on=(obj,name,fn,opt)=>{obj.addEventListener(name,fn,opt);listeners.push(()=>obj.removeEventListener(name,fn,opt))};
   function syncBreakthrough(){
     const show=!!geometry&&!suspended&&host.dataset.breakthroughReady==='true';
@@ -39,6 +39,20 @@ export function mountLandscape(host){
   }
   const readyObserver=typeof MutationObserver==='function'?new MutationObserver(syncBreakthrough):null;
   readyObserver?.observe(host,{attributes:true,attributeFilter:['data-breakthrough-ready']});
+  function shift(value){
+    const next=boundedCityOffset(value,geometry?.scrollMax??0);
+    // One compositor transform only on an actual movement or resize. No
+    // scroll container, inertia, animation loop, or native Safari bounce.
+    offset=next;
+    const transform=next===0?'none':`translateX(${-next}px)`;
+    if(content.style.transform!==transform)content.style.transform=transform;
+  }
+  function revealEntrance(){
+    if(!geometry?.scrollMax)return;
+    const r=geometry.hit;
+    if(r.x<offset+6)shift(r.x-6);
+    else if(r.x+r.w>offset+w-6)shift(r.x+r.w-w+6);
+  }
   function layout(){
     if(disposed||!loaded)return;
     const {width:W,height:H}=host.getBoundingClientRect();
@@ -48,36 +62,83 @@ export function mountLandscape(host){
     // nominal bar edge. No overhang is permitted to cover original pixels.
     const R=rail?Math.max(0,-parseFloat(getComputedStyle(rail,'::before').bottom)||0):0;
     if(W===w&&H===h&&R===reserve&&T===touch&&geometry)return;
-    // Read native scroll only at an actual geometry change. Preserve the
+    // Read the bounded camera only at an actual geometry change. Preserve the
     // visible source center across rotation; normal navigation does not
-    // assign scrollLeft at all, so returning cannot alter the user's view.
-    if(!suspended&&geometry?.scrollMax>0)focusSource=(host.scrollLeft+w/2-geometry.image.x)/geometry.scale;
+    // change the offset at all, so returning cannot alter the user's view.
+    if(!suspended&&geometry?.scrollMax>0)focusSource=(offset+w/2-geometry.image.x)/geometry.scale;
+    gesture=null;
     w=W;h=H;reserve=R;touch=T;
     geometry=containedCityGeometry(W,H,{touchScroll:T,topReserve:R,caveAspect:loaded.cave.naturalWidth/loaded.cave.naturalHeight,plaqueAspect:loaded.plaque.naturalWidth/loaded.plaque.naturalHeight});
     if(!geometry){entrance.hidden=true;syncBreakthrough();return}
-    const scrolling=geometry.scrollMax>.5,mode=scrolling?'scroll-original':'contained-original';
+    const scrolling=geometry.scrollMax>.5,mode=scrolling?'bounded-original':'contained-original';
     if(host.dataset.cityRig!==mode)host.dataset.cityRig=mode;
     if(root&&root.dataset.citySwipe!==String(scrolling))root.dataset.citySwipe=String(scrolling);
     if(instructions){
-      const message=scrolling?'Swipe horizontally to view the original city. Tap the Abode sign or cave to enter; keyboard users can scroll or activate Enter Abode.':'The whole original city is visible. Tap the cave or its Abode sign to enter, or use the Enter Abode button with your keyboard.';
+      const message=scrolling?'Swipe horizontally to view the original city. Tap the Abode sign or cave to enter; keyboard users can use arrow keys, Home and End or activate Enter Abode.':'The whole original city is visible. Tap the cave or its Abode sign to enter, or use the Enter Abode button with your keyboard.';
       if(instructions.textContent!==message)instructions.textContent=message;
     }
     content.style.width=px(geometry.contentW);content.style.height=px(H);
+    for(const [node,r] of [[leftMatte,geometry.leftMatte],[rightMatte,geometry.rightMatte],[leftCap,geometry.leftCap],[rightCap,geometry.rightCap]]){
+      const hidden=r.w<=.005||r.h<=.005;if(node.hidden!==hidden)node.hidden=hidden;
+      if(!hidden)place(node,r);
+    }
     for(const [node,r] of [[matte,geometry.matte],[loaded.image,geometry.image],[loaded.cave,geometry.cave],[loaded.plaque,geometry.plaque],[label,geometry.label],[dot,geometry.dot],[entrance,geometry.hit]])place(node,r);
     label.style.fontSize=px(geometry.fontSize);entrance.hidden=geometry.plaque.h<=0;
     if(scrolling){
       const desired=focusSource===null?geometry.initialScroll:Math.max(0,Math.min(geometry.scrollMax,geometry.image.x+focusSource*geometry.scale-W/2));
-      host.scrollLeft=desired;
-    }else host.scrollLeft=0;
+      shift(desired);
+    }else shift(0);
     host.dataset.sceneAssets='ready';syncBreakthrough();
   }
   function enter(source){if(!disposed&&!suspended&&geometry&&!entrance.hidden)host.dispatchEvent(new CustomEvent('abode:enter',{bubbles:true,detail:{source}}))}
-  on(entrance,'click',e=>enter(e.detail===0?'keyboard':'pointer'));
-  on(host,'keydown',e=>{if(e.target===host&&e.key==='Enter'&&!e.repeat&&!e.altKey&&!e.ctrlKey&&!e.metaKey){e.preventDefault();enter('keyboard')}});
+  // WebKit may report a negative/over-maximum scrollLeft during native
+  // rubber-banding even with overscroll-behavior. Avoid native scroll physics
+  // entirely. Trusted touch events change exactly one bounded transform
+  // during an actual swipe; on release there is no momentum or scheduled work.
+  const prevent=e=>{if(e.cancelable)e.preventDefault()};
+  const startTouch=e=>{
+    if(suspended||!geometry?.scrollMax)return;
+    if(e.touches.length!==1){gesture=null;suppressClick=true;prevent(e);return}
+    const t=e.touches[0];suppressClick=false;
+    gesture={id:t.identifier,startX:t.clientX,startY:t.clientY,lastX:t.clientX,dragged:false};
+  };
+  const moveTouch=e=>{
+    if(!gesture||suspended)return;
+    if(e.touches.length!==1){gesture=null;suppressClick=true;prevent(e);return}
+    const t=e.touches[0];if(t.identifier!==gesture.id)return;
+    const dx=t.clientX-gesture.startX,dy=t.clientY-gesture.startY;
+    if(!gesture.dragged&&Math.max(Math.abs(dx),Math.abs(dy))<6)return;
+    const first=!gesture.dragged;gesture.dragged=true;suppressClick=true;
+    prevent(e);shift(offset+(first?gesture.startX:gesture.lastX)-t.clientX);gesture.lastX=t.clientX;
+  };
+  const finishTouch=e=>{
+    if(gesture?.dragged){suppressClick=true;prevent(e)}
+    gesture=null;
+  };
+  on(host,'touchstart',startTouch,{passive:false});
+  on(host,'touchmove',moveTouch,{passive:false});
+  on(host,'touchend',finishTouch,{passive:false});
+  on(host,'touchcancel',finishTouch,{passive:false});
+  on(host,'pointerdown',e=>{if(e.pointerType!=='touch')suppressClick=false});
+  // Older overflow:hidden implementations may implicitly scroll to a
+  // focused control; correct only that actual nonzero native position.
+  on(host,'scroll',()=>{if(host.scrollLeft!==0)host.scrollLeft=0},{passive:true});
+  on(entrance,'focus',()=>{if(!suspended)revealEntrance()});
+  on(entrance,'click',e=>{
+    if(suppressClick&&e.detail!==0){suppressClick=false;prevent(e);e.stopPropagation();return}
+    enter(e.detail===0?'keyboard':'pointer');
+  });
+  on(host,'keydown',e=>{
+    if(e.target!==host||e.altKey||e.ctrlKey||e.metaKey)return;
+    if(e.key==='Enter'&&!e.repeat){e.preventDefault();enter('keyboard');return}
+    if(suspended||!geometry?.scrollMax)return;
+    const next={ArrowLeft:offset-w*.28,ArrowRight:offset+w*.28,Home:0,End:geometry.scrollMax}[e.key];
+    if(next!==undefined){e.preventDefault();shift(next)}
+  });
   on(host,'abode:visibility',e=>{
     const hiding=e.detail?.active===false;
-    if(hiding&&!suspended&&geometry?.scrollMax>0)focusSource=(host.scrollLeft+w/2-geometry.image.x)/geometry.scale;
-    suspended=hiding;syncBreakthrough();if(!suspended)layout();
+    if(hiding&&!suspended&&geometry?.scrollMax>0)focusSource=(offset+w/2-geometry.image.x)/geometry.scale;
+    gesture=null;suppressClick=false;suspended=hiding;syncBreakthrough();if(!suspended)layout();
   });
   const resizeObserver=typeof ResizeObserver==='function'?new ResizeObserver(layout):null;
   if(resizeObserver)resizeObserver.observe(host);else on(window,'resize',layout);
@@ -90,7 +151,7 @@ export function mountLandscape(host){
     if(loaded.image&&(loaded.image.naturalWidth!==CITY.nativeW||loaded.image.naturalHeight!==CITY.nativeH))missing.push('original');
     if(missing.length){loaded=null;host.dataset.sceneAssets='missing:'+missing.join(',');return}
     loaded.image.className='abode-panorama city-original-art';loaded.cave.className='abode-cave';loaded.plaque.className='abode-plaque';
-    paint.append(matte,loaded.image,loaded.cave,loaded.plaque,label,dot);layout();
+    paint.append(leftMatte,rightMatte,leftCap,rightCap,matte,loaded.image,loaded.cave,loaded.plaque,label,dot);layout();
   }).catch(()=>{if(!disposed)host.dataset.sceneAssets='missing:city'});
   return ()=>{disposed=true;resizeObserver?.disconnect();readyObserver?.disconnect();listeners.splice(0).forEach(fn=>fn());content.remove();status.remove();if(root)delete root.dataset.citySwipe;
     original.tab===null?host.removeAttribute('tabindex'):host.setAttribute('tabindex',original.tab);

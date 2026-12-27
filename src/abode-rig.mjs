@@ -1,7 +1,7 @@
 // The live city is now a static, complete original painting. Landmark values
 // remain measured in the original 1536 x 658 logical art, regardless of
 // viewport or source resolution. Desktop fits all edges; touch uses native
-// horizontal scroll at a complete, uniform height fit. No animated camera.
+// horizontal bounded swipe at a complete, uniform height fit. No animated camera or elastic overscroll.
 export const CITY=Object.freeze({w:1536,h:658,nativeW:3072,nativeH:1316,gateX:757,deckX:1062,deckY:302});
 export const CAVE=Object.freeze({worldX:1062/1536,worldY:302/658,width:70/1536,footX:.50,footY:280/289,mountX:.50,mountY:.045,aspect:618/289});
 export const PLAQUE_ASPECT=400/879;
@@ -11,7 +11,7 @@ const end=(r)=>({right:r.x+r.w,bottom:r.y+r.h});
 export function containedCityGeometry(w,h,{caveAspect=CAVE.aspect,plaqueAspect=PLAQUE_ASPECT,touchScroll=false,topReserve=0}={}){
   // The host already excludes both ornamental HUD plates and safe insets.
   // Desktop contains the whole artwork. On touch, keep the whole height
-  // and let the browser scroll the original-width content only if necessary.
+  // and let bounded touch input reveal the original-width content only if necessary.
   if(!(Number.isFinite(w)&&Number.isFinite(h)&&w>0&&h>0))return null;
   if(!(Number.isFinite(caveAspect)&&caveAspect>0))caveAspect=CAVE.aspect;
   if(!(Number.isFinite(plaqueAspect)&&plaqueAspect>0))plaqueAspect=PLAQUE_ASPECT;
@@ -23,6 +23,11 @@ export function containedCityGeometry(w,h,{caveAspect=CAVE.aspect,plaqueAspect=P
   // separate, source-colored matte fills only the reserved strip; never
   // enlarge or obscure a single original source pixel.
   const image=rect((contentW-iw)/2,reserve,iw,ih),matte=rect((contentW-iw)/2,0,iw,reserve);
+  // If a desktop/landscape viewport is wider than the complete image,
+  // continue only the edge colors into the adjacent decorative matte.
+  // These rectangles fill the side spaces without resizing source art.
+  const leftMatte=rect(0,image.y,image.x,image.h),rightMatte=rect(image.x+image.w,image.y,contentW-image.x-image.w,image.h);
+  const leftCap=rect(0,0,leftMatte.w,reserve),rightCap=rect(rightMatte.x,0,rightMatte.w,reserve);
   const anchorX=image.x+iw*CAVE.worldX,anchorY=image.y+ih*CAVE.worldY;
   const cw=iw*CAVE.width,ch=cw/caveAspect;
   const cave=rect(anchorX-cw*CAVE.footX,anchorY-ch*CAVE.footY,cw,ch);
@@ -46,9 +51,16 @@ export function containedCityGeometry(w,h,{caveAspect=CAVE.aspect,plaqueAspect=P
   const midpoint=image.x+(CITY.gateX+CITY.deckX)*.5*scale;
   const minVisible=Math.max(0,hit.x+hit.w-w+8),maxVisible=Math.min(scrollMax,hit.x-8);
   const initialScroll=scrollMax>0?clamp(clamp(midpoint-w/2,minVisible,Math.max(minVisible,maxVisible)),0,scrollMax):0;
-  return {w,h,reserve,scale,contentW,scrollMax,initialScroll,image,matte,cave,plaque,hit,dot,label,fontSize:Math.max(1,Math.min(20,ph*.165,pw*.43))};
+  return {w,h,reserve,scale,contentW,scrollMax,initialScroll,image,matte,leftMatte,rightMatte,leftCap,rightCap,cave,plaque,hit,dot,label,fontSize:Math.max(1,Math.min(20,ph*.165,pw*.43))};
 }
-export function withinAbode(x,y,v,scrollLeft=0){
+export function withinAbode(x,y,v,offset=0){
   if(!v||!Number.isFinite(x)||!Number.isFinite(y))return false;
-  const r=v.hit;return x+scrollLeft>=r.x&&x+scrollLeft<=r.x+r.w&&y>=r.y&&y<=r.y+r.h;
+  const r=v.hit;return x+offset>=r.x&&x+offset<=r.x+r.w&&y>=r.y&&y<=r.y+r.h;
+}
+
+// No browser-native scroll physics: touch deltas and keyboard navigation
+// can only change the viewport position inside the original source extent.
+export function boundedCityOffset(value,reach){
+  const max=Number.isFinite(reach)?Math.max(0,reach):0;
+  return Number.isFinite(value)?clamp(value,0,max):0;
 }

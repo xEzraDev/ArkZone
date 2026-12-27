@@ -51,7 +51,7 @@ def state(pg):
       status:a.textContent,statusRole:a.getAttribute('role'),statusLive:a.getAttribute('aria-live'),
       statusClip:getComputedStyle(a).clipPath,description:g.getAttribute('aria-describedby'),label:label.textContent,font:getComputedStyle(label).fontFamily,
       host:rect(g),plaque:rect(p),badge:rect(d),header:rect(document.querySelector('.player-rail')),
-      renderer:g.dataset.renderer,scroll:g.scrollLeft,reach:g.scrollWidth-g.clientWidth}}""")
+      renderer:g.dataset.renderer,scroll:Math.max(0,g.getBoundingClientRect().x-g.querySelector('.city-scroll-content').getBoundingClientRect().x),reach:Math.max(0,g.querySelector('.city-scroll-content').getBoundingClientRect().width-g.getBoundingClientRect().width)}}""")
 
 def expect(pg,qi,maximum,ready,shown):
     pg.wait_for_function("""([q,m,r,v])=>{const n=document.querySelector('#qi-progress'),host=document.querySelector('#landscape'),dot=host.querySelector('.abode-breakthrough-dot');
@@ -74,7 +74,7 @@ def geometry(v):
     return [round(dw,2),round(cx,2),round(cy,2)]
 
 def show(pg):
-    pg.locator('.abode-entrance').scroll_into_view_if_needed();v=state(pg);x,y,w,h=v['host'];px,py,pw,ph=v['plaque']
+    pg.locator('.abode-entrance').focus();v=state(pg);x,y,w,h=v['host'];px,py,pw,ph=v['plaque']
     assert x<=px and px+pw<=x+w+.1 and y<=py and py+ph<=y+h+.1,v
     return v
 
@@ -142,11 +142,9 @@ def run(browser,label,w,h,renderer):
         # Desktop stays still; touch content moves as a single native
         # scroll plane when overflow exists, including the readiness badge.
         if ready['reach']>0:
-            target_scroll=max(0,min(ready['reach'],ready['scroll']-20 if ready['scroll']>20 else ready['scroll']+20))
-            pg.locator('#landscape').evaluate('(e,x)=>e.scrollLeft=x',target_scroll)
+            pg.locator('#landscape').focus();pg.keyboard.press('ArrowLeft' if ready['scroll']>20 else 'ArrowRight')
             pg.wait_for_timeout(80);moved=state(pg);delta=ready['scroll']-moved['scroll']
-            near(moved['badge'][0]-ready['badge'][0],delta);near(moved['plaque'][0]-ready['plaque'][0],delta)
-            pg.locator('#landscape').evaluate('(e,x)=>e.scrollLeft=x',ready['scroll'])
+            assert abs(delta)>1;near(moved['badge'][0]-ready['badge'][0],delta);near(moved['plaque'][0]-ready['plaque'][0],delta)
         else:
             pg.locator('#landscape').focus();pg.keyboard.press('ArrowRight');pg.wait_for_timeout(120)
             moved=state(pg);assert moved['badge']==ready['badge'] and moved['plaque']==ready['plaque']

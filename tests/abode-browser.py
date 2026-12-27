@@ -37,7 +37,7 @@ def touch(pg,cdp,x1,x2,y):
  cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
  pg.wait_for_timeout(350)
 def snap(pg):
- return pg.locator('#landscape').evaluate("""e=>{let r=a=>{if(!a)return null;let b=a.getBoundingClientRect();return {x:b.x,y:b.y,w:b.width,h:b.height}},ls={};for(let n of ['far','distant','panorama','cityNearWest','cityNearEast','deck','cave','plaque','fore'])ls[n]=r(e.querySelector('.abode-'+n)||e.querySelector('[data-layer="'+n+'"]'));return {scene:r(e),d:{...e.dataset},reserve:Math.max(0,-parseFloat(getComputedStyle(document.querySelector('.player-rail'),'::before').bottom)||0),scroll:e.scrollLeft,reach:e.scrollWidth-e.clientWidth,ls,where:location.href,x:scrollX,y:scrollY,doc:[document.documentElement.scrollWidth,document.documentElement.scrollHeight],viewport:[innerWidth,innerHeight],history:history.length}}""")
+ return pg.locator('#landscape').evaluate("""e=>{let r=a=>{if(!a)return null;let b=a.getBoundingClientRect();return {x:b.x,y:b.y,w:b.width,h:b.height}},ls={};for(let n of ['far','distant','panorama','cityNearWest','cityNearEast','deck','cave','plaque','fore'])ls[n]=r(e.querySelector('.abode-'+n)||e.querySelector('[data-layer="'+n+'"]'));return {scene:r(e),d:{...e.dataset},reserve:Math.max(0,-parseFloat(getComputedStyle(document.querySelector('.player-rail'),'::before').bottom)||0),scroll:Math.max(0,e.getBoundingClientRect().x-e.querySelector('.city-scroll-content').getBoundingClientRect().x),reach:Math.max(0,e.querySelector('.city-scroll-content').getBoundingClientRect().width-e.getBoundingClientRect().width),ls,where:location.href,x:scrollX,y:scrollY,doc:[document.documentElement.scrollWidth,document.documentElement.scrollHeight],viewport:[innerWidth,innerHeight],history:history.length}}""")
 def capture(pg,name):
  pg.screenshot(path=str(BASE/(name+'.png')),timeout=20000)
 
@@ -125,7 +125,7 @@ def input_guard(pg,cdp,mobile):
  host=pg.locator('#ark-app')
  css=host.evaluate("""el=>{const check=n=>{const s=getComputedStyle(n);return [s.touchAction,s.userSelect,s.webkitTapHighlightColor]}; return {root:check(el),button:check(document.querySelector('#back-to-city')),art:check(document.querySelector('.abode-panorama')),overscroll:getComputedStyle(document.documentElement).overscrollBehavior, viewport:document.querySelector('meta[name=viewport]').content}}""")
  for k in ['root','button','art']:
-  assert css[k][0] in (('pan-x','none') if mobile and k in ('root','art') else ('none',)) and css[k][1]=='none' and css[k][2] in ('rgba(0, 0, 0, 0)','transparent'),('selection, tap or touch not suppressed',k,css)
+  assert css[k][0]=='none' and css[k][1]=='none' and css[k][2] in ('rgba(0, 0, 0, 0)','transparent'),('selection, tap or touch not suppressed',k,css)
  assert css['overscroll']=='none',css
  # iOS user agents may ignore meta viewport zoom restrictions; test the page's own real gesture behavior.
  before=snap(pg); scale=lambda:pg.evaluate('visualViewport.scale'); origscale=scale()
@@ -204,7 +204,7 @@ def journey(pg,cdp,w,h,mobile,notch,webgl,label,cave_responses):
   assert pg.locator('#hud-spirit-stones-full').text_content()=='0 Spirit Stones'
   return float(pg.locator('#session-qi').get_attribute('data-value'))
  def show_plaque():
-  pg.locator('.abode-entrance').scroll_into_view_if_needed()
+  pg.locator('.abode-entrance').focus()
   st=snap(pg);pl=st['ls']['plaque'];center=pl['x']+pl['w']/2
   assert 0<center<w and current()=='city',(st,center)
   return st
@@ -374,7 +374,7 @@ def case(browser,label,w,h,webgl,phase,mobile,notch=None):
   info['upscaledRuntimeArt']=verified
   check(not any(i.endswith('/panorama.webp') or i.endswith('/art/abode/cave.webp') for i in info['assets']),'old generated city/cave still requested')
   decoded_city=pg.locator('.abode-panorama').evaluate("e=>[e.currentSrc||e.src,e.naturalWidth,e.naturalHeight]")
-  check(decoded_city[0].endswith('/art/abode/city.jpg') and decoded_city[1:]==[3072,1316] and before['d'].get('citySource')=='city.jpg' and before['d'].get('cityRig')==('scroll-original' if before['reach']>0 else 'contained-original'),'wrong actual city texture',decoded_city)
+  check(decoded_city[0].endswith('/art/abode/city.jpg') and decoded_city[1:]==[3072,1316] and before['d'].get('citySource')=='city.jpg' and before['d'].get('cityRig')==('bounded-original' if before['reach']>0 else 'contained-original'),'wrong actual city texture',decoded_city)
   info['source_city_sha256']=CITY_SHA
   for name in ['cave','plaque']:
    check(before['ls'][name]['w']>4,'missing auxiliary world attachment',name)
@@ -387,11 +387,11 @@ def case(browser,label,w,h,webgl,phase,mobile,notch=None):
   if label in ('phone','desktop'):capture(pg,pre)
   else:capture(pg,label+'-'+str(w)+'x'+str(h))
   # Desktop contains all four edges. Mobile retains full-height and
-  # exposes the entire width through the one native scroll container.
+  # exposes the entire width through the one bounded viewport.
   check(abs(registered['y']-g['y']-before['reserve'])<1 and registered['y']+registered['h']<=g['y']+g['h']+.1,'vertical crop or gap before top bar',registered,g)
   check(abs(registered['w']/registered['h']-3072/1316)<.002,'distorted source')
   if before['reach']>0:
-   check(mobile and abs(registered['h']-(g['h']-before['reserve']))<1 and abs(registered['w']-g['w']-before['reach'])<2,'wrong native scroll geometry',before)
+   check(mobile and abs(registered['h']-(g['h']-before['reserve']))<1 and abs(registered['w']-g['w']-before['reach'])<2,'wrong bounded geometry',before)
   else:
    check(registered['x']>=g['x']-.1 and registered['x']+registered['w']<=g['x']+g['w']+.1,'desktop cropped source',registered,g)
    pg.locator('#landscape').focus();pg.keyboard.press('ArrowRight');pg.wait_for_timeout(140)

@@ -26,7 +26,7 @@ def stats(pg):
     const host=document.querySelector('#landscape'),pl=host.querySelector('.abode-plaque'),c=host.querySelector('.abode-cave'),l=host.querySelector('.abode-plaque-label'),s=getComputedStyle(l);
     return {host:rect(host),plaque:rect(pl),cave:rect(c),label:rect(l),glyphs:[...l.children].map(e=>({letter:e.textContent,box:rect(e)})),
       text:l.textContent,font:s.fontFamily,size:parseFloat(s.fontSize),pointer:s.pointerEvents,visible:s.visibility,display:s.display,
-      art:pl.currentSrc||pl.src||null,renderer:host.dataset.renderer,hit:rect(host.querySelector('.abode-entrance')),source:rect(host.querySelector('.city-original-art')),scroll:host.scrollLeft,reach:host.scrollWidth-host.clientWidth}}""")
+      art:pl.currentSrc||pl.src||null,renderer:host.dataset.renderer,hit:rect(host.querySelector('.abode-entrance')),source:rect(host.querySelector('.city-original-art')),scroll:Math.max(0,host.getBoundingClientRect().x-host.querySelector('.city-scroll-content').getBoundingClientRect().x),reach:Math.max(0,host.querySelector('.city-scroll-content').getBoundingClientRect().width-host.getBoundingClientRect().width)}}""")
 
 def near(a,b,t=.65):assert abs(a-b)<t,(a,b,t)
 def center(r):return r[0]+r[2]/2,r[1]+r[3]/2
@@ -47,7 +47,7 @@ def anchor(v,onscreen=True):
     return [round(box[2],2),round(box[3],2),round(v['size'],2)]
 
 def show(pg):
-    pg.locator('.abode-entrance').scroll_into_view_if_needed();v=stats(pg);anchor(v)
+    pg.locator('.abode-entrance').focus();v=stats(pg);anchor(v)
     return v
 
 def luminance(rgb):
@@ -109,11 +109,9 @@ def run(browser,label,w,h,renderer,phase):
         if args.local_body_font:assert any('ComicNeueSansID' in f.get('familyName','')+f.get('postScriptName','') and f.get('isCustomFont') for f in actual_fonts),actual_fonts
         result['fonts']=actual_fonts;result['glyphPaint']=pixel_proof(pg,ready,label)
         if ready['reach']>0:
-            desired=max(0,min(ready['reach'],ready['scroll']-20 if ready['scroll']>20 else ready['scroll']+20))
-            pg.locator('#landscape').evaluate('(e,x)=>e.scrollLeft=x',desired);pg.wait_for_timeout(80);moved=stats(pg);anchor(moved,False)
-            delta=ready['scroll']-moved['scroll']
+            pg.locator('#landscape').focus();pg.keyboard.press('ArrowLeft' if ready['scroll']>20 else 'ArrowRight');pg.wait_for_timeout(80);moved=stats(pg);anchor(moved,False)
+            delta=ready['scroll']-moved['scroll'];assert abs(delta)>1
             for k in ['source','cave','plaque','label','hit']:near(moved[k][0]-ready[k][0],delta)
-            pg.locator('#landscape').evaluate('(e,x)=>e.scrollLeft=x',ready['scroll'])
         else:
             pg.locator('#landscape').focus();pg.keyboard.press('ArrowRight');pg.wait_for_timeout(120)
             moved=stats(pg);anchor(moved);assert all(moved[k]==ready[k] for k in ['source','cave','plaque','label','hit'])

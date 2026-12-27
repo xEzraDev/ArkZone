@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
-import {containedCityGeometry,withinAbode,CITY,CAVE,PLAQUE_ASPECT} from '../src/abode-rig.mjs';
+import {containedCityGeometry,withinAbode,boundedCityOffset,CITY,CAVE,PLAQUE_ASPECT} from '../src/abode-rig.mjs';
 const eps=(a,b,e=1e-6)=>assert.ok(Math.abs(a-b)<e,`${a} ≠ ${b}`);
 const inside=(a,b)=>a.x>=b.x-1e-6&&a.y>=b.y-1e-6&&a.x+a.w<=b.x+b.w+1e-6&&a.y+a.h<=b.y+b.h+1e-6;
 const sizes=[[320,480],[390,720],[430,820],[844,205],[568,168],[1366,550],[1920,820],[2560,650],[3440,650]];
@@ -61,6 +61,28 @@ test('source top aligns exactly with the HUD reserve; only the separate matte me
   assert.ok(v.image.y+v.image.h<=h+1e-6);
   if(touchScroll)eps(v.image.h,h-21.5);
   assert.ok(inside(v.cave,v.image)&&inside(v.plaque,v.image));
+ }
+});
+test('bounded touch positions cannot reveal any elastic blank at either edge',()=>{
+ for(const [w,h] of sizes){
+  const v=containedCityGeometry(w,h,{touchScroll:true,topReserve:18});
+  for(const value of [-1e9,-18,-.1,0,v.initialScroll,v.scrollMax,v.scrollMax+.1,v.scrollMax+1e9]){
+   const offset=boundedCityOffset(value,v.scrollMax);assert.ok(offset>=0&&offset<=v.scrollMax);
+   if(v.scrollMax>0){assert.ok(v.image.x-offset<=1e-6);assert.ok(v.image.x+v.image.w-offset>=w-1e-6)}
+  }
+  assert.equal(boundedCityOffset(NaN,v.scrollMax),0);
+  assert.equal(boundedCityOffset(-100,v.scrollMax),0);
+  assert.equal(boundedCityOffset(v.scrollMax+100,v.scrollMax),v.scrollMax);
+ }
+});
+test('desktop side mattes fill only the aspect-ratio gaps at both original edges',()=>{
+ for(const [w,h] of [[1919,730],[2560,900],[3440,1200],[844,265],[390,650]]){
+  const v=containedCityGeometry(w,h,{topReserve:20});
+  eps(v.leftMatte.x,0);eps(v.leftMatte.x+v.leftMatte.w,v.image.x);
+  eps(v.rightMatte.x,v.image.x+v.image.w);eps(v.rightMatte.x+v.rightMatte.w,w);
+  eps(v.leftMatte.y,v.image.y);eps(v.rightMatte.h,v.image.h);eps(v.leftCap.h,20);eps(v.rightCap.w,v.rightMatte.w);
+  eps(v.leftMatte.w+v.image.w+v.rightMatte.w,w);eps(v.image.w/v.image.h,CITY.w/CITY.h);
+  assert.equal(v.scrollMax,0);
  }
 });
 test('selected production art matches the reviewed source derivatives byte for byte',()=>{

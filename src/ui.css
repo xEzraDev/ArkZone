@@ -66,18 +66,18 @@ button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:tran
    artwork. No city image texel is under the rail or the bottom slots. */
 .city-lobby{grid-area:world;grid-row:2 / 3;background:linear-gradient(180deg,#d5d1c1 0%,#ebe7d8 34%,#e4e2d3 72%,#cbd0c2 100%)}
 .landscape{position:absolute;top:0;right:var(--safe-r);bottom:0;left:var(--safe-l);overflow:hidden;touch-action:none}
-.landscape[data-city-rig="scroll-original"]{
- overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch;
-}
-.landscape[data-city-rig="scroll-original"]::-webkit-scrollbar{display:none}
-.city-scroll-content{position:relative;min-height:100%;flex:none}
+/* A truly clipped, non-scrollable viewport; older Safari falls back to
+   hidden overflow, with its scroll position guarded by the scene. */
+.landscape{overflow:hidden;overflow:clip;overscroll-behavior:none;touch-action:none}
+.landscape[data-city-rig="bounded-original"]{overflow:hidden;overflow:clip;overscroll-behavior:none;-webkit-overflow-scrolling:auto;touch-action:none}
+.city-scroll-content{position:relative;min-height:100%;flex:none;transform-origin:0 0;transition:none}
 .landscape:focus-visible{outline-offset:-3px}
 .abode-paint{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .abode-paint>img,.abode-plaque-label,.abode-breakthrough-dot{position:absolute;display:block;max-width:none;pointer-events:none;user-select:none}
 /* Only the paper/mist color of the original top row is continued into the
    separate narrow matte. These stops are sampled from the approved JPEG
    (piecewise RGB max error <= 6), not a duplicated or blurred painting.
-   The matte moves with the same native scroll plane; the original image is
+   The matte moves with the same bounded content plane; the original image is
    untouched, and its rectangular first source row remains visible. */
 .city-head-matte{position:absolute;pointer-events:none;
  background:linear-gradient(180deg,rgba(45,51,39,.20),transparent 87%),
@@ -121,6 +121,206 @@ button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:tran
   #b2a690 96.060%,
   #b8a996 96.939%,
   #a4967c 100.000%);}
+/* Side space exists only when the complete source cannot fill the
+   viewport ratio. Continue its edge palette into a soft peripheral ink
+   wash, not a crop, extension of buildings, or stretched original. Stops
+   sample only the outermost source column (linear RGB error <=6). */
+.city-side-matte,.city-side-cap{position:absolute;pointer-events:none;
+ --edge-mask:linear-gradient(to var(--edge-direction),transparent 0%,rgba(0,0,0,.16) 32%,rgba(0,0,0,.84) 78%,#000 95%);
+ --edge-cloud:radial-gradient(ellipse at var(--edge-origin) 23%,rgba(246,241,226,.43),transparent 48%),
+ radial-gradient(ellipse at var(--edge-origin) 62%,rgba(121,142,132,.20),transparent 58%),
+ radial-gradient(ellipse at var(--edge-origin) 89%,rgba(245,240,226,.42),transparent 52%); }
+.city-side-left{--edge-direction:right;--edge-origin:left;--edge-top:#aa9987;--edge-palette:linear-gradient(180deg,
+  #aa9987 0.000%,
+  #a69581 1.141%,
+  #afa08b 2.966%,
+  #ac9d88 4.259%,
+  #b7aa99 5.856%,
+  #b1a493 6.008%,
+  #b7aa9a 7.224%,
+  #b2a292 7.529%,
+  #b9ac9c 7.985%,
+  #b3a695 8.213%,
+  #c0b3a2 9.202%,
+  #bbada0 9.354%,
+  #c5b8a8 9.506%,
+  #bfb4a2 10.342%,
+  #c8bcac 10.646%,
+  #bcaf9e 12.395%,
+  #cbbfaf 12.852%,
+  #c9beac 15.894%,
+  #d3c7bb 18.175%,
+  #d2c9ba 24.791%,
+  #dad3c3 26.160%,
+  #d2cbb9 28.517%,
+  #cec1ae 29.202%,
+  #c3bba8 29.506%,
+  #c6bfaf 29.962%,
+  #c1baaa 30.038%,
+  #8e8777 30.190%,
+  #7e7765 30.266%,
+  #928b7b 30.875%,
+  #8d8578 32.928%,
+  #a09989 33.992%,
+  #a19a8a 36.122%,
+  #aea797 36.958%,
+  #bbb3a8 37.414%,
+  #bfb6a7 38.859%,
+  #dbd5c9 39.924%,
+  #e3ddcf 43.270%,
+  #ded6c9 43.422%,
+  #eee7d5 43.878%,
+  #736b56 43.954%,
+  #47422f 44.030%,
+  #5c5d4f 44.106%,
+  #6d6d63 44.259%,
+  #767468 44.335%,
+  #868885 45.323%,
+  #6d726e 46.160%,
+  #8b897c 48.137%,
+  #7c7c70 49.278%,
+  #787971 54.601%,
+  #828074 55.285%,
+  #878070 57.186%,
+  #948b7a 57.643%,
+  #8d8473 57.947%,
+  #988f7e 58.099%,
+  #958a78 60.760%,
+  #a19682 61.749%,
+  #99937d 62.586%,
+  #9d957e 63.650%,
+  #979076 63.802%,
+  #807865 63.954%,
+  #706a5a 64.259%,
+  #757165 64.487%,
+  #6c6960 64.943%,
+  #6f6d61 65.703%,
+  #7b7569 66.160%,
+  #7f7868 67.757%,
+  #75756b 69.354%,
+  #918b7f 70.875%,
+  #948e7e 74.525%,
+  #a39b8e 75.741%,
+  #938b80 77.262%,
+  #9c9585 78.783%,
+  #9e927c 83.802%,
+  #c5c0ad 85.856%,
+  #c7c1b1 86.160%,
+  #bdb6a4 86.388%,
+  #c3bbae 87.148%,
+  #dfd9cd 88.593%,
+  #dbd5c9 89.202%,
+  #cdc7bb 89.582%,
+  #d1c9bc 91.863%,
+  #d9d3c7 92.928%,
+  #cdc5ba 96.882%,
+  #bfb7aa 97.567%,
+  #afa79c 99.087%,
+  #b5ac9b 100.000%);}
+.city-side-right{--edge-direction:left;--edge-origin:right;--edge-top:#a4967c;--edge-palette:linear-gradient(180deg,
+  #a4967c 0.000%,
+  #a89984 3.042%,
+  #beb3a1 8.745%,
+  #b7ae9d 9.125%,
+  #c5bcab 11.179%,
+  #c3b7a7 12.319%,
+  #cec5b4 15.665%,
+  #c5bcab 17.186%,
+  #ccc4b1 18.251%,
+  #c5bcab 18.327%,
+  #d1c8b7 18.935%,
+  #c7c0b0 19.240%,
+  #a79f92 19.468%,
+  #a49d8d 19.696%,
+  #c0b8ab 19.924%,
+  #c0b8ab 20.608%,
+  #b7afa2 21.065%,
+  #948b7c 21.445%,
+  #968a74 23.042%,
+  #9f9281 23.574%,
+  #a09380 24.487%,
+  #b1a58f 25.551%,
+  #bcaf9e 25.932%,
+  #bcb19f 26.616%,
+  #c5bcab 27.148%,
+  #c8bfae 28.821%,
+  #d8cabd 30.418%,
+  #c9bfb3 34.753%,
+  #c2b9aa 35.437%,
+  #cec8bc 36.578%,
+  #b3ada1 37.947%,
+  #b5afa3 38.783%,
+  #aaa297 39.468%,
+  #928a7d 40.000%,
+  #9a9188 40.228%,
+  #7f776c 41.065%,
+  #877f74 41.901%,
+  #7c7266 42.357%,
+  #7e7468 42.890%,
+  #8b8273 43.270%,
+  #7e7468 43.574%,
+  #90867a 44.259%,
+  #8c8070 46.008%,
+  #b3a693 48.213%,
+  #ac9f8e 49.506%,
+  #b7aa9a 50.418%,
+  #b3a696 50.875%,
+  #cec4b8 53.460%,
+  #d7cebf 54.677%,
+  #d4c8b8 55.057%,
+  #c9bfb3 55.209%,
+  #bcb2a8 55.285%,
+  #878a83 55.361%,
+  #868883 55.437%,
+  #6f7372 55.513%,
+  #656b69 55.589%,
+  #747d7a 55.741%,
+  #727a7c 55.894%,
+  #6c7574 55.970%,
+  #6f7575 57.186%,
+  #6c6e69 58.631%,
+  #757470 60.152%,
+  #6f7068 61.673%,
+  #5e5e56 62.129%,
+  #6b6b63 62.357%,
+  #73746e 62.890%,
+  #77746d 66.236%,
+  #737165 67.072%,
+  #7e7b72 67.300%,
+  #757367 69.125%,
+  #90887b 72.167%,
+  #958a76 74.221%,
+  #a5967f 77.034%,
+  #a49880 78.023%,
+  #9a8e78 78.859%,
+  #9e927c 80.837%,
+  #b6ab99 82.662%,
+  #cbc1b5 83.498%,
+  #dbd4ca 87.985%,
+  #dad3c9 88.745%,
+  #d3c9bd 89.354%,
+  #d4cec2 90.722%,
+  #cac2b7 92.243%,
+  #cdc5ba 94.144%,
+  #c8bfb0 95.057%,
+  #b9b0a1 95.133%,
+  #c7bdb1 95.285%,
+  #cdc5ba 95.665%,
+  #b4ab9a 97.338%,
+  #bcb3a4 97.643%,
+  #b9b09f 97.947%,
+  #c3baab 98.175%,
+  #c9c0af 100.000%);}
+/* Dissolve the exact boundary color into a very short (max 52 CSS px)
+   feather, then use quiet mottled paper/cloud washes. Extending individual
+   source colors across an ultrawide gutter would look like stretched ink. */
+.city-side-matte{background:var(--edge-cloud),linear-gradient(180deg,#c5baaa,#ded6c6 28%,#d4d5c3 55%,#e2dccd 79%,#c6c6b6)}
+.city-side-cap{background:#c5baaa}
+.city-side-matte::before,.city-side-cap::before{content:'';position:absolute;top:0;bottom:0;width:min(100%,52px);
+ background:var(--edge-palette);-webkit-mask-image:var(--edge-mask);mask-image:var(--edge-mask)}
+.city-side-left::before{right:0}.city-side-right::before{left:0}
+.city-side-cap::before{background:var(--edge-top)}
+.city-side-cap::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(45,51,39,.20),transparent 87%)}
 .city-original-art{object-fit:contain;object-position:center}
 .abode-plaque-label{display:grid;grid-template-rows:repeat(5,minmax(0,1fr));place-items:center;font-family:var(--body,ComicNeueSansID,Comic Sans MS,sans-serif);font-weight:600;line-height:1;color:#fff4d7;text-shadow:0 1px 1px #14251d,0 0 2px #14251d}
 .abode-breakthrough-dot{border-radius:50%;background:#d83b34;border:1px solid #fff1d5;box-shadow:0 1px 2px #39211daa;animation:none;transition:none}

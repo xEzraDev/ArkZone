@@ -1,5 +1,5 @@
-/* This page is a fixed-viewport game. Only the touch city panorama permits
-   native horizontal scrolling; the rest of the application stays fixed. Do not suppress keyboard focus indicators. */
+/* This page is a fixed-viewport game. The touch city panorama handles bounded swipe input; native page and
+   elastic container scrolling remain disabled. Do not suppress keyboard focus indicators. */
 html, body { overscroll-behavior: none; overflow: hidden; }
 #ark-app, #ark-app * {
   touch-action: none;
@@ -11,10 +11,9 @@ html, body { overscroll-behavior: none; overflow: hidden; }
 #ark-app { overscroll-behavior: none; }
 #ark-app img, #ark-app canvas { -webkit-user-drag: none; }
 
-/* The browser owns touch inertia inside the real scroll container. The
-   ancestor and descendant touch-action intersection permits only pan-x,
-   never a whole-page gesture, vertical movement or pinch zoom. */
+/* The touch city has a strictly bounded input-only pan, not native
+   elastic scroll. Never allow a browser rubber-band to expose the shell. */
 #ark-app[data-view="city"][data-city-swipe="true"],
 #ark-app[data-view="city"][data-city-swipe="true"] .city-lobby,
-#ark-app[data-view="city"] .landscape[data-city-rig="scroll-original"],
-#ark-app[data-view="city"] .landscape[data-city-rig="scroll-original"] * { touch-action: pan-x; }
+#ark-app[data-view="city"] .landscape[data-city-rig="bounded-original"],
+#ark-app[data-view="city"] .landscape[data-city-rig="bounded-original"] * { touch-action:none;overscroll-behavior:none; }

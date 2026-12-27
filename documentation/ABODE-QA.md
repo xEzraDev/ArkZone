@@ -1,6 +1,6 @@
 # Abode lobby: v0.3 historical release QA
 
-> Historical milestone evidence: the live city is now the complete static original painting, fully contained on PC and natively scrollable on touch where needed, without a custom camera loop or solar cycle. See [current static city and QA](ABODE-LOBBY.md). Earlier measurements and layer paths below describe their original release, not the current renderer.
+> Historical milestone evidence: the live city is now the complete static original painting, fully contained on PC and bounded-swipable on touch where needed, without a custom camera loop or solar cycle. See [current static city and QA](ABODE-LOBBY.md). Earlier measurements and layer paths below describe their original release, not the current renderer.
 
 > Historical camera/parallax QA: the current release keeps all scenery at the same original panorama registration. See [current fixed source rig](ABODE-LOBBY.md) for the new acceptance checks and orbit occlusion.
 
