@@ -1,106 +1,191 @@
-"""Actual city workload regression, not a physical-device FPS claim.
-
-Counts real scene GL draws and texture sources, 2D atmospheric clears, DOM
-mutations and active/hidden buffer dimensions on a simulated 2-GB/4-core phone.
-Software SwiftShader is explicitly opted in only for the GPU QA case; the
-separate production-context case verifies the hardware caveat/fallback policy.
-"""
-import argparse,json,mimetypes,os
+"""Static original city production browser acceptance; real touch swipes, both edges, exact return, and no desktop scrolling. Simulated 120 Hz is not physical display performance."""
+import argparse,io,json,hashlib,math,mimetypes,time,os,tempfile
 from pathlib import Path
-from urllib.parse import unquote,urlparse
+from urllib.parse import urlparse,unquote
+from PIL import Image,ImageChops,ImageStat
 from playwright.sync_api import sync_playwright
-ROOT=Path(__file__).resolve().parents[1];URL='http://arkzone.test/ArkZone/'
-p=argparse.ArgumentParser(description=__doc__);p.add_argument('--dist',type=Path,required=True);p.add_argument('--out-dir',type=Path,required=True);p.add_argument('--browser',default=os.environ.get('CHROMIUM_EXECUTABLE'));p.add_argument('--case',nargs='*',default=['phone-gpu','paint','production']);args=p.parse_args();out=args.out_dir.resolve();out.mkdir(parents=True,exist_ok=True)
-files={f.relative_to(args.dist).as_posix():f.read_bytes() for f in args.dist.rglob('*') if f.is_file()};assert 'index.html' in files
-INIT="""(()=>{Object.defineProperty(navigator,'deviceMemory',{configurable:true,get:()=>2});Object.defineProperty(navigator,'hardwareConcurrency',{configurable:true,get:()=>4});
-window.__cityPerf={draws:0,skyUploads:0,allUploads:0,skyClears:0,staticStyle:0,contexts:[]};window.__visHidden=false;
-Object.defineProperty(document,'hidden',{configurable:true,get:()=>window.__visHidden});
-const city=c=>c?.parentElement?.id==='landscape';const context=HTMLCanvasElement.prototype.getContext;
-HTMLCanvasElement.prototype.getContext=function(t,o,...args){if(String(t).includes('webgl'))window.__cityPerf.contexts.push({type:t,caveat:o?.failIfMajorPerformanceCaveat});return context.call(this,t,o,...args)};
-for(const proto of [globalThis.WebGLRenderingContext?.prototype,globalThis.WebGL2RenderingContext?.prototype]){if(!proto)continue;
- for(const n of ['drawArrays','drawElements','drawArraysInstanced','drawElementsInstanced']){const old=proto[n];if(typeof old==='function')proto[n]=function(...a){if(city(this.canvas))window.__cityPerf.draws++;return old.apply(this,a)}}
- for(const n of ['texImage2D','texSubImage2D']){const old=proto[n];if(typeof old==='function')proto[n]=function(...a){if(city(this.canvas)){window.__cityPerf.allUploads++;if(a.some(x=>x instanceof HTMLCanvasElement&&x.classList.contains('abode-sky')))window.__cityPerf.skyUploads++}return old.apply(this,a)}}}
-const clear=CanvasRenderingContext2D.prototype.clearRect;CanvasRenderingContext2D.prototype.clearRect=function(...a){if(this.canvas.classList.contains('abode-sky'))window.__cityPerf.skyClears++;return clear.apply(this,a)};
-window.__cityPerfWatch=()=>{const root=document.querySelector('#landscape');new MutationObserver(es=>{for(const e of es)if(e.target.matches('.abode-far,.abode-distant,.abode-panorama,.abode-cityNearWest,.abode-cityNearEast,.abode-deck,.abode-cave,.abode-plaque,.abode-fore'))window.__cityPerf.staticStyle++}).observe(root,{subtree:true,attributes:true,attributeFilter:['style']});};
-})()"""
+p=argparse.ArgumentParser();p.add_argument('--dist',type=Path,default=Path(__file__).resolve().parents[1]/'dist');p.add_argument('--out-dir','--out',dest='out',type=Path,default=Path(tempfile.mkdtemp(prefix='arkzone-static-city-qa-')));p.add_argument('--browser',default=os.environ.get('CHROMIUM_EXECUTABLE'));p.add_argument('--case','--cases',dest='cases',nargs='*',default=['wide','desktop','phone','small','notch','sim120']);args=p.parse_args();args.out.mkdir(parents=True,exist_ok=True)
+URL='http://arkzone.test/ArkZone/'
+files={f.relative_to(args.dist).as_posix():f.read_bytes() for f in args.dist.rglob('*') if f.is_file()}
+assert hashlib.sha256(files['art/abode/city.jpg']).hexdigest()=='96e55d008dcbdde2ffff7c60ce279caba2ba189a968e3fdf8872e8ced7ca18f6'
+print('BUILD',[(f,hashlib.sha256(b).hexdigest()[:12]) for f,b in files.items() if f.startswith('assets/index-')],flush=True)
+PROBE=r'''(({safe,hz})=>{
+ const s=window.__qa={raf:0,requested:0,cityCtx:0,allGL:0,city2d:0,cityMut:0,timerFired:0,timerArmed:0,long:[]}; const nativeRAF=window.requestAnimationFrame.bind(window),nativeCAF=window.cancelAnimationFrame.bind(window);
+ window.requestAnimationFrame=f=>{s.requested++;return hz?setTimeout(()=>{s.raf++;f(performance.now())},1000/hz):nativeRAF(t=>{s.raf++;f(t)})};window.cancelAnimationFrame=id=>hz?clearTimeout(id):nativeCAF(id);window.__nativeCadence=()=>new Promise(resolve=>{let t=[];const f=v=>{t.push(v);if(t.length<31)nativeRAF(f);else{let d=t.slice(1).map((v,i)=>v-t[i]).sort((a,b)=>a-b);resolve(d[Math.floor(d.length/2)])}};nativeRAF(f)});
+ const nativeTimer=window.setTimeout;window.setTimeout=function(f,t,...a){s.timerArmed++;return nativeTimer.call(this,typeof f==='function'?((...x)=>{s.timerFired++;return f(...x)}):f,t,...a)};const get=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(k,...a){if(String(k).includes('webgl')){s.allGL++;if(this.closest('#landscape'))s.cityCtx++;return null}return get.call(this,k,...a)};
+ for(const k of ['clearRect','drawImage','fillRect']){const f=CanvasRenderingContext2D.prototype[k];CanvasRenderingContext2D.prototype[k]=function(...a){if(this.canvas.closest('#landscape')||String(this.canvas.className).startsWith('abode-'))s.city2d++;return f.apply(this,a)}}
+ addEventListener('DOMContentLoaded',()=>{for(const[k,v]of Object.entries(safe))document.documentElement.style.setProperty('--safe-'+k,v+'px');const c=document.querySelector('#landscape');new MutationObserver(r=>s.cityMut+=r.length).observe(c,{subtree:true,attributes:true,childList:true});});
+ try{new PerformanceObserver(l=>{for(const e of l.getEntries())s.long.push(e.duration)}).observe({type:'longtask',buffered:false})}catch{}
+})'''
 def snapshot(pg):
- return pg.evaluate("""()=>{const h=document.querySelector('#landscape'),b=h.getBoundingClientRect(),r=e=>{const a=e.getBoundingClientRect();return [a.x-b.x,a.y-b.y,a.width,a.height]},g=h.querySelector('.abode-webgl'),sky=h.querySelector('.abode-sky');return {counts:{...window.__cityPerf},renderer:h.dataset.renderer,quality:h.dataset.renderQuality,dpr:+h.dataset.renderDpr,idle:+h.dataset.renderIdleHz,interactive:+h.dataset.renderInteractiveHz,pan:+h.dataset.pan,phase:+h.dataset.phase,min:+h.dataset.panMin,max:+h.dataset.panMax,host:[b.width,b.height],buffer:g?[g.width,g.height]:null,sky:sky?[sky.width,sky.height]:null,skyRect:r(sky),world:r(h.querySelector('.abode-panorama')),cave:r(h.querySelector('.abode-cave')),plaque:r(h.querySelector('.abode-plaque')),view:document.querySelector('#ark-app').dataset.view}}""")
-def delta(a,b):return {k:b['counts'][k]-a['counts'][k] for k in ['draws','skyUploads','allUploads','skyClears','staticStyle']}
-def ready(pg,renderer):
- pg.wait_for_function("document.querySelector('#asset-loader').hidden&&document.querySelector('#landscape').dataset.sceneAssets==='ready'",timeout=40000)
- pg.wait_for_function("r=>document.querySelector('#landscape').dataset.renderer===r",arg=renderer,timeout=30000)
-def pan(pg,key):
- old=snapshot(pg);goal=old['max'] if key=='ArrowRight' else old['min'];pg.locator('#landscape').focus()
- for _ in range(30):
-  s=snapshot(pg)
-  if abs(s['pan']-goal)<.15:break
-  pg.keyboard.press(key);pg.wait_for_timeout(40)
- pg.wait_for_function("x=>Math.abs(+document.querySelector('#landscape').dataset.pan-x)<.15",arg=goal,timeout=8000);return snapshot(pg)
-def recenter(pg):
- # A fresh city is already centered; do not queue a redundant input frame
- # immediately before an idle measurement on a slow QA software renderer.
- v=snapshot(pg)
- if abs(v['pan'])<.1:return v
- pg.locator('#landscape').focus();pg.keyboard.press('Home');pg.wait_for_function("Math.abs(+document.querySelector('#landscape').dataset.pan)<.1",timeout=8000);return snapshot(pg)
-def enter(pg):
- pg.locator('#landscape').focus()
- for _ in range(30):
-  v=snapshot(pg);x=v['plaque'][0]+v['plaque'][2]/2
-  if 8<x<v['host'][0]-8:break
-  pg.keyboard.press('ArrowRight' if x>v['host'][0]/2 else 'ArrowLeft');pg.wait_for_timeout(95)
- else:raise AssertionError('Abode unreachable')
- pg.keyboard.press('Enter');pg.wait_for_function("document.querySelector('#ark-app').dataset.view==='abode'&&document.querySelector('#interior-landscape').dataset.sceneAssets==='ready'",timeout=40000)
-def close_sample(a,b):
- assert abs((b['world'][0]-a['world'][0])+(b['pan']-a['pan']))<.15,(a,b)
- assert abs(b['skyRect'][0]-b['world'][0])<.1 and abs(b['skyRect'][2]-b['world'][2])<.1,b
- # Camera position changes the screen, never the original local cave offset.
- assert abs((a['cave'][0]-a['world'][0])-(b['cave'][0]-b['world'][0]))<.1,(a,b)
+ return pg.evaluate(r'''()=>{const l=document.querySelector('#landscape'),top=document.querySelector('.player-rail'),bottom=document.querySelector('.bottom-rail'),root=document.querySelector('#ark-app');const box=n=>{if(!n)return null;const r=n.getBoundingClientRect();return [r.x,r.y,r.width,r.height]};
+ const imgs=[...l.querySelectorAll('img')].filter(n=>n.naturalWidth>0).map(n=>({src:n.currentSrc||n.src,natural:[n.naturalWidth,n.naturalHeight],box:box(n),fit:getComputedStyle(n).objectFit,pos:getComputedStyle(n).objectPosition,visible:getComputedStyle(n).visibility==='visible'}));
+ const img=imgs.find(n=>/\/city\.(jpg|jpeg|webp|png)/i.test(n.src))||imgs.sort((a,b)=>b.natural[0]*b.natural[1]-a.natural[0]*a.natural[1])[0];const buttons=[...l.querySelectorAll('button,[role=button]')].map(n=>({id:n.id,cls:n.className,aria:n.getAttribute('aria-label'),box:box(n),name:n.textContent.trim(),disabled:!!n.disabled}));
+ return {view:root.dataset.view,host:box(l),top:box(top),topBleed:Math.max(0,-parseFloat(getComputedStyle(top,'::before').bottom)||0),matte:box(l.querySelector('.city-head-matte')),bottom:box(bottom),img,imgs,buttons,scroll:{x:l.scrollLeft,max:l.scrollWidth-l.clientWidth,client:[l.clientWidth,l.clientHeight],dims:[l.scrollWidth,l.scrollHeight],overflow:getComputedStyle(l).overflowX,touch:getComputedStyle(l).touchAction},doc:[document.documentElement.scrollWidth,document.documentElement.scrollHeight],viewport:[innerWidth,innerHeight],dpr:devicePixelRatio,renderer:l.dataset.renderer,dataset:{...l.dataset},canvas:l.querySelectorAll('canvas').length,activeAnimations:l.getAnimations({subtree:true}).filter(a=>a.playState==='running').length,globalAnimations:document.getAnimations().filter(a=>a.playState==='running').length,perf:{...window.__qa},focus:document.activeElement.id};}''')
+def contain_box(im):
+ bx,by,bw,bh=im['box'];nw,nh=im['natural'];sc=min(bw/nw,bh/nh)
+ if abs(bw/bh-nw/nh)<.01:return bx,by,bw,bh
+ assert im['fit']=='contain',im
+ return bx+(bw-nw*sc)/2,by+(bh-nh*sc)/2,nw*sc,nh*sc
 
-def run(b,label,renderer):
- ctx=b.new_context(viewport={'width':390,'height':844},device_scale_factor=2,is_mobile=True,has_touch=True,reduced_motion='reduce');pg=ctx.new_page();errors=[];pg.on('pageerror',lambda e:errors.append(str(e)));pg.add_init_script(INIT)
- if label=='production':pg.add_init_script("const old=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,o,...a){if(String(t).includes('webgl')&&o?.failIfMajorPerformanceCaveat!==true)throw Error('production bypassed hardware caveat');if(String(t).includes('webgl')){window.__cityPerf.contexts.push({type:t,caveat:o.failIfMajorPerformanceCaveat});return null}return old.call(this,t,o,...a)}")
+def verify_layout(s,touch,prior=False):
+ assert s['view']=='city' and s['doc']==s['viewport'],s
+ assert s['img'],s
+ im=s['img'];x,y,w,h=contain_box(im);lx,ly,lw,lh=s['host'];nw,nh=im['natural'];sw=s['scroll'];reserved=s['topBleed'];usable=lh-reserved;sx=usable/nh if touch else min(lw/nw,usable/nh)
+ assert [nw,nh]==[3072,1316],s
+ assert abs(w-nw*sx)<1.65 and abs(h-nh*sx)<1.65,(s,(x,y,w,h),sx)
+ assert y>=ly-1 and y+h<=ly+lh+1 and abs((w/h)/(nw/nh)-1)<.003,s
+ assert abs(ly-s['top'][1]-s['top'][3])<1 and abs(y-(ly+reserved))<1 and y+h<=s['bottom'][1]+1,('gap or art obscured by HUD',s,(x,y,w,h))
+ mx,my,mw,mh=s['matte'];assert max(abs(mx-x),abs(mw-w),abs(my-ly),abs(my+mh-y))<1,('matte does not join the top rail or exact source edge',s)
+
+ if w>lw+1:
+  assert touch and sw['overflow'] in ('auto','scroll') and sw['touch']=='pan-x' and abs(sw['max']-(w-lw))<2.5,('native scroll extent',s)
+  assert abs(x-(lx-sw['x']))<2 and -1<=sw['x']<=sw['max']+1,('art versus scroll origin',s)
+ else:
+  assert sw['max']<=1 and abs(sw['x'])<1 and x>=lx-1 and x+w<=lx+lw+1,('whole image should not scroll',s)
+ assert sw['dims'][1]<=sw['client'][1]+1,('unexpected vertical scroll',s)
+ assert s['renderer']=='static' and 'phase' not in s['dataset'] and 'pan' not in s['dataset'],('old city camera/clock retained',s)
+ assert s['canvas']==0 and s['activeAnimations']==0 and s['globalAnimations']==0,('city animation/canvas',s)
+ if not prior:assert s['perf']['allGL']==0,('city acquired GPU context before entering other scenes',s)
+ return [x,y,w,h]
+
+def settle(pg):
+ last=None;stable=0;series=[]
+ for _ in range(40):
+  x=pg.evaluate("document.querySelector('#landscape').scrollLeft");series.append(x)
+  stable=stable+1 if last is not None and abs(x-last)<.25 else 0
+  if stable>=4:return x,series
+  last=x;time.sleep(.055)
+ raise AssertionError(('native scroll did not settle',series))
+
+def swipe(pg,cdp,s,direction,distance=None,anchor=None):
+ # Real browser touch stream, never element.scrollTo or JS scroll dispatch.
+ hx,hy,hw,hh=s['host'];y=hy+hh*.72
+ if anchor:x,y=anchor
+ else:x=hx+hw*(.85 if direction>0 else .15)
+ amount=min(hw*.70,distance if distance is not None else hw*.70)
+ end=max(hx+8,min(hx+hw-8,x-direction*amount));assert abs(end-x)>20
+ start=s['scroll']['x'];cdp.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':x,'y':y,'id':1}]})
+ for i in range(1,13):
+  xx=x+(end-x)*i/12;cdp.send('Input.dispatchTouchEvent',{'type':'touchMove','touchPoints':[{'x':xx,'y':y,'id':1}]});time.sleep(.018)
+ at_release=pg.evaluate("document.querySelector('#landscape').scrollLeft");cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]});after,series=settle(pg)
+ return {'start':start,'atRelease':at_release,'settled':after,'samples':len(series),'delta':after-start}
+
+def edge(pg,cdp,direction):
+ logs=[]
+ for _ in range(15):
+  s=snapshot(pg);goal=s['scroll']['max'] if direction>0 else 0
+  if abs(s['scroll']['x']-goal)<=1:return s,logs
+  logs.append(swipe(pg,cdp,s,direction))
+ raise AssertionError(('touch swipe could not reach image edge',direction,logs,snapshot(pg)))
+
+def bring_abode(pg,cdp,touch):
+ for _ in range(10):
+  s=snapshot(pg);b=next(b for b in s['buttons'] if 'abode' in str(b['aria']).lower());x,y,w,h=b['box'];hx,hy,hw,hh=s['host'];mid=x+w/2
+  if hx+8<=mid<=hx+hw-8 and hy+8<=y+h/2<=hy+hh-8:return s,b
+  assert touch and s['scroll']['max']>0,('entrance not visible',s)
+  direction=1 if mid>hx+hw/2 else -1;swipe(pg,cdp,s,direction,distance=max(55,abs(mid-(hx+hw/2))))
+ raise AssertionError(('Abode unreachable by real swipe',snapshot(pg)))
+
+def source_check(pg,s,fit,label):
+ shot=Image.open(io.BytesIO(pg.screenshot(scale='css'))).convert('RGB');shot.save(args.out/(label+'.png'))
+ x,y,w,h=fit;im=s['img'];n=unquote(urlparse(im['src']).path.removeprefix('/ArkZone/')).lstrip('/');source=Image.open(io.BytesIO(files[n])).convert('RGB');
+ hx,hy,hw,hh=s['host'];left=max(0,math.ceil(max(x,hx))+2);top=max(0,math.ceil(max(y,hy))+2);right=min(shot.width,math.floor(min(x+w,hx+hw))-2);bottom=min(shot.height,math.floor(min(y+h,hy+hh))-2);assert right>left and bottom>top
+ a=shot.crop((left,top,right,bottom));scaleX=source.width/w;scaleY=source.height/h
+ ref=source.transform(a.size,Image.Transform.AFFINE,(scaleX,0,(left-x)*scaleX,0,scaleY,(top-y)*scaleY),resample=Image.Resampling.BILINEAR)
+ diff=ImageChops.difference(a,ref);ww,hh=a.size;pw=max(3,round(ww*.12));ph=max(3,round(hh*.12));corners=[]
+ for b in [(0,0,pw,ph),(ww-pw,0,ww,ph),(0,hh-ph,pw,hh),(ww-pw,hh-ph,ww,hh)]:corners.append(round(sum(ImageStat.Stat(diff.crop(b)).mean)/3,2))
+ mae=round(sum(ImageStat.Stat(diff).mean)/3,2);assert max(corners)<16 and mae<18,('native source pixel evidence',label,corners,mae,fit)
+ # Compare actual RGB rows immediately above and below the original
+ # source edge. The final matte row is registered to the source color ramp.
+ # Skip the very outer 3 CSS px, where original side edges meet the matte.
+ seam_top=math.floor(y)-2;source_top=math.ceil(y)+1;assert seam_top>=0 and source_top<shot.height
+ diffs=[sum(abs(a-b) for a,b in zip(shot.getpixel((xx,seam_top)),shot.getpixel((xx,source_top))))/3 for xx in range(left+1,right-1)]
+ seam_mean=round(sum(diffs)/len(diffs),2);seam_p95=round(sorted(diffs)[int(.95*(len(diffs)-1))],2)
+ assert seam_mean<13 and seam_p95<30,('visible top-edge color discontinuity',label,seam_mean,seam_p95)
+ return shot,{'topSeamMean':seam_mean,'topSeamP95':seam_p95,'scroll':s['scroll']['x'],'maxScroll':s['scroll']['max'],'source':n,'fit':[round(v,2) for v in fit],'native':im['natural'],'cornerMAE':corners,'fullMAE':mae}
+
+def inside_button(pg,selector,mobile):
+ loc=pg.locator(selector);r=loc.bounding_box();assert r,selector;x=r['x']+r['width']/2;y=r['y']+r['height']/2
+ assert loc.evaluate('(e,p)=>e.contains(document.elementFromPoint(...p))',[x,y]),(selector,r)
+ if mobile:pg.touchscreen.tap(x,y)
+ else:pg.mouse.click(x,y)
+
+def measure(pg,label,seconds=1.15):
+ a=pg.evaluate('JSON.parse(JSON.stringify(window.__qa))');time.sleep(seconds);b=pg.evaluate('JSON.parse(JSON.stringify(window.__qa))');d={k:b[k]-a[k] for k in a if k!='long'};d['long']=b['long'][len(a['long']):];print('IDLE',label,d,flush=True)
+ assert not d['long'] and d['raf']==0 and d['requested']==0 and d['city2d']==0 and d['cityCtx']==0 and d['allGL']==0 and d['cityMut']==0 and d['timerFired']==0 and d['timerArmed']==0,('idle city render work',label,d)
+ return d
+
+def run(browser,label,w,h,dpr,touch,safe,simulate=0):
+ ctx=browser.new_context(viewport={'width':w,'height':h},device_scale_factor=dpr,is_mobile=touch,has_touch=touch,reduced_motion='no-preference');pg=ctx.new_page();errors=[];req=[]
+ pg.on('pageerror',lambda e:errors.append(str(e)));pg.on('response',lambda r:errors.append(f'{r.status} {r.url}') if r.status>=400 else None)
+ pg.add_init_script('('+PROBE+')('+json.dumps({'safe':safe,'hz':simulate})+')')
  def route(r):
-  n=unquote(urlparse(r.request.url).path.removeprefix('/ArkZone/')).lstrip('/') or 'index.html';data=files.get(n);r.fulfill(status=200 if data is not None else 404,body=data or b'',content_type='text/javascript' if n.endswith('.js') else mimetypes.guess_type(n)[0] or 'application/octet-stream')
- pg.route(URL+'**',route);result={}
+  if not r.request.url.startswith(URL):errors.append('outside request '+r.request.url);r.abort();return
+  n=unquote(urlparse(r.request.url).path.removeprefix('/ArkZone/')).lstrip('/') or 'index.html';b=files.get(n);req.append(n);r.fulfill(status=200 if b is not None else 404,body=b or b'',content_type='text/javascript' if n.endswith('.js') else mimetypes.guess_type(n)[0] or 'application/octet-stream')
+ pg.route('**/*',route)
  try:
-  suffix='&gpuQA=1' if renderer=='three' else '&sceneRenderer=paint' if label!='production' else ''
-  for phase in ([.5,0] if label!='production' else [.5]):
-   pg.goto(URL+'?scenePhase='+str(phase)+suffix);ready(pg,renderer);pg.evaluate('window.__cityPerfWatch()');a=recenter(pg);assert a['quality']=='low' and a['dpr']<=1 and a['idle']==10 and a['interactive']==30 and max(a['sky'])<=512,a
-   if renderer=='three':assert a['buffer'][0]<=a['host'][0]+1 and a['buffer'][1]<=a['host'][1]+1,a
-   if label=='production':assert a['counts']['contexts'] and all(k['caveat'] for k in a['counts']['contexts']),a
-   # Fixed-phase reduced motion is fully still: no GPU draws, sky clears or
-   # terrain style mutations during a genuine idle window.
-   # Wait for the last input/startup compositor frame to finish before
-   # measuring true idle; software GPU readback on CI can delay one frame.
-   quiet=0;previous=snapshot(pg)
-   for _ in range(12):
-    pg.wait_for_timeout(200);current=snapshot(pg)
-    quiet=quiet+1 if all(v==0 for v in delta(previous,current).values()) else 0;previous=current
-    if quiet>=2:break
-   assert quiet>=2,('scene never became idle',previous)
-   start=previous;pg.wait_for_timeout(500);idle=snapshot(pg);d=delta(start,idle);assert all(v==0 for v in d.values()),('fixed reduced idle woke',d)
-   left=pan(pg,'ArrowLeft');right=pan(pg,'ArrowRight');close_sample(a,left);close_sample(a,right);moves=delta(idle,right)
-   assert moves['skyClears']==0 and moves['skyUploads']==0 and moves['staticStyle']==0,('world pan repainted or repositioned stationary scenery',phase,moves)
-   result[str(phase)]={'idle':d,'pan':moves,'buffer':a['buffer'],'sky':a['sky'],'world':a['world']}
-   pg.locator('#landscape').screenshot(path=str(out/(label+'-'+str(phase)+'-right.png')),scale='css')
-  if renderer=='three':
-   # The constrained device preserves artwork textures but parks the inactive
-   # framebuffer while the cave owns the screen, then redraws at real size.
-   enter(pg);parked=snapshot(pg);assert parked['buffer']==[1,1],parked
-   before=snapshot(pg);pg.wait_for_timeout(500);after=snapshot(pg);assert delta(before,after)['draws']==0,('hidden city kept submitting',before,after)
-   pg.get_by_role('button',name='Back to city').click();pg.wait_for_function("document.querySelector('#landscape .abode-webgl').width>1",timeout=12000);resumed=snapshot(pg);assert resumed['renderer']=='three' and resumed['buffer']==a['buffer'],resumed
-   result['parked']=parked['buffer'];result['restored']=resumed['buffer'];result['hiddenDraws']=delta(before,after)['draws']
-   pg.locator('.abode-webgl').evaluate("c=>c.getContext('webgl2').getExtension('WEBGL_lose_context').loseContext()")
-   ready(pg,'paint');fall=pan(pg,'ArrowLeft');close_sample(resumed,fall);result['contextLossFallback']=fall['renderer']
+  # Old accelerated phase override intentionally left in query: must no longer animate city.
+  pg.goto(URL+'?scenePhase=0&sceneCycle=1&qiRenderer=canvas2d');pg.wait_for_function("document.querySelector('#asset-loader').hidden&&document.querySelector('#landscape').dataset.sceneAssets==='ready'",timeout=30000);pg.wait_for_timeout(250)
+  s=snapshot(pg);fit=verify_layout(s,touch);shot,proof=source_check(pg,s,fit,label+'-initial');print('LAYOUT',label,json.dumps(proof),flush=True)
+  cdp=ctx.new_cdp_session(pg) if touch else None
+  initial_hit=next(b for b in s['buttons'] if 'abode' in str(b['aria']).lower())
+  hx,hy,hw,hh=s['host'];bx,by,bw,bh=initial_hit['box']
+  assert bx>=hx-.75 and bx+bw<=hx+hw+.75 and by>=hy-.75 and by+bh<=hy+hh+.75,('initial target offscreen',s)
+  if touch and s['scroll']['max']>1:
+   a=pg.evaluate('JSON.parse(JSON.stringify(window.__qa))')
+   left,lsteps=edge(pg,cdp,-1);lf=verify_layout(left,touch);assert abs(lf[0]-left['host'][0])<1.5;_,lp=source_check(pg,left,lf,label+'-left')
+   right,rsteps=edge(pg,cdp,1);rf=verify_layout(right,touch);assert abs((rf[0]+rf[2])-(right['host'][0]+right['host'][2]))<1.5;_,rp=source_check(pg,right,rf,label+'-right')
+   work=pg.evaluate('JSON.parse(JSON.stringify(window.__qa))');work={k:work[k]-a[k] for k in a if k!='long'}
+   assert all(v==0 for v in work.values()),('custom rendering during native swipes',work)
+   proof['left']=lp;proof['right']=rp;proof['swipes']={'left':lsteps,'right':rsteps,'work':work};s=right;fit=rf
+  else:
+   if touch:proof['nativeNoOverflowSwipe']=swipe(pg,cdp,s,1)
+   else:
+    pg.mouse.move(hx+hw*.2,hy+hh*.7);pg.mouse.down();pg.mouse.move(hx+hw*.8,hy+hh*.7,steps=9);pg.mouse.up();pg.mouse.wheel(delta_x=900,delta_y=0);time.sleep(.22)
+   ret=snapshot(pg);assert ret['scroll']['x']==0 and ret['scroll']['max']<=1 and all(abs(a-b)<.6 for a,b in zip(contain_box(ret['img']),fit)),('desktop/fitting landscape unexpectedly scrolls',ret)
+   s=ret;fit=verify_layout(s,touch)
+  shot,_=source_check(pg,s,fit,label+'-settled')
+  idle=measure(pg,label);after=snapshot(pg);shot2=Image.open(io.BytesIO(pg.screenshot(scale='css'))).convert('RGB');x,y,ww,hh=fit;hx,hy,hw,hh=s['host'];region=(math.ceil(max(x,hx)),math.ceil(max(y,hy)),math.floor(min(x+ww,hx+hw)),math.floor(min(y+hh,hy+hh)));changed=ImageChops.difference(shot.crop(region),shot2.crop(region)).getbbox();assert changed is None,('old phase overrides still change city pixels',label,changed)
+  s,hit=bring_abode(pg,cdp,touch);bw,bh=hit['box'][2:];assert min(bw,bh)>=43
+  if touch and s['scroll']['max']>100:
+   xx,yy,ww,hh=hit['box'];direction=1 if s['scroll']['x']<s['scroll']['max']-80 else -1
+   g=swipe(pg,cdp,s,direction,distance=90,anchor=(xx+ww/2,yy+hh/2));assert snapshot(pg)['view']=='city' and abs(g['delta'])>5,('plaque hijacks swipe',g)
+   proof['plaqueSwipe']=g;s,hit=bring_abode(pg,cdp,touch)
+  navStart=s['scroll']['x'];selector='#'+hit['id'] if hit['id'] else '.abode-entrance'
+  def hidden_rotation():
+   pg.set_viewport_size({'width':844,'height':390});pg.evaluate("()=>{for(const[k,v]of Object.entries({t:0,r:44,b:21,l:44}))document.documentElement.style.setProperty('--safe-'+k,v+'px')}")
+   pg.wait_for_timeout(220);assert snapshot(pg)['scroll']['max']<=1
+   pg.set_viewport_size({'width':w,'height':h});pg.evaluate("safe=>{for(const[k,v]of Object.entries(safe))document.documentElement.style.setProperty('--safe-'+k,v+'px')}",safe)
+   pg.wait_for_timeout(220);assert abs(snapshot(pg)['scroll']['x']-navStart)<.75
+  if label=='desktop':pg.locator(selector).focus();pg.keyboard.press('Enter')
+  else:inside_button(pg,selector,touch)
+  pg.wait_for_function("document.querySelector('#ark-app').dataset.view==='abode'&&document.querySelector('#interior-landscape').dataset.sceneAssets==='ready'",timeout=30000)
+  assert pg.get_by_role('button',name='Cultivate',exact=True).is_visible()
+  if label=='phone':hidden_rotation()
+  inside_button(pg,'#back-to-city',touch);pg.wait_for_function("document.querySelector('#ark-app').dataset.view==='city'",timeout=10000);ret=snapshot(pg)
+  assert abs(ret['scroll']['x']-navStart)<.75,('Abode reset scroll',label,navStart,ret);proof['abodeScroll']=[navStart,ret['scroll']['x']]
+  inside_button(pg,'#open-character',touch);pg.wait_for_function("document.querySelector('#ark-app').dataset.view==='character'",timeout=15000);pg.wait_for_function("document.querySelector('#character-portrait-slot').dataset.artState==='ready'",timeout=15000)
+  if label=='phone':hidden_rotation()
+  inside_button(pg,'#back-from-character',touch);pg.wait_for_function("document.querySelector('#ark-app').dataset.view==='city'",timeout=10000);returned=snapshot(pg)
+  assert abs(returned['scroll']['x']-navStart)<.75,('character reset scroll',label,navStart,returned);proof['characterScroll']=[navStart,returned['scroll']['x']]
+  if label=='phone':
+   pg.set_viewport_size({'width':844,'height':390});pg.evaluate("()=>{for(const[k,v]of Object.entries({t:0,r:44,b:21,l:44}))document.documentElement.style.setProperty('--safe-'+k,v+'px')}")
+   pg.wait_for_timeout(200);rot=snapshot(pg);rf=verify_layout(rot,True,prior=True);_,rotProof=source_check(pg,rot,rf,'phone-rotate');proof['rotation']=rotProof
   assert not errors,errors
-  print('PASS',label,json.dumps(result),flush=True);return result
+  if label=='desktop':proof['nativeRAFMedianMs']=round(pg.evaluate('window.__nativeCadence()'),2)
+  print('PASS',label,'img',proof['fit'],'idle',idle,'hit',hit['box'],flush=True);return {**proof,'hit':hit,'idle':idle,'staticPixels':True,'simulatedRAFHz':simulate,'actualScreen':[w,h,dpr],'requests':len(req),'errors':errors}
  finally:ctx.close()
+zero={'t':0,'r':0,'b':0,'l':0};cases=[('wide',1920,1080,1,False,zero,0),('desktop',1280,720,1,False,zero,0),('phone',390,844,3,True,{'t':47,'r':0,'b':34,'l':0},0),('small',320,568,2,True,{'t':20,'r':0,'b':20,'l':0},0),('notch',844,390,3,True,{'t':0,'r':44,'b':21,'l':44},0),('sim120',390,844,3,True,{'t':47,'r':0,'b':34,'l':0},120)]
 results={}
-try:
- with sync_playwright() as pw:
-  b=pw.chromium.launch(headless=True,executable_path=args.browser,args=['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
-  try:
-   for label,renderer in [('phone-gpu','three'),('paint','paint'),('production','paint')]:
-    if label in args.case:results[label]=run(b,label,renderer)
-  finally:b.close()
-finally:(out/'city-performance.json').write_text(json.dumps(results,indent=2)+'\n',encoding='utf8')
+with sync_playwright() as pw:
+ b=pw.chromium.launch(executable_path=args.browser,headless=True,args=['--no-sandbox','--disable-dev-shm-usage','--disable-gpu'])
+ try:
+  for case in cases:
+   if case[0] not in args.cases:continue
+   try:results[case[0]]=run(b,*case)
+   except Exception as e:print('FAIL',case[0],repr(e),flush=True);results[case[0]]={'error':repr(e)}
+ finally:b.close()
+(args.out/'results.json').write_text(json.dumps(results,indent=2),encoding='utf8')
+
+if any('error' in v for v in results.values()):raise SystemExit(1)

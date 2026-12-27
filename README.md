@@ -22,7 +22,7 @@ The game pairs a 2.5D, ink-wash presentation with a text-first interface. It is 
 
 ## Play the current build
 
-1. Explore Quiet Reach by swiping or dragging across the city. Find the vertical **Abode** plaque.
+1. View the complete original painting of Quiet Reach on PC, or swipe horizontally through it on iOS/touch screens. Find the vertical **Abode** plaque on the eastern platform.
 2. Enter the Abode and select **Cultivate** once. Mortal Realm normally earns 1 Qi per second; the temporary, explicitly labelled **TEST ×10,000** multiplier is currently enabled, so the live starting gain is 10,000 Qi per second.
 3. When you have **60 Qi**, select **Breakthrough** to advance from Mortal Realm to Qi Gathering Realm I. Continue manually through each Roman-numbered stage; costs are paid exactly and surplus is carried.
 4. Tap your avatar in the city or Abode to inspect your current realm, HP, ATK and DEF. Back returns to the same scene and does not interrupt cultivation.
@@ -30,7 +30,7 @@ The game pairs a 2.5D, ink-wash presentation with a text-first interface. It is 
 
 | Action | Mobile | Desktop |
 | --- | --- | --- |
-| Explore the city | Swipe horizontally | Drag or use left/right arrow keys |
+| View the city | Native horizontal swipe when the height-fitted painting is wider than the screen | Complete original painting fits the available area; no swipe |
 | Enter the Abode | Tap its entrance or plaque | Click the entrance or plaque |
 | Begin cultivation | Tap Cultivate | Click Cultivate |
 | Advance a realm | Tap Breakthrough when available | Click Breakthrough when available |
@@ -44,10 +44,10 @@ The game pairs a 2.5D, ink-wash presentation with a text-first interface. It is 
 
 | System | Current status | Direction |
 | --- | --- | --- |
-| World exploration | Playable | Painted floating city with every extracted structure in its original position, background celestial occlusion, five-minute animated day and night phases (ten-minute full orbit) and world-anchored Abode |
+| World exploration | Playable | Complete original static painting, full fit on PC, native horizontal swipe on touch, no day/night cycle, world-anchored Abode |
 | Cultivation | Playable | Passive Qi, a transparent progression gauge, 80 manual transitions across Mortal and eight ten-stage cultivation realms (81 states) |
 | Character attributes | Playable | Original standing cultivator portrait, read-only HP / ATK / DEF; paid realm advances grow attributes and restore HP |
-| Presentation | Playable | Three.js 2.5D scenery, responsive HUD, asset preloading and retry, Qi effects, reduced-motion support |
+| Presentation | Playable | Static DOM scenery, compositor breathing, optional hardware WebGL breakthrough and Qi effects, responsive HUD and reduced-motion support |
 | Real-time auto-combat | Engine prototype | Repeated monster encounters; voluntary retreat banks pending loot, defeat forfeits unbanked loot |
 | Martial mastery | Engine prototype | Sword mastery from level 1 to 100, rank bonuses and the Sword Saint title |
 | Gathering & crafting | Engine prototype | Herbs, food, alchemy and equipment forging |
@@ -64,13 +64,13 @@ Normal base gain starts at 1 Qi/s with a 60-Qi Mortal threshold. Minor advanceme
 | Layer | Technology |
 | --- | --- |
 | Runtime | JavaScript ES modules |
-| Rendering | [Three.js](https://threejs.org/) 0.180.0 with a painted fallback |
+| Rendering | [Three.js](https://threejs.org/) 0.180.0 for optional Abode effects with a painted fallback |
 | Interface | HTML, CSS and responsive layout |
 | Build tooling | [Vite](https://vite.dev/) 7.3.1 |
 | Testing | Node.js test runner; Python Playwright browser scenarios |
 | Deployment | GitHub Pages from `main` / `docs` |
 
-The game simulation is separated from visual rendering, so progression rules can be tested independently. Assets are loaded before the game begins; visual effects respond to actual cultivation gains rather than driving the simulation.
+The game simulation is separated from visual rendering, so progression rules can be tested independently. Required artwork is decoded before the game begins; visual effects respond to actual cultivation gains rather than driving the simulation. The full original 3072 × 1316 city painting stays between both HUD rails and safe insets. PC displays every edge at once without swipe; iOS/touch screens fit the full image height and use the browser’s native horizontal scroll to view every source edge without stretching, with letterbox only where the ratios require it. The original painting is top-aligned below the actual ornamental overhang, with a subtle source-color matte directly joining the HUD; neither the original source pixels nor the HUD art is cropped or covered. The lobby has no animation loop, canvas or GPU context, and the day/night cycle has been removed. The browser compositor handles the resting cultivator; active character-scale effects follow native display refresh up to 120 Hz on high-tier hardware, 60 Hz on balanced hardware or 30 Hz on constrained hardware. Actual speed depends on the device; no physical frame-rate guarantee is made.
 
 ## Getting started
 
@@ -112,7 +112,7 @@ ArkZone/
 │   ├── progression.mjs     Legacy prototype realms, Qi and mastery rules
 │   ├── session-progression.mjs Live 81-state cultivation ladder and test gain
 │   ├── scene.mjs           Floating-city rendering
-│   ├── abode-rig.mjs       Fixed world-space registration and celestial occlusion
+│   ├── abode-rig.mjs       Full painting contain geometry and original Abode registration
 │   ├── interior-scene.mjs  Abode presentation
 │   ├── asset-loading.mjs   Startup asset loading
 │   ├── combat.mjs          Future combat system

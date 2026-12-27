@@ -1,5 +1,7 @@
 # Original city painting: release acceptance
 
+> Historical milestone evidence: the live city is now the complete static original painting, fully contained on PC and natively scrollable on touch where needed, without a custom camera loop or solar cycle. See [current static city and QA](ABODE-LOBBY.md). Earlier measurements and layer paths below describe their original release, not the current renderer.
+
 > **Historical playable scope:** this report describes prior versions. The current session-only playtest intentionally removes other navigation and player save/restore from the active UI. See [current interior scope and QA](INTERIOR-QA.md).
 
 The actual game entry point was tested after a production Vite build using the original city JPEG. This is the city-centered revision, not the previous generated-panorama test. The release candidate loaded `index-Da9-35M8.js`. No physical iPhone or Safari session was available; touch and safe-area results below come from Chromium.

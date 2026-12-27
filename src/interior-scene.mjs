@@ -4,9 +4,10 @@ import {deviceRenderQuality,preferHardwareContext,allowSoftwareRendering,isSoftw
 import {breakthroughDuration,breakthroughOverlayBounds,createBreakthroughVFX,paintBreakthrough} from './breakthrough-vfx.mjs';
 export {interiorGeometry} from './interior-geometry.mjs';
 // The original decoded cave is ALWAYS the permanent, accurately registered
-// painted backdrop. Only the tiny character/shadow envelope needs a GPU.
-const base=new URL('art/interior/',new URL(import.meta.env.BASE_URL,document.baseURI));
+// painted backdrop. A compositor transform breathes the resting character;
+// only the short paid scene effect needs a custom foreground GPU surface.
 async function load(file,name) {
+  const base=new URL('art/interior/',new URL(import.meta.env.BASE_URL,document.baseURI));
   const url=new URL(file,base).href;
   const img=preparedArt(url) ?? await decodeImage(url);
   img.className=name;return img;
@@ -20,27 +21,45 @@ function shadowCanvas(){
 const BREATH_PERIOD=2*Math.PI/INTERIOR_BREATH_SPEED*1000;
 const breathingScale=age=>1+INTERIOR_BREATH_AMPLITUDE*Math.sin(age*INTERIOR_BREATH_SPEED);
 const breathKeys=Array.from({length:17},(_,i)=>({offset:i/16,transform:`scale(${1+INTERIOR_BREATH_AMPLITUDE*Math.sin(i*Math.PI/8)})`}));
+// Maintain an absolute next presentation deadline, not just 'elapsed since
+// last frame'. That avoids 120Hz requests aliasing to 72Hz on 144Hz panels.
+// A delayed frame drops missed samples rather than running catch-up draws.
+export function advanceEffectDeadline(deadline,now,period,force=false){
+  if(force||!deadline)return now+period;
+  if(now+.8<deadline)return deadline;
+  return deadline+Math.max(1,Math.floor((now+.8-deadline)/period)+1)*period;
+}
 export function mountInterior(host,{hud=null}={}) {
   const reduce=matchMedia('(prefers-reduced-motion: reduce)'),params=new URLSearchParams(location.search),cache=new Map(),texes=new Map(),meshes=[],mats=[];
+  // Explicit renderer QA still exercises the full idle GPU handoff. In real
+  // play a 0.35% uniform sprite transform is already compositor-accelerated.
+  const idleGPU=params.get('sceneRenderer')==='three'||(params.get('gpuQA')==='1'&&params.get('interiorActiveOnly')!=='1');
   const paint=document.createElement('div'),shadow=document.createElement('div');
   paint.className='interior-paint';shadow.className='interior-shadow';paint.append(shadow);host.append(paint);
   host.dataset.renderer='paint';host.dataset.sceneAssets='loading';host.dataset.breakthroughVfx='idle';host.dataset.breakthroughRenderer='none';host.dataset.breakthroughBufferPixels='0';
   let active=false,disposed=false,g,overlay,w=0,h=0,stackH=-1,figure,background,wanted='',rev=0;
   let T,renderer,scene,cam,quad,contextLost=false,gpuOpening=false,gpuUnavailable=params.get('sceneRenderer')==='paint',epoch=0;
-  let frameId=0,timer=0,last=0,age=0,breath=null,releaseTimer=0,readyFrame1=0,readyFrame2=0;
+  let frameId=0,timer=0,last=0,age=0,breath=null,breathUnavailable=false,releaseTimer=0,readyFrame1=0,readyFrame2=0;
   let modelReady=false,paintReady=false,needsRender=true,paintedFile='',gpuKey='',gpuPresented=false,quality=null,slow=false,slowFrames=0,warmFrames=0;
   let burst=null,burstTimer=0,burstSequence=0,burstGPU=null,burstPaint=null,burstPaintKey='';
   const measure=()=>{const b=host.getBoundingClientRect();return {W:b.width,H:b.height,stack:hud?.offsetHeight??0}};
   const picture=(file,cls)=>{if(!cache.has(file))cache.set(file,load(file,cls));return cache.get(file)};
   const visible=()=>!disposed&&active&&!document.hidden;
-  const canGPU=()=>!!renderer&&meshes.length===2&&!contextLost&&paintReady&&!burst?.gpuFailed;
-  const stop=()=>{if(frameId)cancelAnimationFrame(frameId);if(timer)clearTimeout(timer);frameId=timer=0;last=0};
-  const pace=()=>{const q=quality??deviceRenderQuality(overlay?.w??1,overlay?.h??1,{slow});return 1000/(burst&&!reduce.matches?(q.tier==='low'?20:30):Math.min(24,q.interactiveHz/2))};
+  const wantsGPU=()=>!burst?.gpuFailed&&(idleGPU||!!burst);
+  const canGPU=()=>wantsGPU()&&!!renderer&&meshes.length===2&&!contextLost&&paintReady;
+  const stop=()=>{if(frameId)cancelAnimationFrame(frameId);if(timer)clearTimeout(timer);frameId=timer=0;last=nativeDeadline=nativePeriod=0};
+  let effectCap=120,nativeDeadline=0,nativePeriod=0;
+  const pace=()=>{const q=quality??deviceRenderQuality(overlay?.w??1,overlay?.h??1,{slow});return 1000/(burst&&!reduce.matches?Math.min(effectCap,q.interactiveHz):Math.min(24,q.interactiveHz/2))};
+  const nativeEffect=()=>burst&&!reduce.matches&&pace()<=1000/60+.01;
   function wake(immediate=false){
-    if(!visible()||!modelReady||frameId||timer)return;
-    if(!needsRender&&!(burst&&!reduce.matches)&&(reduce.matches||breath))return;
+    if(!visible()||!modelReady||frameId)return;
+    if(immediate&&timer){clearTimeout(timer);timer=0}
+    if(timer)return;
+    if(!needsRender&&!(burst&&!reduce.matches)&&(reduce.matches||breath||(!canGPU()&&breathUnavailable)))return;
     const request=()=>{timer=0;if(visible()&&!frameId)frameId=requestAnimationFrame(frame)};
-    const delay=immediate||needsRender||!last?0:Math.max(0,pace()-(performance.now()-last)-2);
+    // Only a live paid effect may request native display frames (up to its
+    // actual tier target). Resting scenes do not poll RAF to animate a sprite.
+    const delay=immediate||needsRender||!last||nativeEffect()?0:Math.max(0,pace()-(performance.now()-last)-2);
     if(delay>3)timer=setTimeout(request,delay);else request();
   }
   function markDirty(){needsRender=true;wake(true)}
@@ -54,10 +73,11 @@ export function mountInterior(host,{hud=null}={}) {
     if(!visible()||reduce.matches||!figure){stopBreath();return;}
     // Prefer a compositor transform: a device without usable WebGL does NOT
     // need a JS/Canvas/GPU-render loop to animate this uniform painted sprite.
-    if(!breath&&typeof figure.animate==='function')try{
+    if(!breath&&!breathUnavailable&&typeof figure.animate==='function')try{
       breath=figure.animate(breathKeys,{duration:BREATH_PERIOD,iterations:Infinity});breath.currentTime=(age*1000)%BREATH_PERIOD;
       figure.style.willChange='transform';
-    }catch{breath=null}
+    }catch{breath=null;breathUnavailable=true}
+    else if(!breath&&typeof figure.animate!=='function')breathUnavailable=true;
   }
   const wantedPaint=()=>{
     if(shadow.style.visibility!=='visible')shadow.style.visibility='visible';
@@ -90,7 +110,7 @@ export function mountInterior(host,{hud=null}={}) {
     if(burstTimer)clearTimeout(burstTimer);burstTimer=0;
     const was=!!burst;burst=null;releaseBurstPaint();releaseBurstGPU();
     host.dataset.breakthroughVfx='idle';publishBurstRenderer('none');
-    if(was&&g){chooseOverlay();updateQuality();if(redraw&&visible()){gpuSize();markDirty()}}
+    if(was&&g){chooseOverlay();updateQuality();if(redraw&&visible()){if(wantsGPU())gpuSize();else suspendGPU();markDirty()}}
   }
   function breakthrough(paid){
     // UI invokes this only after an authoritative successful action. The
@@ -99,12 +119,13 @@ export function mountInterior(host,{hud=null}={}) {
     burstSequence=paid.sequence;
     if(!visible())return false;
     if(burstTimer)clearTimeout(burstTimer);
+    clearRelease();
     // Replace, never stack. The same GPU batches/canvases can serve a rapid
     // second paid event without retained material or extra contexts.
     burst={kind:paid.kind,start:performance.now(),duration:breakthroughDuration(paid.kind,reduce.matches),sequence:paid.sequence};
     host.dataset.breakthroughVfx=paid.kind;host.dataset.breakthroughSequence=String(paid.sequence);
     const sequence=paid.sequence;burstTimer=setTimeout(()=>{if(burst?.sequence===sequence)clearBurst()},burst.duration);
-    if(g){chooseOverlay();updateQuality();gpuSize()}
+    if(g){chooseOverlay();updateQuality();gpuSize();initGPU()}
     markDirty();return true;
   }
   function burstArgs(t){return {kind:burst.kind,elapsed:Math.max(0,t-burst.start),reduced:reduce.matches,tier:quality?.tier??'balanced',g,overlay}}
@@ -170,13 +191,13 @@ export function mountInterior(host,{hud=null}={}) {
       gpuKey='';
     }
     clearRelease();
-    if(renderer)releaseTimer=setTimeout(()=>{releaseTimer=0;if(!visible())releaseGPU()},quality?.tier==='low'?4_000:12_000);
+    if(renderer)releaseTimer=setTimeout(()=>{releaseTimer=0;if(!visible()||!wantsGPU())releaseGPU()},quality?.tier==='low'?4_000:12_000);
   }
   async function initGPU(){
-    if(gpuOpening||gpuUnavailable||renderer||!visible()||!modelReady)return;
+    if(gpuOpening||gpuUnavailable||renderer||!visible()||!modelReady||!wantsGPU())return;
     const ticket=++epoch;gpuOpening=true;
     try{
-      T=await import('three');if(disposed||ticket!==epoch||!visible())return;
+      T=await import('three');if(disposed||ticket!==epoch||!visible()||!wantsGPU())return;
       renderer=new T.WebGLRenderer({alpha:true,antialias:false,depth:false,stencil:false,preserveDrawingBuffer:true,...preferHardwareContext(params)});
       const gl=renderer.getContext();
       if(!allowSoftwareRendering(params)&&isSoftwareWebGL(gl))throw Error('Software foreground renderer unavailable');
@@ -203,7 +224,7 @@ export function mountInterior(host,{hud=null}={}) {
     const dpr=quality.dpr.toFixed(3);if(host.dataset.renderDpr!==dpr)host.dataset.renderDpr=dpr;
   }
   function gpuSize(){
-    if(!renderer||!cam||!overlay||contextLost||!visible())return;
+    if(!renderer||!cam||!overlay||contextLost||!visible()||!wantsGPU())return;
     updateQuality();
     const {x,y,w:W,h:H}=overlay,key=[x,y,W,H,quality.dpr].join(',');
     if(key===gpuKey)return;
@@ -258,14 +279,21 @@ export function mountInterior(host,{hud=null}={}) {
     frameId=0;if(!visible()||!modelReady||!g||paintedFile!==g.file)return;
     if(burst&&t-burst.start>=burst.duration)clearBurst();
     const start=performance.now(),prior=last;
+    // A native RAF is synchronized to the display (60/90/120Hz etc.). Do
+    // not double-paint on high-refresh panels if this tier calls for 60.
+    if(nativeEffect()){
+      const period=pace(),next=advanceEffectDeadline(nativeDeadline,t,period,needsRender||nativePeriod!==period);
+      if(next===nativeDeadline){wake();return}
+      nativeDeadline=next;nativePeriod=period;
+    }else nativeDeadline=nativePeriod=0;
     // Validate layout before FIRST/dirty handoffs, not on every breath. The
     // fixed-size cropped canvas cannot stretch while ResizeObserver catches up.
     if(needsRender||canGPU()&&!gpuPresented){const {W,H,stack}=measure();if(W!==w||H!==h||stack!==stackH){wantedPaint();layout();return}}
-    const useGPU=canGPU();
-    if(useGPU){if(breath)stopBreath();gpuSize()}
-    const dt=prior?Math.min(.12,Math.max(0,(t-prior)/1000)):0;last=t;if(!breath)age+=dt;
+    const useGPU=canGPU(),hadBreath=!!breath;
+    if(useGPU){if(breath)stopBreath();if(!gpuKey)gpuSize()}
+    const dt=prior?Math.min(.12,Math.max(0,(t-prior)/1000)):0;last=t;if(!breath&&!hadBreath)age+=dt;
     const scale=reduce.matches?1:breathingScale(age);
-    if(!breath)figure.style.transform='scale('+scale+')';
+    if(!useGPU&&!breath){const transform='scale('+scale+')';if(figure.style.transform!==transform)figure.style.transform=transform;}
     if(useGPU){
       const r=g.figure,fw=r.w*scale,fh=r.h*scale;
       move(meshes[0],g.shadow);move(meshes[1],{x:g.seat.x-fw*.5,y:g.seat.y-fh*.995,w:fw,h:fh});
@@ -279,10 +307,16 @@ export function mountInterior(host,{hud=null}={}) {
     needsRender=false;
     // One-way, hysteretic adaptation only after several costly *steady*
     // frames; a cold context or a single resize must not change quality.
-    if(useGPU&&!reduce.matches&&!slow&&warmFrames++>6){
+    if((useGPU||burst)&&!reduce.matches&&!slow&&warmFrames++>6){
       const costly=performance.now()-start>pace()*.75||prior&&t-prior>pace()*2.1;
       slowFrames=Math.max(0,Math.min(12,slowFrames+(costly?2:-1)));
-      if(slowFrames>=10){slow=true;gpuKey='';gpuSize();needsRender=true}
+      // Sustained expensive 120Hz requests first fall back to normal 60;
+      // only sustained pressure there lowers pixel density and effect rate.
+      if(slowFrames>=10){
+        slowFrames=warmFrames=0;
+        if(burst&&effectCap>60&&quality?.interactiveHz>60)effectCap=60;
+        else{slow=true;gpuKey='';updateQuality();gpuSize();needsRender=true}
+      }
     }
     if(!reduce.matches)wake();
   }

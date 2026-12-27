@@ -1,12 +1,12 @@
-// Shared, conservative device budget for the three independent visual surfaces.
+// Shared conservative budget for the optional, active Abode GPU effects.
 // Device-memory/core hints are coarse, may be absent, and are never required.
 // Use the hardware implementation the browser supplies; never install/force a
 // software GL renderer. Only explicit browser QA can permit one.
 const positive=(n,fallback)=>Number.isFinite(n)&&n>0?n:fallback;
 const TIER=Object.freeze({
-  low:{ceiling:1,pixels:1_250_000,interactiveHz:30,idleHz:10,atmosphereSize:512},
-  balanced:{ceiling:1.5,pixels:2_250_000,interactiveHz:45,idleHz:15,atmosphereSize:768},
-  high:{ceiling:1.75,pixels:3_500_000,interactiveHz:60,idleHz:20,atmosphereSize:1024},
+  low:{ceiling:1,pixels:1_250_000,interactiveHz:30,idleHz:10},
+  balanced:{ceiling:1.5,pixels:2_250_000,interactiveHz:60,idleHz:15},
+  high:{ceiling:1.75,pixels:3_500_000,interactiveHz:120,idleHz:20},
 });
 export function renderQuality({width,height,dpr,deviceMemory,hardwareConcurrency,slow=false,maxTextureSize}={}){
   const w=positive(width,1),h=positive(height,1),native=positive(dpr,1);
@@ -18,7 +18,7 @@ export function renderQuality({width,height,dpr,deviceMemory,hardwareConcurrency
   // small resizes do not repeatedly allocate a differently sized buffer.
   const raw=Math.min(native,policy.ceiling,Math.sqrt(policy.pixels/(w*h)),positive(maxTextureSize,Infinity)/Math.max(w,h));
   const scale=raw<.125?raw:Math.max(.125,Math.floor(raw*8+1e-9)/8);
-  return Object.freeze({tier,dpr:scale,pixelBudget:policy.pixels,interactiveHz:policy.interactiveHz,idleHz:policy.idleHz,atmosphereSize:policy.atmosphereSize});
+  return Object.freeze({tier,dpr:scale,pixelBudget:policy.pixels,interactiveHz:policy.interactiveHz,idleHz:policy.idleHz});
 }
 export function deviceRenderQuality(width,height,{slow=false,maxTextureSize}={}){
   const n=globalThis.navigator;

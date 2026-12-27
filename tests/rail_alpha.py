@@ -10,7 +10,7 @@ def rail_geometry(pg):
       let view=document.querySelector('#ark-app').dataset.view;
       let world=document.querySelector(view==='city'?'#landscape':'#interior-landscape').getBoundingClientRect();
       return {
-        color:s.backgroundColor,image:s.backgroundImage,borders:[
+        view,color:s.backgroundColor,image:s.backgroundImage,borders:[
           s.borderTopWidth,s.borderBottomWidth,s.borderLeftWidth,s.borderRightWidth
         ],shadow:s.boxShadow,pseudo:[a.backgroundColor,a.backgroundImage],
         paintBottom:parseFloat(a.bottom),cap:parseFloat(a.borderLeftWidth),
@@ -27,8 +27,12 @@ def assert_rail_geometry(pg):
     assert [g['color'],g['image']]==TRANSPARENT and g['pseudo']==TRANSPARENT,g
     assert g['borders']==['0px']*4 and g['shadow']=='none',('extra HUD plate',g)
     x,y,w,h=g['rect'];wx,wy,ww,wh=g['world']
-    assert y>=wy and abs(wh+wy-(y+h))<.65 and abs(wx-x)<.65 and abs(ww-w)<.65,('no actual world behind transparent dock',g)
-    assert g['underlay'],('footer overlay intercepts input or exposes shell instead of world',g)
+    if g['view']=='city':
+        assert wy+wh<=y+.65,('complete city behind rail',g)
+        assert not g['underlay'],('city artwork extends under bottom rail',g)
+    else:
+        assert y>=wy and abs(wh+wy-(y+h))<.65 and abs(wx-x)<.65 and abs(ww-w)<.65,('no actual Abode world behind transparent dock',g)
+        assert g['underlay'],('footer overlay intercepts input or exposes shell instead of world',g)
     W,H=g['viewport'];left,top,right,bottom=g['insets']
     assert max(left,right,bottom)<=.1,('art inset from outside edge',g)
     old=17 if W>H and H<=520 else max(24,min(40,.038*min(W,H)))

@@ -2,6 +2,7 @@ import {createSessionEngine} from './engine.mjs';
 import './input-lock.css';
 import {installInputLock} from './input-lock.mjs';
 import {mountUI} from './ui.mjs';
+import {mountSessionClock} from './session-clock.mjs';
 import {preloadArt, REQUIRED_ART} from './asset-loading.mjs';
 
 const $=id=>document.getElementById(id);
@@ -35,7 +36,7 @@ async function start(){
   const returnFocus=overlay.contains(document.activeElement);
   loading=true; overlay.dataset.state='loading'; retry.hidden=true;
   note.textContent='Preparing the city…';
-  let engine, unmount, unlock;
+  let engine, unmount, unlock, stopClock;
   try{
     await preloadArt(base,{onProgress:progress});
     note.textContent='Opening the city…';
@@ -43,19 +44,17 @@ async function start(){
     engine=createSessionEngine({now:()=>performance.now()});
     unmount=mountUI(engine);
     await waitForCity();
-    // The paint renderer lays out the whole city before WebGL takes over.
-    // Wait for its first composited frame; do not force a fake splash duration.
+    // Static original art has been decoded and registered. Wait for a
+    // composited frame; no recurring city renderer or fake splash duration.
     await frame(); await frame();
     unlock=installInputLock(root);
-    setInterval(()=>engine.tick(),250);
-    document.addEventListener('visibilitychange',()=>{if(!document.hidden)engine.tick()});
-    window.addEventListener('pageshow',()=>engine.tick());
+    stopClock=mountSessionClock(engine);
     const hadFocus=returnFocus || overlay.contains(document.activeElement);
     root.inert=false; root.setAttribute('aria-busy','false');
     overlay.dataset.state='ready';overlay.hidden=true;
     if(hadFocus)landscape.focus({preventScroll:true});
   }catch(error){
-    unlock?.();unmount?.();engine?.dispose();
+    stopClock?.();unlock?.();unmount?.();engine?.dispose();
     // Retrying asset fetches may reuse successfully decoded textures. A rare
     // mount/renderer error needs a fresh document to remove incomplete DOM.
     reloadOnRetry=!error?.assets;

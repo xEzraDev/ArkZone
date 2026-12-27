@@ -51,7 +51,7 @@ def state(pg):
       status:a.textContent,statusRole:a.getAttribute('role'),statusLive:a.getAttribute('aria-live'),
       statusClip:getComputedStyle(a).clipPath,description:g.getAttribute('aria-describedby'),label:label.textContent,font:getComputedStyle(label).fontFamily,
       host:rect(g),plaque:rect(p),badge:rect(d),header:rect(document.querySelector('.player-rail')),
-      pan:Number(g.dataset.pan),min:Number(g.dataset.panMin),maxPan:Number(g.dataset.panMax),renderer:g.dataset.renderer}}""")
+      renderer:g.dataset.renderer,scroll:g.scrollLeft,reach:g.scrollWidth-g.clientWidth}}""")
 
 def expect(pg,qi,maximum,ready,shown):
     pg.wait_for_function("""([q,m,r,v])=>{const n=document.querySelector('#qi-progress'),host=document.querySelector('#landscape'),dot=host.querySelector('.abode-breakthrough-dot');
@@ -59,7 +59,7 @@ def expect(pg,qi,maximum,ready,shown):
     v=state(pg);dot=pg.locator('.abode-breakthrough-dot')
     assert dot.is_visible()==shown,(shown,v)
     assert v['status']==('Breakthrough ready at the Abode.' if shown else ''),v
-    assert v['statusRole']=='status' and v['statusLive']=='polite' and v['statusClip']=='inset(50%)' and 'pan-instructions' in v['description'] and 'landscape-breakthrough-status' in v['description'],v
+    assert v['statusRole']=='status' and v['statusLive']=='polite' and v['statusClip']=='inset(50%)' and 'city-instructions' in v['description'] and 'landscape-breakthrough-status' in v['description'],v
     assert v['label']=='ABODE' and v['font'].startswith('ComicNeueSansID'),v
     return v
 
@@ -67,19 +67,16 @@ def center(r):return r[0]+r[2]/2,r[1]+r[3]/2
 def near(a,b,t=.8):assert abs(a-b)<t,(a,b,t)
 def geometry(v):
     x,y,w,h=v['plaque'];dx,dy,dw,dh=v['badge'];cx,cy=center(v['badge'])
-    near(dw,dh,.09);assert 8.9<=dw<=12.1,v
-    near(cx,x+w*.87);near(cy,y+h*.12)
+    near(dw,dh,.09);near(dw,min(max(9,min(12,h*.095)),w*.65,h*.23),.1)
+    near(cx,max(x+dw/2,min(x+w-dw/2,x+w*.87)));near(cy,max(y+dh/2,min(y+h-dh/2,y+h*.12)))
     assert dx>=x-.5 and dx+dw<=x+w+.5 and dy>=y-.5 and dy+dh<=y+h+.5,v
     assert v['pointer']=='none' and v['color']=='rgb(216, 59, 52)' and v['animation']=='none' and v['transition']=='0s',v
     return [round(dw,2),round(cx,2),round(cy,2)]
 
 def show(pg):
-    world=pg.locator('#landscape');world.focus()
-    for _ in range(30):
-        v=state(pg);x,_,w,_=v['host'];b=v['plaque'];cx=center(b)[0]
-        if x+8<=b[0] and b[0]+b[2]<=x+w-8:return v
-        pg.keyboard.press('ArrowRight' if cx>x+w/2 else 'ArrowLeft');pg.wait_for_timeout(100)
-    raise AssertionError(('plaque inaccessible through normal city pan',state(pg)))
+    pg.locator('.abode-entrance').scroll_into_view_if_needed();v=state(pg);x,y,w,h=v['host'];px,py,pw,ph=v['plaque']
+    assert x<=px and px+pw<=x+w+.1 and y<=py and py+ph<=y+h+.1,v
+    return v
 
 def enter(pg,mobile,at_badge=False):
     v=show(pg);x,y=center(v['badge'] if at_badge else v['plaque'])
@@ -122,12 +119,12 @@ def run(browser,label,w,h,renderer):
         if data is None:r.fulfill(status=404,body='')
         else:r.fulfill(content_type='text/javascript' if name.endswith('.js') else mimetypes.guess_type(name)[0] or 'application/octet-stream',body=data)
     pg.route('http://arkzone.test/**',route)
-    def advance(ms):pg.evaluate('ms=>window.__qaBadgeClock+=ms',ms)
+    def advance(ms):pg.evaluate("ms=>{window.__qaBadgeClock+=ms;window.dispatchEvent(new Event('pageshow'))}",ms)
     result={}
     try:
         pg.goto(URL+'?scenePhase='+('0' if renderer=='paint' else '.5')+('&sceneRenderer=paint' if renderer=='paint' else '&gpuQA=1'))
         pg.wait_for_function("document.querySelector('#asset-loader').hidden && !!document.querySelector('.abode-breakthrough-dot')",timeout=30000)
-        pg.wait_for_function("m=>document.querySelector('#landscape').dataset.renderer===m",arg=renderer,timeout=25000)
+        pg.wait_for_function("m=>document.querySelector('#landscape').dataset.renderer===m",arg='static',timeout=25000)
         show(pg);initial=expect(pg,0,60,False,False)
         enter(pg,mobile)
         pg.get_by_role('button',name='Cultivate',exact=True).click();back(pg)
@@ -142,13 +139,18 @@ def run(browser,label,w,h,renderer):
         for _ in range(6):
             pg.evaluate('()=>new Promise(r=>requestAnimationFrame(r))')
             v=state(pg);assert v['ready']=='true' and not v['badgeHidden'] and v['animation']=='none',v
-        # Unit pan of the sign and red dot, and responsive resize.
-        direction='ArrowRight' if ready['pan']<ready['maxPan']-20 else 'ArrowLeft'
-        pg.locator('#landscape').focus();pg.keyboard.press(direction)
-        pg.wait_for_function("p=>Math.abs(Number(document.querySelector('#landscape').dataset.pan)-p)>8",arg=ready['pan'],timeout=5000)
-        moved=state(pg);geometry(moved)
-        near(moved['badge'][0]-ready['badge'][0],moved['plaque'][0]-ready['plaque'][0])
-        result['panDelta']=round(moved['badge'][0]-ready['badge'][0],2)
+        # Desktop stays still; touch content moves as a single native
+        # scroll plane when overflow exists, including the readiness badge.
+        if ready['reach']>0:
+            target_scroll=max(0,min(ready['reach'],ready['scroll']-20 if ready['scroll']>20 else ready['scroll']+20))
+            pg.locator('#landscape').evaluate('(e,x)=>e.scrollLeft=x',target_scroll)
+            pg.wait_for_timeout(80);moved=state(pg);delta=ready['scroll']-moved['scroll']
+            near(moved['badge'][0]-ready['badge'][0],delta);near(moved['plaque'][0]-ready['plaque'][0],delta)
+            pg.locator('#landscape').evaluate('(e,x)=>e.scrollLeft=x',ready['scroll'])
+        else:
+            pg.locator('#landscape').focus();pg.keyboard.press('ArrowRight');pg.wait_for_timeout(120)
+            moved=state(pg);assert moved['badge']==ready['badge'] and moved['plaque']==ready['plaque']
+        result['registeredNativePosition']=True
         target={'desktop':(1024,640),'phone':(430,932),'compact':(844,390)}[label]
         pg.set_viewport_size({'width':target[0],'height':target[1]})
         pg.wait_for_timeout(350);show(pg);resized=expect(pg,60,60,True,True);result['resize']=geometry(resized)

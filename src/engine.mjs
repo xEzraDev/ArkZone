@@ -2,7 +2,7 @@ import {createProgression,tickCultivation,breakthrough,getRealm,getMastery,gainM
 import {createCombat,startCombat,advanceCombat,leaveCombat,ENEMIES} from './combat.mjs';
 import {createEconomy,gather,craft,consume,addLoot,RECIPES,CONSUMABLES,ITEM_NAMES,canCraft,INVENTORY_CAP,HARVEST_SECONDS} from './economy.mjs';
 import {load,save,OFFLINE_CAP_SECONDS} from './persistence.mjs';
-import {TEST_QI_MULTIPLIER,SESSION_SECOND_US,sessionQiMultiplier,createSessionProgression,getSessionRealm,getSessionCharacterStats,creditSessionQi,retainSessionPartialQi,advanceSessionRealm} from './session-progression.mjs';
+import {TEST_QI_MULTIPLIER,SESSION_QI_CAP,SESSION_SECOND_US,sessionQiMultiplier,createSessionProgression,getSessionRealm,getSessionCharacterStats,creditSessionQi,retainSessionPartialQi,advanceSessionRealm} from './session-progression.mjs';
 const STEP_MS=250;
 const allowedActivities=new Set(['cultivate','gather','combat','lobby']);
 const bounded=(v,min,max)=>Number.isFinite(v)?Math.min(max,Math.max(min,v)):min;
@@ -132,7 +132,16 @@ export function createSessionEngine({now=()=>Date.now(),qiMultiplier=TEST_QI_MUL
     lastBreakthrough=Object.freeze({sequence:++sequence,...receipt});
     emit();return true;
   }
-  return {getView:snapshot,action,tick,
+  // The foreground scheduler can sleep until the next actual receipt. This
+  // query is read-only, does not advance the clock or manufacture income,
+  // and becomes null before cultivation, at exact saturation, or after dispose.
+  function nextReceiptDelay(at=now()){
+    if(disposed||!started||lastTick===null||progression.qi===SESSION_QI_CAP)return null;
+    const us=validTime(at);if(us===null)return 1000;
+    const remaining=lastTick+SESSION_SECOND_US-us;
+    return remaining<=0n?0:Number(remaining)/1000;
+  }
+  return {getView:snapshot,action,tick,nextReceiptDelay,
     subscribe(fn){
       if(disposed)return ()=>{};
       listeners.add(fn);fn(snapshot());return ()=>listeners.delete(fn);

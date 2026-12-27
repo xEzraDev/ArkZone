@@ -15,7 +15,7 @@ p.add_argument('--dist',type=Path,required=True);p.add_argument('--out-dir',type
 p.add_argument('--browser',default=os.environ.get('CHROMIUM_EXECUTABLE'));args=p.parse_args()
 out=args.out_dir;out.mkdir(parents=True,exist_ok=True)
 target='art/interior/qi-cavity-thin.webp'
-manifest=['art/abode/'+s for s in ('city-sky.webp','city-distant.webp','city-middle.webp','city-near-west.webp','city-near-east.webp','city-deck.webp','cave-match.webp','plaque-jade.webp','fore-match.webp')]+['art/hud/bottom-rail.webp','art/hud/circle.webp','art/hud/circle-empty.webp','art/hud/spirit-stones.webp']+['art/interior/'+s for s in ('cave-portrait.jpg','cave.webp','meditator.webp','back.webp','qi-frame-thin.webp','qi-cavity-thin.webp','cultivate-button-ink.webp','breakthrough-button-ink.webp')]
+manifest=['art/abode/'+s for s in ('city.jpg','cave-match.webp','plaque-jade.webp')]+['art/hud/bottom-rail.webp','art/hud/circle.webp','art/hud/circle-empty.webp','art/hud/spirit-stones.webp']+['art/interior/'+s for s in ('cave-portrait.jpg','cave.webp','meditator.webp','back.webp','qi-frame-thin.webp','qi-cavity-thin.webp','cultivate-button-ink.webp','breakthrough-button-ink.webp')]
 gate="[data-state=ready]#asset-loader[hidden]"
 class Source(SimpleHTTPRequestHandler):
  def log_message(self,*args):pass
@@ -62,7 +62,7 @@ def dock_paint(pg,reduced):
  # animations so exact extrema are sampled even on slow software renderers.
  dock=pg.locator('.bottom-rail')
  geometry=assert_rail_geometry(pg)
- pg.wait_for_function("document.querySelector('#landscape').dataset.renderer==='paint'")
+ pg.wait_for_function("document.querySelector('#landscape').dataset.renderer==='static'")
  def shot(name):
   data=dock.screenshot(animations='allow')
   (out/('rail-'+name+'.png')).write_bytes(data)
@@ -212,7 +212,8 @@ try:
     assert not [n for n in manifest if '/ArkZone/'+n not in decoded],decoded
     assert not any(s.endswith('panel.webp') for s in server.requests)
     results[mode]={'whileBlocked':before,'after':after,'decodedAtReady':len(set(decoded)),'maskRequests':server.requests[target]}
-    results[mode]['bottomRail']=dock_paint(pg,mode=='retry')
+    assert pg.locator('.bottom-rail').get_attribute('data-vfx')=='static' and not pg.locator('.bottom-rail').evaluate('e=>e.getAnimations({subtree:true}).length')
+    enter(pg);results[mode]['bottomRail']=dock_paint(pg,mode=='retry');pg.get_by_role('button',name='Back to city').tap()
     results[mode]['motion']=vfx(pg,mode=='retry');assert not errs,errs
     ctx.close();print('PASS',mode,results[mode],flush=True)
   finally:b.close()

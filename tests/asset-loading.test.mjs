@@ -9,9 +9,10 @@ function deferred(){let resolve,reject;const promise=new Promise((r,j)=>{resolve
 const base='https://example.invalid/ArkZone/';
 
 test('required art exists and covers both scenes, transparent frame, actions, and no retired panel', async()=>{
-  assert.equal(REQUIRED_ART.length,21);
+  assert.equal(REQUIRED_ART.length,15);
   assert.equal(REQUIRED_ART.length,new Set(REQUIRED_ART).size,'duplicate asset');
-  for(const key of ['art/abode/city-sky.webp','art/abode/city-distant.webp','art/abode/city-middle.webp','art/abode/city-near-west.webp','art/abode/city-near-east.webp','art/abode/city-deck.webp','art/abode/cave-match.webp','art/abode/plaque-jade.webp','art/interior/cave-portrait.jpg','art/interior/cave.webp','art/interior/back.webp','art/interior/qi-frame-thin.webp','art/interior/qi-cavity-thin.webp','art/interior/cultivate-button-ink.webp','art/interior/breakthrough-button-ink.webp','art/hud/bottom-rail.webp','art/hud/circle.webp','art/hud/circle-empty.webp','art/hud/spirit-stones.webp'])assert.ok(REQUIRED_ART.includes(key),key);
+  for(const key of ['art/abode/city.jpg','art/abode/cave-match.webp','art/abode/plaque-jade.webp','art/interior/cave-portrait.jpg','art/interior/cave.webp','art/interior/back.webp','art/interior/qi-frame-thin.webp','art/interior/qi-cavity-thin.webp','art/interior/cultivate-button-ink.webp','art/interior/breakthrough-button-ink.webp','art/hud/bottom-rail.webp','art/hud/circle.webp','art/hud/circle-empty.webp','art/hud/spirit-stones.webp'])assert.ok(REQUIRED_ART.includes(key),key);
+  for(const retired of ['city-sky','city-distant','city-middle','city-near-west','city-near-east','city-deck','fore-match'])assert.ok(!RELEASE_ART.includes('art/abode/'+retired+'.webp'),retired);
   assert.ok(!REQUIRED_ART.includes('art/interior/panel.webp'));
   assert.ok(!REQUIRED_ART.includes('art/hud/bar.webp'));
   assert.ok(!REQUIRED_ART.includes('art/abode/plaque.webp'));
@@ -28,8 +29,8 @@ test('required art exists and covers both scenes, transparent frame, actions, an
 });
 test('the exact standing character is an optional lossless RGBA release asset, not city startup art',async()=>{
   assert.deepEqual(OPTIONAL_ART,['art/character/standing.webp']);
-  assert.equal(REQUIRED_ART.length,21);assert.ok(!REQUIRED_ART.includes(OPTIONAL_ART[0]));
-  assert.deepEqual(RELEASE_ART,[...REQUIRED_ART,...OPTIONAL_ART]);assert.equal(new Set(RELEASE_ART).size,22);
+  assert.equal(REQUIRED_ART.length,15);assert.ok(!REQUIRED_ART.includes(OPTIONAL_ART[0]));
+  assert.deepEqual(RELEASE_ART,[...REQUIRED_ART,...OPTIONAL_ART]);assert.equal(new Set(RELEASE_ART).size,16);
   const b=await readFile(new URL('../public/'+OPTIONAL_ART[0],import.meta.url));
   assert.equal(b.length,459890);assert.equal(createHash('sha256').update(b).digest('hex'),'9db34bd99fd9b62f6e29c06420707975563a37438a3bcdbc8c1195a1d4071010');
   assert.equal(b.toString('ascii',8,16),'WEBPVP8L');assert.equal(b[20],0x2f);const size=b.readUInt32LE(21);

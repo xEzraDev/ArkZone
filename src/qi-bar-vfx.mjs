@@ -238,10 +238,10 @@ function paintFluid(ctx,mask,w,h,t,f,c){
   clipped(ctx,mask,w,h);
 }
 function seeded(n){const k=Math.sin(n*127.1+311.7)*43758.5453123;return k-Math.floor(k)}
-function smoke(ctx,r,x,k,seed,c){
+function smoke(ctx,r,x,k,seed,c,low=false){
   // Soft tapered calligraphic tails peel back from the fluid front. Every
   // paint operation is subsequently multiplied by the exact cavity mask.
-  for(let i=0;i<4;i++){
+  for(let i=0;i<(low?2:4);i++){
     const t=clamp((k-i*.045)/.9);if(t<=0||t>=1)continue;
     const sy=r.y+r.h*(.34+seeded(seed+i)*.36);
     const len=r.h*(.65+seeded(seed+i+4)*1.0);
@@ -275,14 +275,14 @@ function arc(ctx,r,x,age,seed,c){
   ctx.globalAlpha=Math.sin(k*Math.PI)*.36;ctx.strokeStyle=c.arc[0];ctx.lineWidth=Math.max(1.8,r.h*.10);ctx.stroke();
   ctx.globalAlpha=Math.sin(k*Math.PI)*.94;ctx.strokeStyle=c.arc[1];ctx.lineWidth=Math.max(.65,r.h*.029);ctx.stroke();
 }
-function paintEffects(ctx,mask,w,h,f,gainAge,surgeAge,kind,seq,c){
+function paintEffects(ctx,mask,w,h,f,gainAge,surgeAge,kind,seq,c,low=false){
   ctx.clearRect(0,0,w,h);
   const r=box(w,h),x=r.x+r.w*clamp(f),seed=seq*29.17;
   ctx.save();ctx.globalCompositeOperation='lighter';
   if(gainAge>=0&&gainAge<GAIN_TIME){
     const k=gainAge/GAIN_TIME;
-    smoke(ctx,r,x,k,seed,c);arc(ctx,r,x,gainAge,seed+8,c);
-    for(let i=0;i<8;i++){
+    smoke(ctx,r,x,k,seed,c,low);arc(ctx,r,x,gainAge,seed+8,c);
+    for(let i=0;i<(low?4:8);i++){
       const q=clamp((k-i*.025)/.86);
       if(q>0&&q<1)spark(ctx,r,x,r.y+r.h*(.22+seeded(seed+i)*.58),q,seed+i*5.1,c);
     }
@@ -293,8 +293,8 @@ function paintEffects(ctx,mask,w,h,f,gainAge,surgeAge,kind,seq,c){
     // A minor pulse is a small jade wisp. A major transition has a warmer
     // golden echo and more ascending pinpoints, never a second fluid fill.
     const colors=major?{...c,smoke:['#e9cc85','#f9e8b9'],spark:['#ffd88d','#fff0bc'],core:'#fff6dc',arc:['#cdb777','#fff0c2']}:c;
-    smoke(ctx,r,waveX,k,seed+81,colors);if(major)arc(ctx,r,waveX,surgeAge,seed+52,colors);
-    for(let i=0;i<(major?18:6);i++){
+    smoke(ctx,r,waveX,k,seed+81,colors,low);if(major)arc(ctx,r,waveX,surgeAge,seed+52,colors);
+    for(let i=0;i<(major?(low?10:18):(low?4:6));i++){
       const q=clamp((k-i*.017)/.76);
       if(q>0&&q<1)spark(ctx,r,r.x+r.w*(major?.04+.92*seeded(seed+i*3.4):clamp(f-.07+.14*seeded(seed+i*3.4))),
         r.y+r.h*(.15+.70*seeded(seed+i*7.9)),q,seed+i*7.1,colors,major);
@@ -332,11 +332,19 @@ export function mountQiBarVfx(gauge,progress,{maskImage,aspect=DEFAULT_QI_ASPECT
   const permitted=()=>active&&!disposed&&!document.hidden;
   const moving=()=>permitted()&&!motion.matches&&mode!=='dom';
   const age=(start,now)=>start===null?-1:Math.max(0,(now-start)/1000);
-  const activeHz=()=>quality.tier==='low'?20:30;
+  // The masked FBM material is expensive relative to this small gauge.
+  // Keep fill transitions responsive, but a constrained device needs no
+  // endlessly repainted liquid once authoritative Qi has settled. Actual
+  // gains and paid pulses retain their real durations, with fewer flecks.
+  const lowQuality=()=>quality.tier==='low';
+  const activeHz=()=>lowQuality()?20:Math.min(30,quality.interactiveHz);
+  const particleHz=()=>lowQuality()?15:activeHz();
   const isSettling=()=>Math.abs(current-target)>.000025||velocity>0;
   const isEffect=()=>gainStart!==null||surgeStart!==null;
+  const ambient=()=>!lowQuality()&&current>0;
+  const hasAnimation=()=>isSettling()||isEffect()||ambient();
   const fluidInterval=()=>1000/(isSettling()?activeHz():quality.idleHz);
-  const frameInterval=()=>1000/((isSettling()||isEffect())?activeHz():quality.idleHz);
+  const frameInterval=()=>1000/(isSettling()?activeHz():isEffect()?particleHz():quality.idleHz);
   const pixelRatio=()=>quality.dpr;
   const show=(c,visible)=>{const value=visible?'visible':'hidden';if(c.style.visibility!==value)c.style.visibility=value};
   const clear2d=(ctx,c)=>{if(!ctx||ctx.isContextLost?.())return;ctx.save();try{ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,c.width,c.height)}finally{ctx.restore()}};
@@ -353,7 +361,7 @@ export function mountQiBarVfx(gauge,progress,{maskImage,aspect=DEFAULT_QI_ASPECT
   }
   function publish(effect=surgeKind?'breakthrough':gainStart!==null?'gain':'idle'){
     const state={qiRenderer:frameReady?mode:'dom',qiFill:current.toFixed(6),
-      qiTarget:target.toFixed(6),qiEffect:effect,qiBreakthroughKind:surgeKind??'none',qiMotion:moving()?'active':'static'};
+      qiTarget:target.toFixed(6),qiEffect:effect,qiBreakthroughKind:surgeKind??'none',qiMotion:moving()&&hasAnimation()?'active':'static'};
     for(const [key,value] of Object.entries(state))if(gauge.dataset[key]!==value)gauge.dataset[key]=value;
   }
   function fallback(){
@@ -446,7 +454,7 @@ export function mountQiBarVfx(gauge,progress,{maskImage,aspect=DEFAULT_QI_ASPECT
     // every particle update or on an unchanged UI balance. Redraw the
     // authoritative spring/resize/palette/empty snap immediately; otherwise
     // pace the liquid at the device's idle animation cadence.
-    const paint=force||!frameReady||paintedFill!==current||paintedPalette!==palette||moving()&&current>0&&now-lastFluid>=fluidInterval()-2;
+    const paint=force||!frameReady||paintedFill!==current||paintedPalette!==palette||moving()&&ambient()&&now-lastFluid>=fluidInterval()-2;
     if(paint){
       if(gpu){try{gpu.draw(t,current,velocity,palette)}catch{fallback()}}
       if(soft){
@@ -460,15 +468,15 @@ export function mountQiBarVfx(gauge,progress,{maskImage,aspect=DEFAULT_QI_ASPECT
     }
     const effect=surgeKind?'breakthrough':gainAge>=0?'gain':'idle';
     if(moving()&&(gainAge>=0||surgeAge>=0)&&pc&&mode!=='dom'){
-      if(force||particle.style.visibility!=='visible'||now-lastParticles>=1000/activeHz()-2){
-        try{if(pc.isContextLost?.())throw Error('Qi effects context lost');if(particle.width!==bufferW||particle.height!==bufferH)sizeParticle();paintEffects(pc,maskRaster(),w,h,current,gainAge,surgeAge,surgeKind,seq,palette.css);show(particle,true);lastParticles=now}
+      if(force||particle.style.visibility!=='visible'||now-lastParticles>=1000/particleHz()-2){
+        try{if(pc.isContextLost?.())throw Error('Qi effects context lost');if(particle.width!==bufferW||particle.height!==bufferH)sizeParticle();paintEffects(pc,maskRaster(),w,h,current,gainAge,surgeAge,surgeKind,seq,palette.css,lowQuality());show(particle,true);lastParticles=now}
         catch{pc=null;show(particle,false)}
       }
     }else hideParticles();
     publish(effect);
   }
   function wake(immediate=false){
-    if(!moving()||!w||!h||!(current>0||target>0||gainStart!==null||surgeStart!==null))return;
+    if(!moving()||!w||!h||!hasAnimation())return;
     if(immediate&&timer!==null){clearTimeout(timer);timer=null}
     if(raf!==null||timer!==null)return;
     const request=()=>{timer=null;if(moving()&&raf===null)raf=requestAnimationFrame(frame)};

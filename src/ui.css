@@ -60,12 +60,74 @@ button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:tran
 .spirit-stones-icon{display:block;width:clamp(16px,calc(var(--rail-height)*.265),25px);aspect-ratio:1;flex:none;background:var(--hud-spirit-stones-icon) center/112% auto no-repeat}
 #hud-spirit-stones{font-size:clamp(12.5px,calc(var(--rail-height)*.21),19px)}
 .world-area{position:relative;grid-area:world;min-width:0;min-height:0;overflow:hidden;isolation:isolate;background:#a2b1a4}
-.landscape{position:absolute;inset:0;overflow:hidden;background:linear-gradient(135deg,#cfcebd,#a5b4a8 56%,#637b6e);touch-action:none}
-.landscape:focus-visible{outline-offset:-5px}
-
-/* The actual painted world extends beneath the transparent dock, including
-   the bottom safe area. The dock occupies its original row above the paint. */
-.city-lobby,.abode-interior{grid-area:world;grid-row:2 / 4}
+/* The original city is top-aligned directly after the actual ornamental
+   overhang. A color-matched strip extends through that overhang to the
+   nominal bar edge, so no pale gap or exposed image edge interrupts the
+   artwork. No city image texel is under the rail or the bottom slots. */
+.city-lobby{grid-area:world;grid-row:2 / 3;background:linear-gradient(180deg,#d5d1c1 0%,#ebe7d8 34%,#e4e2d3 72%,#cbd0c2 100%)}
+.landscape{position:absolute;top:0;right:var(--safe-r);bottom:0;left:var(--safe-l);overflow:hidden;touch-action:none}
+.landscape[data-city-rig="scroll-original"]{
+ overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch;
+}
+.landscape[data-city-rig="scroll-original"]::-webkit-scrollbar{display:none}
+.city-scroll-content{position:relative;min-height:100%;flex:none}
+.landscape:focus-visible{outline-offset:-3px}
+.abode-paint{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.abode-paint>img,.abode-plaque-label,.abode-breakthrough-dot{position:absolute;display:block;max-width:none;pointer-events:none;user-select:none}
+/* Only the paper/mist color of the original top row is continued into the
+   separate narrow matte. These stops are sampled from the approved JPEG
+   (piecewise RGB max error <= 6), not a duplicated or blurred painting.
+   The matte moves with the same native scroll plane; the original image is
+   untouched, and its rectangular first source row remains visible. */
+.city-head-matte{position:absolute;pointer-events:none;
+ background:linear-gradient(180deg,rgba(45,51,39,.20),transparent 87%),
+ linear-gradient(90deg,
+  #aa9987 0.000%,
+  #ac9b87 0.847%,
+  #b4a796 2.051%,
+  #baab96 5.210%,
+  #c6b9a9 7.327%,
+  #bfb29f 9.476%,
+  #cabeae 10.941%,
+  #d5ccbd 17.063%,
+  #dbd5c9 18.691%,
+  #d7cfc2 20.710%,
+  #e3dcd2 27.320%,
+  #cecac1 31.846%,
+  #dad3cb 38.066%,
+  #cac6bd 40.996%,
+  #e2ded5 44.415%,
+  #e5e1d8 47.900%,
+  #ccc9c0 50.668%,
+  #c9c5ba 53.598%,
+  #d0ccc3 53.891%,
+  #d6d1cb 56.268%,
+  #d3cfc4 56.464%,
+  #d8d4cb 57.571%,
+  #cdc9be 61.120%,
+  #d9d5cc 62.944%,
+  #d8d4cb 65.646%,
+  #ccc8bc 69.033%,
+  #bfbbb0 70.270%,
+  #c5c1b6 72.452%,
+  #b5b1a6 73.201%,
+  #bebaaf 76.815%,
+  #b4ac9f 83.491%,
+  #c4bbac 85.607%,
+  #c5b9ab 88.929%,
+  #b2a99a 91.469%,
+  #b1a595 92.869%,
+  #b8ac9c 94.041%,
+  #b2a690 96.060%,
+  #b8a996 96.939%,
+  #a4967c 100.000%);}
+.city-original-art{object-fit:contain;object-position:center}
+.abode-plaque-label{display:grid;grid-template-rows:repeat(5,minmax(0,1fr));place-items:center;font-family:var(--body,ComicNeueSansID,Comic Sans MS,sans-serif);font-weight:600;line-height:1;color:#fff4d7;text-shadow:0 1px 1px #14251d,0 0 2px #14251d}
+.abode-breakthrough-dot{border-radius:50%;background:#d83b34;border:1px solid #fff1d5;box-shadow:0 1px 2px #39211daa;animation:none;transition:none}
+.abode-entrance{position:absolute;z-index:1;padding:0;border:0;background:transparent;cursor:pointer;touch-action:manipulation}
+.abode-entrance:focus-visible{outline-offset:-2px;border-radius:4px}
+/* Abode's existing cave, gauge and platform retain their original scene. */
+.abode-interior{grid-area:world;grid-row:2 / 4}
 .city-lobby[inert]{visibility:hidden;pointer-events:none}
 /* Reserve the complete slot row (including the safe area) while the actual
    smoky plate remains a short cutout over the continuous painted world. None

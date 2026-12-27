@@ -5,33 +5,9 @@
       "bytes": 161674,
       "sha256": "341cb2fe878b3610cd638d0175093d19faaa4a388539d8b11747009bb38d1411"
     },
-    "art/abode/city-deck.webp": {
-      "bytes": 55614,
-      "sha256": "7831b635e34a14a3a048e2fd12c9c7d3f3aaf94320a5ef210c2fdd2040bca0e0"
-    },
-    "art/abode/city-distant.webp": {
-      "bytes": 88202,
-      "sha256": "3137f7b8a4e70a08e6014cc161d6122c9bbcf4fb327b9d55c45a574cccdf0881"
-    },
-    "art/abode/city-middle.webp": {
-      "bytes": 883690,
-      "sha256": "bbff98ad8075b72a7a21efbd525327d9a8a050be45f4805d07edb5c6230bab00"
-    },
-    "art/abode/city-near-east.webp": {
-      "bytes": 1176998,
-      "sha256": "e3a65fe8fae66062b9c03f57f75cc295036a757e2f877dec787a8ef276be9d8e"
-    },
-    "art/abode/city-near-west.webp": {
-      "bytes": 876860,
-      "sha256": "750bfc9db7e49c967d524a540264b65c004693951f6f5959e443f4634a037436"
-    },
-    "art/abode/city-sky.webp": {
-      "bytes": 675770,
-      "sha256": "8fdbde977950d6e4d0b3c7b10348f6b1080573cf9cdd9dbea51c2a1e83fb0bf1"
-    },
-    "art/abode/fore-match.webp": {
-      "bytes": 54610,
-      "sha256": "7c6ea391cc5b700329811d8c45a484c8660a7d540ab3f49af4ab435aa7a02cc8"
+    "art/abode/city.jpg": {
+      "bytes": 1158785,
+      "sha256": "96e55d008dcbdde2ffff7c60ce279caba2ba189a968e3fdf8872e8ced7ca18f6"
     },
     "art/abode/plaque-jade.webp": {
       "bytes": 273684,
@@ -89,13 +65,13 @@
       "bytes": 82658,
       "sha256": "f36196e458e01a4129f193c4519e41f5a75fcfcca33b033907ce9d5571d13a65"
     },
-    "assets/index-VaLIZTFh.css": {
-      "bytes": 28103,
-      "sha256": "cd1efdba250cbf43cae069f137be8ad086e6e1e31ad6fa1ccd53c122f5629512"
+    "assets/index-BFNQ9416.js": {
+      "bytes": 77466,
+      "sha256": "ffd86e66a71f512bd89925aea2d4ae4858c3f52b3ad897c3a4512bc948d8f296"
     },
-    "assets/index-dtwbD6e2.js": {
-      "bytes": 92525,
-      "sha256": "0230a488cd5563ad2d6567de186abcb8891283b55609a4363460b272825dcf52"
+    "assets/index-CIny5hgX.css": {
+      "bytes": 30392,
+      "sha256": "b858dd6705372ad99eb44b861ae7a559f919f72af9da456684ff0d14fc01fa94"
     },
     "assets/three.module-Dcbj-bkz.js": {
       "bytes": 704691,
@@ -110,8 +86,8 @@
       "sha256": "23578f412c173b6ca8e5b6aa9de31b67a0f821599d38c3050748051ed9832b5e"
     },
     "index.html": {
-      "bytes": 6673,
-      "sha256": "cc896e9de6d129fa60e07e4f2e8315a624f9ec9bd438214ea76ef06707fa634d"
+      "bytes": 6640,
+      "sha256": "75c49dbb614314a4096ad0ecddacb7b954e38af4b671d154ef48b98266315bb4"
     },
     "third-party/three-LICENSE.txt": {
       "bytes": 1081,

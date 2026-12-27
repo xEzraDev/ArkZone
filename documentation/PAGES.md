@@ -9,7 +9,7 @@ Developers and players use the same `main` branch; no `gh-pages` branch is requi
 1. Use Node 22.12+ or Node 24 and run `npm ci` at the repository root.
 2. Run `npm run pages`. This runs the engine tests, builds the game with relative
    URLs, then copies its entry point, hashed bundles and active artwork into
-   `docs/`. The active, approved layered city derivatives are copied without re-encoding. The
+   `docs/`. The exact approved original city JPEG and active art are copied without re-encoding. The
    unused prototype paintings are not part of the release.
 3. Review and commit the source changes and generated `docs/` files to `main`.
 4. For the initial deployment, in the repository's **Settings → Pages → Build and
@@ -17,7 +17,7 @@ Developers and players use the same `main` branch; no `gh-pages` branch is requi
    Subsequent pushes with changed published files deploy automatically.
 5. Wait for the Pages deployment to succeed, then open the URL above. Verify that
    it shows the floating city and not the repository README. On iPhone, try
-   portrait swiping, tapping the world-anchored Abode plaque, entering its interior, starting Cultivate once, breakthrough when the required Qi is reached, and returning to the city. Refresh must reset progression in this milestone.
+   the original painting without distortion or HUD overlap (swipe to reveal all on iOS, full image at once with no swipe on desktop), tapping the world-anchored Abode plaque, entering its interior, starting Cultivate once, breakthrough when the required Qi is reached, and returning to the city. Refresh must reset progression in this milestone.
 
 `docs/pages-build.json` records the byte count and SHA-256 of each shipped file.
 The release includes the complete [Three.js MIT license](../docs/third-party/three-LICENSE.txt)

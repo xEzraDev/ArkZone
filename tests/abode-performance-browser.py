@@ -2,7 +2,8 @@
 
 The low-end device hints and high device pixel ratio are emulated; headless
 Chromium's explicit gpuQA fixture exercises the WebGL path, NOT a physical
-low-end GPU benchmark. Production-default software caveat handling is tested
+low-end GPU benchmark. The active-only QA variant permits a software GL
+context but uses the same lazy paid-effect lifecycle as production. Production-default software caveat handling is tested
 separately without the QA flag. Engine progression is untouched (only its real
 clock is injected into an in-memory bundle, retaining live TEST income).
 """
@@ -67,33 +68,55 @@ def counters(pg,ms=2100):
     return pg.evaluate("""ms=>new Promise(resolve=>{const a=JSON.parse(JSON.stringify(window.__perf)),t=performance.now();setTimeout(()=>{const b=window.__perf,d={};for(const k of ['draws','clears','reads']){d[k]={};for(const n of [...new Set([...Object.keys(a[k]),...Object.keys(b[k])])])d[k][n]=(b[k][n]||0)-(a[k][n]||0)}resolve({...d,raf:b.raf-a.raf,elapsed:performance.now()-t})},ms)})""",ms)
 
 
-def run(browser,label,gpu,files,out):
+def run(browser,label,gpu,active_only,files,out):
     c=browser.new_context(viewport={'width':390,'height':844},device_scale_factor=3,is_mobile=True,has_touch=True,reduced_motion='no-preference');pg=c.new_page();errors=[];pg.on('pageerror',lambda e:errors.append(str(e)));pg.add_init_script(PROBE)
     def route(r):
         n=unquote(urlparse(r.request.url).path.removeprefix('/ArkZone/')).lstrip('/') or 'index.html';data=files.get(n);r.fulfill(status=200 if data is not None else 404,body=data or b'',content_type='text/javascript' if n.endswith('.js') else mimetypes.guess_type(n)[0] or 'application/octet-stream')
     pg.route(URL+'**',route)
     try:
-        pg.goto(URL+'?scenePhase=.5'+('&gpuQA=1' if gpu else ''));pg.wait_for_function("document.querySelector('#asset-loader').hidden&&document.querySelector('#landscape').dataset.sceneAssets==='ready'",timeout=45000)
-        enter(pg);expected='three' if gpu else 'paint';pg.wait_for_function("r=>document.querySelector('#interior-landscape').dataset.renderer===r",arg=expected,timeout=30000)
+        pg.goto(URL+'?'+('gpuQA=1' if gpu else '')+('&interiorActiveOnly=1' if active_only else ''));pg.wait_for_function("document.querySelector('#asset-loader').hidden&&document.querySelector('#landscape').dataset.sceneAssets==='ready'",timeout=45000)
+        enter(pg);expected='three' if gpu and not active_only else 'paint';pg.wait_for_function("r=>document.querySelector('#interior-landscape').dataset.renderer===r",arg=expected,timeout=30000)
         mode='webgl' if gpu else 'canvas2d';pg.wait_for_function("r=>document.querySelector('.qi-gauge').dataset.qiRenderer===r",arg=mode,timeout=20000)
         v=state(pg);assert v['tier']==v['qiTier']=='low' and float(v['dpr'])<=1.001 and float(v['qiDpr'])<=1.001,v
         assert abs(v['character']['width']/v['character']['height']-530/580)<.002,v
         assert v['test']=='true' and v['qi']==0,v
-        if gpu:
-            assert v['interiorPixels']<v['host']['width']*v['host']['height']*.5,v
-            assert v['maskBytes']==1664*104,v
-        else:assert not v['interior'],('production-default should not accept headless software GL',v)
+        if gpu:assert v['maskBytes']==1664*104,v
+        if gpu and not active_only:
+            assert 0<v['interiorPixels']<v['host']['width']*v['host']['height']*.5,v
+        else:assert not v['interior'],('resting production compositor must not allocate custom GL',v)
         init=pg.evaluate('window.__perf.contexts');assert init and all(x['power']=='low-power' and x['caveat']==(not gpu) for x in init),init
-        idle=counters(pg);pg.get_by_role('button',name='Cultivate',exact=True).click();pg.evaluate('window.__perfGameClock=1000')
-        pg.wait_for_function("Number(document.querySelector('#session-qi').dataset.value)===10000&&Number(document.querySelector('.qi-gauge').dataset.qiFill)>.9999",timeout=13000)
+        idle=counters(pg)
+        before_gain=pg.evaluate('JSON.parse(JSON.stringify(window.__perf))')
+        pg.get_by_role('button',name='Cultivate',exact=True).click()
+        pg.evaluate('window.__perfGameClock=1000;window.dispatchEvent(new Event("pageshow"))')
+        pg.wait_for_function("Number(document.querySelector('#session-qi').dataset.value)===10000&&Number(document.querySelector('.qi-gauge').dataset.qiFill)===1",timeout=13000)
         pg.wait_for_function("document.querySelector('.qi-gauge').dataset.qiEffect==='idle'",timeout=10000)
+        gained=pg.evaluate('window.__perf')
+        layer='draws' if gpu else 'clears'
+        assert gained[layer].get('fluid',0)>before_gain[layer].get('fluid',0),('real earned fill never rendered',before_gain,gained)
+        assert gained['clears'].get('particles',0)>before_gain['clears'].get('particles',0),('real gain flecks never rendered',before_gain,gained)
         full=counters(pg);filled=state(pg);assert filled['qi']==10000 and filled['target']==filled['fill']==1,filled
-        # At 2 GiB / 2 cores, 3x physical DPR, the real rendered surfaces do
-        # not spend 60 rAF callbacks/sec just checking elapsed time. Full Qi
-        # still animates: verify actual draw/clear calls, not a static fake.
-        raf_rate=full['raf']*1000/full['elapsed'];assert raf_rate<42,('low-end RAF budget regressed',raf_rate,full)
-        if gpu:assert full['draws'].get('fluid',0)>0 and full['draws'].get('fluid',0)*1000/full['elapsed']<15,full
-        else:assert full['clears'].get('fluid',0)>0 and full['clears'].get('fluid',0)*1000/full['elapsed']<15,full
+        # Freeze only the settled low-tier material; the prior real gain
+        # and fleck assertions ensure a static idle frame wasn't faked.
+        raf_rate=full['raf']*1000/full['elapsed'];assert raf_rate<24,('low-end RAF budget regressed',raf_rate,full)
+        assert full[layer].get('fluid',0)==0 and full['clears'].get('particles',0)==0,('settled material still repaints',full)
+        if active_only or not gpu:
+            assert idle['raf']==0 and full['raf']==0,('production rest should not poll RAF',idle,full)
+            assert full['draws'].get('interior',0)==0,full
+        paid=None
+        if active_only:
+            before_requests=len(pg.evaluate('window.__perf.contexts'));before_draws=pg.evaluate('window.__perf.draws.interior||0')
+            pg.get_by_role('button',name='Breakthrough',exact=True).click()
+            pg.wait_for_function("document.querySelector('#interior-landscape').dataset.breakthroughRenderer==='three'",timeout=2500)
+            active=state(pg);assert active['qi']==9940 and active['interiorPixels']>1 and active['renderer']=='three',active
+            assert len(pg.evaluate('window.__perf.contexts'))>before_requests
+            pg.wait_for_function("document.querySelector('#interior-landscape').dataset.breakthroughVfx==='idle'&&document.querySelector('#interior-landscape').dataset.renderer==='paint'",timeout=3000)
+            rest=state(pg);assert rest['qi']==9940 and rest['interiorPixels']<=4,rest
+            assert pg.evaluate('window.__perf.draws.interior||0')>before_draws,'paid scene never actually rendered'
+            pg.wait_for_timeout(700)
+            quiet=counters(pg);assert quiet['raf']==0 and quiet['draws'].get('interior',0)==0 and quiet['draws'].get('fluid',0)==0,quiet
+            pg.wait_for_function("!document.querySelector('.interior-webgl')",timeout=4500)
+            paid={'active':active,'rest':rest,'quiet':quiet,'retired':state(pg)}
         pg.get_by_role('button',name='Back to city').click();hidden=state(pg)
         assert hidden['view']=='city' and hidden['fluid']['buffer'][0]*hidden['fluid']['buffer'][1]<=1 and hidden['particle']['buffer'][0]*hidden['particle']['buffer'][1]<=1,hidden
         if gpu:assert hidden['interiorPixels']<=4,hidden
@@ -101,22 +124,22 @@ def run(browser,label,gpu,files,out):
         if gpu:assert retired['interior'] is None and retired['maskBytes']==0,('inactive GL resources not retired',retired)
         enter(pg);pg.wait_for_function("r=>document.querySelector('#interior-landscape').dataset.renderer===r",arg=expected,timeout=30000)
         pg.wait_for_function("r=>document.querySelector('.qi-gauge').dataset.qiRenderer===r",arg=mode,timeout=20000)
-        back=state(pg);assert back['qi']==10000 and back['fill']==1 and back['effect']=='idle',back
+        back=state(pg);assert back['qi']==(9940 if active_only else 10000) and back['fill']==1 and back['effect']=='idle',back
         assert not errors,errors
         pg.screenshot(path=out/(label+'-returned.png'),timeout=90000,scale='css')
-        result={'initial':v,'idle':idle,'full':full,'fullRafPerSecond':round(raf_rate,2),'hidden':hidden,'retired':retired,'returned':back,'contextRequests':init,'textureUploads':pg.evaluate('window.__perf.uploads')}
+        result={'initial':v,'idle':idle,'full':full,'fullRafPerSecond':round(raf_rate,2),'hidden':hidden,'retired':retired,'returned':back,'contextRequests':init,'textureUploads':pg.evaluate('window.__perf.uploads'),'paidActiveOnly':paid}
         print('PASS',label,'idle',json.dumps(idle),'full',json.dumps(full),'RAF/s',round(raf_rate,2),'crop',v['interiorPixels'],'mask bytes',v['maskBytes'],flush=True)
         return result
     finally:c.close()
 
 
 if __name__=='__main__':
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--out-dir',type=Path,required=True);p.add_argument('--case',nargs='*',default=['low-paint','low-gpu']);p.add_argument('--browser',default=os.environ.get('CHROMIUM_EXECUTABLE'));args=p.parse_args();out=args.out_dir.resolve();out.mkdir(parents=True,exist_ok=True);files=files_from_source();results={}
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--out-dir',type=Path,required=True);p.add_argument('--case',nargs='*',default=['low-paint','low-gpu','low-active-gpu']);p.add_argument('--browser',default=os.environ.get('CHROMIUM_EXECUTABLE'));args=p.parse_args();out=args.out_dir.resolve();out.mkdir(parents=True,exist_ok=True);files=files_from_source();results={}
     try:
         with sync_playwright() as pw:
             b=pw.chromium.launch(headless=True,executable_path=args.browser,args=['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
             try:
-                for case in [('low-paint',False),('low-gpu',True)]:
+                for case in [('low-paint',False,False),('low-gpu',True,False),('low-active-gpu',True,True)]:
                     if case[0] in args.case:results[case[0]]=run(b,*case,files,out)
             finally:b.close()
     finally:(out/'abode-performance.json').write_text(json.dumps(results,indent=2)+'\n',encoding='utf8')

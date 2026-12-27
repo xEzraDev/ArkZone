@@ -6,7 +6,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 from rail_alpha import assert_rail_geometry, visible_alpha
 from qi_browser_fixture import normal_rate_route, realms, compact
-p=argparse.ArgumentParser();p.add_argument('--dist',type=Path,default=Path(__file__).resolve().parents[1]/'dist');p.add_argument('--browser',default=os.environ.get('CHROMIUM_EXECUTABLE'),help='Chromium executable path (or set CHROMIUM_EXECUTABLE)');p.add_argument('--out-dir',type=Path,help='Screenshot and JSON evidence directory; defaults to a new temporary directory');p.add_argument('--case',nargs='*',default=['phone','desktop','large','night','fallback','small','notch','compact','cycle','loss']);args=p.parse_args()
+p=argparse.ArgumentParser();p.add_argument('--dist',type=Path,default=Path(__file__).resolve().parents[1]/'dist');p.add_argument('--browser',default=os.environ.get('CHROMIUM_EXECUTABLE'),help='Chromium executable path (or set CHROMIUM_EXECUTABLE)');p.add_argument('--out-dir',type=Path,help='Screenshot and JSON evidence directory; defaults to a new temporary directory');p.add_argument('--case',nargs='*',default=['phone','desktop','large','fallback','small','notch','compact']);args=p.parse_args()
 if not (args.dist/'index.html').is_file():raise SystemExit('Build the game with npm run build first.')
 BASE=args.out_dir or Path(tempfile.mkdtemp(prefix='arkzone-abode-qa-'));BASE.mkdir(parents=True,exist_ok=True);print('Evidence:',BASE,flush=True)
 class Quiet(SimpleHTTPRequestHandler):
@@ -19,13 +19,9 @@ class Quiet(SimpleHTTPRequestHandler):
 s=ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Quiet,directory=str(args.dist)));threading.Thread(target=s.serve_forever,daemon=True).start();url=f'http://127.0.0.1:{s.server_port}/ArkZone/';log=[]
 # Independent approved release fixtures. Do not read expectations from the build.
 APPROVED_UPSCALES={
- 'city-sky.webp':((3072, 1316),'8fdbde977950d6e4d0b3c7b10348f6b1080573cf9cdd9dbea51c2a1e83fb0bf1'),
- 'city-distant.webp':((480, 600),'3137f7b8a4e70a08e6014cc161d6122c9bbcf4fb327b9d55c45a574cccdf0881'),
- 'city-middle.webp':((3072, 1316),'bbff98ad8075b72a7a21efbd525327d9a8a050be45f4805d07edb5c6230bab00'),
- 'city-near-west.webp':((980, 1316),'750bfc9db7e49c967d524a540264b65c004693951f6f5959e443f4634a037436'),
- 'city-near-east.webp':((1452, 1316),'e3a65fe8fae66062b9c03f57f75cc295036a757e2f877dec787a8ef276be9d8e'),
- 'city-deck.webp':((372, 284),'7831b635e34a14a3a048e2fd12c9c7d3f3aaf94320a5ef210c2fdd2040bca0e0'),
+ 'city.jpg':((3072,1316),'96e55d008dcbdde2ffff7c60ce279caba2ba189a968e3fdf8872e8ced7ca18f6'),
  'cave-match.webp':((1236,578),'341cb2fe878b3610cd638d0175093d19faaa4a388539d8b11747009bb38d1411'),
+ 'plaque-jade.webp':((400,879),'888d708b3a898ade0d302f2a39bf522546eb61aaff9fb799662a9b257d6d2e20'),
 }
 CITY_SHA='96e55d008dcbdde2ffff7c60ce279caba2ba189a968e3fdf8872e8ced7ca18f6'
 PORTRAIT_CAVE_SHA='f0b22a9c2c546034ddc3dc3bc11142dd25aa9e53411de4781c4e8e41950b52c7'
@@ -41,23 +37,10 @@ def touch(pg,cdp,x1,x2,y):
  cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
  pg.wait_for_timeout(350)
 def snap(pg):
- return pg.locator('#landscape').evaluate("""e=>{let r=a=>{if(!a)return null;let b=a.getBoundingClientRect();return {x:b.x,y:b.y,w:b.width,h:b.height}},ls={};for(let n of ['far','distant','panorama','cityNearWest','cityNearEast','deck','cave','plaque','fore'])ls[n]=r(e.querySelector('.abode-'+n)||e.querySelector('[data-layer="'+n+'"]'));return {scene:r(e),d:{...e.dataset},ls,where:location.href,x:scrollX,y:scrollY,doc:[document.documentElement.scrollWidth,document.documentElement.scrollHeight],viewport:[innerWidth,innerHeight],history:history.length}}""")
+ return pg.locator('#landscape').evaluate("""e=>{let r=a=>{if(!a)return null;let b=a.getBoundingClientRect();return {x:b.x,y:b.y,w:b.width,h:b.height}},ls={};for(let n of ['far','distant','panorama','cityNearWest','cityNearEast','deck','cave','plaque','fore'])ls[n]=r(e.querySelector('.abode-'+n)||e.querySelector('[data-layer="'+n+'"]'));return {scene:r(e),d:{...e.dataset},reserve:Math.max(0,-parseFloat(getComputedStyle(document.querySelector('.player-rail'),'::before').bottom)||0),scroll:e.scrollLeft,reach:e.scrollWidth-e.clientWidth,ls,where:location.href,x:scrollX,y:scrollY,doc:[document.documentElement.scrollWidth,document.documentElement.scrollHeight],viewport:[innerWidth,innerHeight],history:history.length}}""")
 def capture(pg,name):
  pg.screenshot(path=str(BASE/(name+'.png')),timeout=20000)
-def samples(before,after):
- a,b=before['ls'],after['ls'];d=abs(float(after['d']['pan'])-float(before['d']['pan']))
- check(d>20,'not a real pan',before,after)
- vals={}
- if any(not a[k] or not b[k] for k in ['far','distant','panorama','cityNearWest','cityNearEast','deck','cave','plaque','fore']):raise AssertionError(('geometry mirrors absent',a,b))
- for k in a:
-  if a[k] and b[k]:vals[k]=(b[k]['x']-a[k]['x'])/d
- for k in ['deck','cave','plaque']:
-  check(k in vals and abs(abs(vals[k])-1)<.025,'cave/plaque displacement not unit factor',k,d,vals)
- check(abs(vals['cave']-vals['plaque'])<.007,'plaque drift',vals)
- check(abs(a['plaque']['y']-b['plaque']['y'])<1,'vertical plaque drift',a,b)
- if all(k in vals for k in ('far','panorama','fore')):
-  check(all(.99<abs(vals[k])<1.01 for k in vals),'original source layers must move together',vals)
- return vals
+
 def media(pg):
  return pg.evaluate("""()=>Array.from(performance.getEntriesByType('resource')).map(s=>new URL(s.name).pathname)""")
 def bounds(loc):
@@ -82,7 +65,7 @@ def layout(pg,w,h,notch):
  vis=pg.locator('body').inner_text().lower()
  assert all(n not in vis for n in ['swipe to explore','drag to explore','retreat','workshop','satchel','hunt','offline','save unavailable']),vis
  assert pg.locator('#ark-app').get_attribute('data-view')=='city'
- assert not pg.locator('button:visible').count(), 'city should contain no unrelated buttons'
+ assert set(pg.locator('button:visible').evaluate_all('es=>es.map(e=>e.id||e.className)'))=={'open-character','abode-entrance'}, 'city should contain only avatar and entrance controls'
  for el in rail.locator('strong:visible').all():
   x,y,ww,hh=bounds(el)
   check(x>=-.6 and x+ww<=w+.6 and y>=-.6 and y+hh<=h+.6,'status out of viewport',x,y,ww,hh)
@@ -142,7 +125,7 @@ def input_guard(pg,cdp,mobile):
  host=pg.locator('#ark-app')
  css=host.evaluate("""el=>{const check=n=>{const s=getComputedStyle(n);return [s.touchAction,s.userSelect,s.webkitTapHighlightColor]}; return {root:check(el),button:check(document.querySelector('#back-to-city')),art:check(document.querySelector('.abode-panorama')),overscroll:getComputedStyle(document.documentElement).overscrollBehavior, viewport:document.querySelector('meta[name=viewport]').content}}""")
  for k in ['root','button','art']:
-  assert css[k][0]=='none' and css[k][1]=='none' and css[k][2] in ('rgba(0, 0, 0, 0)','transparent'),('selection, tap or touch not suppressed',k,css)
+  assert css[k][0] in (('pan-x','none') if mobile and k in ('root','art') else ('none',)) and css[k][1]=='none' and css[k][2] in ('rgba(0, 0, 0, 0)','transparent'),('selection, tap or touch not suppressed',k,css)
  assert css['overscroll']=='none',css
  # iOS user agents may ignore meta viewport zoom restrictions; test the page's own real gesture behavior.
  before=snap(pg); scale=lambda:pg.evaluate('visualViewport.scale'); origscale=scale()
@@ -157,7 +140,7 @@ def input_guard(pg,cdp,mobile):
   pg.wait_for_timeout(250)
   # Double-tap painted terrain (not the active sign).
   pg.touchscreen.tap(round(W*.12),y);pg.touchscreen.tap(round(W*.12),y);pg.wait_for_timeout(330)
-  assert abs(scale()-origscale)<.001 and abs(float(snap(pg)['d']['pan'])-float(before['d']['pan']))<1,('pinch or double-tap moved/zoomed city',before,snap(pg),scale())
+  assert abs(scale()-origscale)<.001 and snap(pg)['ls']['panorama']==before['ls']['panorama'],('pinch or double-tap moved/zoomed city',before,snap(pg),scale())
  assert pg.evaluate("!String(window.getSelection()) && document.querySelector('#ark-app').dataset.view==='city'")
  after=snap(pg);assert before['where']==after['where'] and before['history']==after['history'] and after['x']==after['y']==0
  return {'css':css,'eventsCanceled':cancels,'viewportScale':scale(),'historyUnchanged':True,'pinchAndDoubleTap':mobile}
@@ -213,7 +196,7 @@ def cave_registration(pg,portrait):
  return {'file':art[0],'decodedSize':[sx,sy],'sourceSeat':seat,'projectedDaisBase':projected_base,'barY':bar[1]}
 
 def journey(pg,cdp,w,h,mobile,notch,webgl,label,cave_responses):
- pg.locator('#landscape').focus();pg.keyboard.press('Home');pg.wait_for_timeout(250)
+ pg.locator('#landscape').focus();pg.wait_for_timeout(100)
  start=snap(pg);g=start['scene'];y=g['y']+g['h']*.38
  def current():return pg.locator('#ark-app').get_attribute('data-view')
  def qi():
@@ -221,13 +204,9 @@ def journey(pg,cdp,w,h,mobile,notch,webgl,label,cave_responses):
   assert pg.locator('#hud-spirit-stones-full').text_content()=='0 Spirit Stones'
   return float(pg.locator('#session-qi').get_attribute('data-value'))
  def show_plaque():
-  for step in range(14):
-   st=snap(pg);pl=st['ls']['plaque'];center=pl['x']+pl['w']/2
-   if w*.13<=center<=w*.87:break
-   direction=1 if center>w/2 else -1;distance=min(w*.52,abs(center-w/2));a=w/2+direction*distance/2;b=w/2-direction*distance/2
-   if mobile:touch(pg,cdp,a,b,y)
-   else:pg.mouse.move(a,y);pg.mouse.down();pg.mouse.move(b,y,steps=8);pg.mouse.up();pg.wait_for_timeout(360)
-  assert w*.13<=center<=w*.87 and current()=='city',(st,center)
+  pg.locator('.abode-entrance').scroll_into_view_if_needed()
+  st=snap(pg);pl=st['ls']['plaque'];center=pl['x']+pl['w']/2
+  assert 0<center<w and current()=='city',(st,center)
   return st
  def enter(state,entrance=False):
   obj=state['ls']['cave' if entrance else 'plaque'];x=obj['x']+obj['w']/2;yy=obj['y']+obj['h']*(.68 if entrance else .5)
@@ -246,8 +225,8 @@ def journey(pg,cdp,w,h,mobile,notch,webgl,label,cave_responses):
   state=progress.evaluate('el=>[el.value,el.max]');assert state==[current,max_value],(state,[current,max_value])
  def advance(ms):
   # Control only the monotonic time sampled by the application. Actual browser input and interval/rAF execution continue.
-  pg.evaluate('d=>window.__qaAdvance(d)',ms);pg.wait_for_timeout(400)
- ref=show_plaque();old_pan=float(ref['d']['pan'])
+  pg.evaluate("d=>{window.__qaAdvance(d);window.dispatchEvent(new Event('pageshow'))}",ms);pg.wait_for_timeout(65)
+ ref=show_plaque();original_rect=ref['ls']['panorama']
  if label=='phone':capture(pg,'abode-revealed')
  assert qi()==0
  inner=enter(ref)
@@ -255,7 +234,7 @@ def journey(pg,cdp,w,h,mobile,notch,webgl,label,cave_responses):
  alpha_cave=visible_alpha(pg,args.dist,BASE,label+'-abode-alpha') if label in ('phone','desktop','fallback','notch') else None
  check(pg.locator('#abode-interior').is_visible() and not pg.locator('#city-lobby').is_visible(),'not a separate interior')
  idle_layout=cultivation_layout(pg,w,h,notch,'cultivate')
- assert not bt.is_visible() and pg.locator('button:visible').count()==2
+ assert not bt.is_visible() and pg.locator('#abode-interior button:visible').count()==2
  rate(1);meter(0,60)
  assert activate.is_enabled() and 'cultivat' in activate.inner_text().lower()
  check(pg.locator('#cultivation-panel').is_visible(),'panel missing')
@@ -306,13 +285,13 @@ def journey(pg,cdp,w,h,mobile,notch,webgl,label,cave_responses):
  press(activate);assert not activate.is_visible() and not bt.is_visible()
  advance(1000);assert qi()==1;rate(1);meter(1,60);first=qi()
  press(back);pg.wait_for_function("document.querySelector('#ark-app').dataset.view==='city'")
- pg.wait_for_timeout(180);returned=snap(pg);assert abs(float(returned['d']['pan'])-old_pan)<1.25,('camera reset',old_pan,returned['d'])
+ pg.wait_for_timeout(180);returned=snap(pg);assert max(abs(returned['ls']['panorama'][k]-original_rect[k]) for k in original_rect)<1.1,('city registration changed',original_rect,returned['ls']['panorama'])
  advance(58000);assert qi()==59
  second=qi();enter(returned,True);assert not activate.is_visible() and not bt.is_visible()
- assert pg.locator('button:visible').count()==1;rate(1);meter(59,60)
+ assert pg.locator('#abode-interior button:visible').count()==1;rate(1);meter(59,60)
  advance(1000);assert qi()==60 and bt.is_visible() and bt.is_enabled(),'not ready at exactly 60'
  ready_layout=cultivation_layout(pg,w,h,notch,'breakthrough');rate(1);meter(60,60)
- assert pg.locator('button:visible').count()==2
+ assert pg.locator('#abode-interior button:visible').count()==2
  if label in ('phone','desktop','small'):capture(pg,'breakthrough-'+label)
  press(bt);assert pg.locator('#record-realm').inner_text()=='Qi Gathering Realm I'
  assert qi()==0 and not bt.is_visible() and not activate.is_visible()
@@ -353,7 +332,7 @@ def journey(pg,cdp,w,h,mobile,notch,webgl,label,cave_responses):
   check(back.evaluate('e=>document.activeElement===e'),'back lost entry focus')
   pg.keyboard.press('Escape');assert current()=='city'
   check(pg.locator('#landscape').evaluate('e=>document.activeElement===e'),'focus did not return to city')
- return {'caveHashes':checks,'caveRegistration':registration,'terminalRealmVerified':final_verified,'idleLayout':idle_layout,'readyLayout':ready_layout,'breakthroughStates':[{'realm':'Mortal Realm','Qi':[0,1,59,60],'rate':1},{'realm':'Qi Gathering Realm I','Qi':[0,60,65],'rate':5}],'sessionQi':[0,first,second,0],'returnedPan':float(returned['d']['pan']),'beforeEnterPan':old_pan,'meditator':csrc,'figureBox':charbox,'panelBox':panelbox,'interiorRenderer':expected_renderer,'interiorPlate':art_name,'firstReadyFallbackPixels':pixel,'alphaCave':alpha_cave,'storageAttempts':0}
+ return {'caveHashes':checks,'caveRegistration':registration,'terminalRealmVerified':final_verified,'idleLayout':idle_layout,'readyLayout':ready_layout,'breakthroughStates':[{'realm':'Mortal Realm','Qi':[0,1,59,60],'rate':1},{'realm':'Qi Gathering Realm I','Qi':[0,60,65],'rate':5}],'sessionQi':[0,first,second,0],'returnedCityRect':returned['ls']['panorama'],'beforeEnterCityRect':original_rect,'meditator':csrc,'figureBox':charbox,'panelBox':panelbox,'interiorRenderer':expected_renderer,'interiorPlate':art_name,'firstReadyFallbackPixels':pixel,'alphaCave':alpha_cave,'storageAttempts':0}
 
 def case(browser,label,w,h,webgl,phase,mobile,notch=None):
  c=browser.new_context(viewport={'width':w,'height':h},device_scale_factor=1,is_mobile=mobile,has_touch=mobile,reduced_motion=('no-preference' if label=='cycle' else 'reduce'))
@@ -374,17 +353,16 @@ def case(browser,label,w,h,webgl,phase,mobile,notch=None):
  pg.on('response',lambda r:cave_responses.append(r) if '/art/interior/' in r.url and r.url.split('?')[0].rsplit('/',1)[-1] in ('cave-portrait.jpg','cave.webp','cave-portrait.webp') else None)
  pg.on('requestfailed',lambda r:fail.append([r.url,r.failure]))
  try:
-  if label=='cycle':pg.clock.install(time=1730000000000)
-  pg.goto(url+('?sceneCycle=180' if label=='cycle' else '?scenePhase='+str(phase))+('&gpuQA=1' if webgl else ''),wait_until='networkidle')
+  pg.goto(url+('?gpuQA=1' if webgl else '?sceneRenderer=paint'),wait_until='networkidle')
   boot_ready(pg)
-  pg.wait_for_function("document.querySelector('#landscape').dataset.renderer==='"+("three" if webgl else "paint")+"' && document.querySelector('.abode-plaque')?.getBoundingClientRect().width>1",timeout=25000)
+  pg.wait_for_function("document.querySelector('#landscape').dataset.renderer==='static' && document.querySelector('.abode-plaque')?.getBoundingClientRect().width>1",timeout=25000)
   pg.wait_for_timeout(250)
   before=snap(pg);met=layout(pg,w,h,notch)
-  check(before['d']['renderer']==('three' if webgl else 'paint'),'bad renderer',before['d'])
+  check(before['d']['renderer']=='static','bad renderer',before['d'])
   check(before['doc']==[w,h],'viewport overflow',before)
   g=before['scene'];cdp=c.new_cdp_session(pg);info={'id':label,'viewport':[w,h],'renderer':before['d']['renderer'],'default':before,'layout':met,'assets':sorted(set(media(pg)+seen)),'states':{}}
   if label in ('phone','desktop','fallback'):info['inputGuards']=input_guard(pg,cdp,mobile)
-  for suffix in ('city-sky.webp','city-distant.webp','city-middle.webp','city-near-west.webp','city-near-east.webp','city-deck.webp','cave-match.webp','fore-match.webp','plaque-jade.webp','bottom-rail.webp','circle.webp','circle-empty.webp','spirit-stones.webp'):check(any(i.endswith(suffix) for i in info['assets']),'missing art',suffix,info['assets'])
+  for suffix in ('city.jpg','cave-match.webp','plaque-jade.webp','bottom-rail.webp','circle.webp','circle-empty.webp','spirit-stones.webp'):check(any(i.endswith(suffix) for i in info['assets']),'missing art',suffix,info['assets'])
   verified={}
   for response in art_responses:
    name=response.url.partition('?')[0].rsplit('/',1)[-1];size,digest=APPROVED_UPSCALES[name]
@@ -396,9 +374,8 @@ def case(browser,label,w,h,webgl,phase,mobile,notch=None):
   info['upscaledRuntimeArt']=verified
   check(not any(i.endswith('/panorama.webp') or i.endswith('/art/abode/cave.webp') for i in info['assets']),'old generated city/cave still requested')
   decoded_city=pg.locator('.abode-panorama').evaluate("e=>[e.currentSrc||e.src,e.naturalWidth,e.naturalHeight]")
-  check(decoded_city[0].endswith('/art/abode/city-middle.webp') and decoded_city[1:]==list(APPROVED_UPSCALES['city-middle.webp'][0]) and before['d'].get('citySource')=='city.jpg' and before['d'].get('cityRig')=='layered','wrong actual city texture',decoded_city)
+  check(decoded_city[0].endswith('/art/abode/city.jpg') and decoded_city[1:]==[3072,1316] and before['d'].get('citySource')=='city.jpg' and before['d'].get('cityRig')==('scroll-original' if before['reach']>0 else 'contained-original'),'wrong actual city texture',decoded_city)
   info['source_city_sha256']=CITY_SHA
-  if label in ('phone','desktop','fallback','notch'):info['alphaCity']=visible_alpha(pg,args.dist,BASE,label+'-city-alpha')
   for name in ['cave','plaque']:
    check(before['ls'][name]['w']>4,'missing auxiliary world attachment',name)
   registered=before['ls']['panorama'];cv=before['ls']['cave']
@@ -409,58 +386,16 @@ def case(browser,label,w,h,webgl,phase,mobile,notch=None):
   pre='after-'+str(w)+'x'+str(h)
   if label in ('phone','desktop'):capture(pg,pre)
   else:capture(pg,label+'-'+str(w)+'x'+str(h))
-  if label in ('phone','desktop','fallback'):
-   y=g['y']+g['h']*.31; x1=w*.72;x2=w*.3
-   if mobile:touch(pg,cdp,x1,x2,y)
-   else:
-    pg.mouse.move(x1,y);pg.mouse.down();pg.mouse.move(x2,y,steps=12);pg.mouse.up();pg.wait_for_timeout(600)
-   after=snap(pg);vals=samples(before,after);info['states']['one_drag']={'geom':after,'depth_displacement_per_px':vals}
-   check(before['x']==after['x']==0 and before['y']==after['y']==0 and before['history']==after['history'] and before['where']==after['where'],'scroll/history changed',before,after)
-   if label=='phone':
-    capture(pg,'pan-one-drag')
-    touch(pg,cdp,x2,x1,y);opposite=snap(pg);back=samples(after,opposite);check(abs(float(opposite['d']['pan'])-float(before['d']['pan']))<2,'real opposite swipe did not undo first swipe',opposite['d'],before['d']);info['states']['reverse_drag']={'geom':opposite,'depth_displacement_per_px':back}
-    touch(pg,cdp,6,w*.42,y);edgeprobe=snap(pg);check(edgeprobe['history']==before['history'] and edgeprobe['where']==before['where'] and edgeprobe['doc']==[w,h] and edgeprobe['x']==edgeprobe['y']==0,'edge swipe navigated or scrolled',edgeprobe);info['states']['edge_touch']=edgeprobe
-    pg.locator('#landscape').focus();pg.keyboard.press('Home');pg.wait_for_timeout(350);touch(pg,cdp,x1,x2,y)
-
-   # Register independent local mount coordinates, then resize with nonzero camera.
-   for v in [before,after]:
-    cave=v['ls']['cave'];pl=v['ls']['plaque'];v['local']=[(pl['x']+pl['w']/2-cave['x'])/cave['w'], (pl['y']+pl['h']-cave['y'])/cave['h']]
-   check(max(abs(a-b) for a,b in zip(before['local'],after['local']))<.002,'mount slides',before,after)
-   if label=='phone':
-    for ww,hh in [(430,932),(844,390),(390,844)]:
-     pg.set_viewport_size({'width':ww,'height':hh});pg.wait_for_timeout(320);ss=snap(pg);a=ss['ls']['cave'];b=ss['ls']['plaque'];anchor=[(b['x']+b['w']/2-a['x'])/a['w'],(b['y']+b['h']-a['y'])/a['h']];info['states']['resize-'+str(ww)]={'anchor':anchor,'size':[ww,hh]}
-     check(max(abs(i-j) for i,j in zip(anchor,before['local']))<.003,'mount not invariant under resize',anchor,before['local'])
-   if label in ('phone','desktop'):
-    # User-driven keyboard control traverses each pan edge; an extra input must leave the camera clamped.
-    # Real touch previously verified; keyboard sweep makes wide-world edge QA faster.
-    pan=pg.locator('#landscape');pan.focus()
-    for direction in ['ArrowRight','ArrowLeft']:
-     if label=='phone':
-      for _ in range(16):
-       probe=snap(pg)['d'];bound=float(probe['panMax' if direction=='ArrowRight' else 'panMin'])
-       if abs(float(probe['pan'])-bound)<.75:break
-       aa,bb=(w*.82,w*.18) if direction=='ArrowRight' else (w*.18,w*.82)
-       touch(pg,cdp,aa,bb,y)
-     else:
-      for _ in range(45):pg.keyboard.press(direction)
-     pg.wait_for_timeout(850);edge=snap(pg);d=edge['d'];lo=float(d['panMin']);hi=float(d['panMax']);pp=float(d['pan']);check(min(abs(pp-lo),abs(pp-hi))<1.5,'no clamp reached',d)
-     for _ in range(3):pg.keyboard.press(direction)
-     pg.wait_for_timeout(450);same=snap(pg);check(abs(pp-float(same['d']['pan']))<1,'unclamped',d,same['d'])
-     for k in ['far','panorama']:
-      layer=edge['ls'].get(k)
-      if layer:
-       rect=edge['scene'];check(layer['x']<=rect['x']+.5 and layer['x']+layer['w']>=rect['x']+rect['w']-.5,'edge seam geometry',direction,k,layer,rect)
-     info['states'][direction]=edge
-     if label=='phone':capture(pg,'edge-'+direction)
-    edgegeom=[q['d']['pan'] for k,q in info['states'].items() if k.startswith('Arrow')];check(len(set(edgegeom))==2,'edges identical',edgegeom)
-  if label=='loss':
-   host='#landscape'
-   pg.evaluate("""()=>{let c=document.querySelector('#landscape>canvas'),g=c.getContext('webgl2')||c.getContext('webgl');let ex=g.getExtension('WEBGL_lose_context');if(!ex)throw Error('extension missing');ex.loseContext()}""")
-   pg.wait_for_function("document.querySelector('#landscape').dataset.renderer==='paint'",timeout=6000);pg.wait_for_timeout(300);capture(pg,'context-loss-paint')
-   pg.locator(host).focus();pg.keyboard.press('ArrowLeft');pg.wait_for_timeout(350);l=snap(pg);check(abs(float(l['d']['pan'])-float(before['d']['pan']))>25,'no control after WebGL context loss');info['states']['loss']=l
-  if label=='cycle':
-   start=float(before['d']['phase']);pg.clock.fast_forward(11000);pg.wait_for_timeout(150);later=snap(pg);advance=(float(later['d']['phase'])-start)%1;info['advance']=advance
-   check(.045<advance<.1,'accelerated sun clock failed',start,later)
+  # Desktop contains all four edges. Mobile retains full-height and
+  # exposes the entire width through the one native scroll container.
+  check(abs(registered['y']-g['y']-before['reserve'])<1 and registered['y']+registered['h']<=g['y']+g['h']+.1,'vertical crop or gap before top bar',registered,g)
+  check(abs(registered['w']/registered['h']-3072/1316)<.002,'distorted source')
+  if before['reach']>0:
+   check(mobile and abs(registered['h']-(g['h']-before['reserve']))<1 and abs(registered['w']-g['w']-before['reach'])<2,'wrong native scroll geometry',before)
+  else:
+   check(registered['x']>=g['x']-.1 and registered['x']+registered['w']<=g['x']+g['w']+.1,'desktop cropped source',registered,g)
+   pg.locator('#landscape').focus();pg.keyboard.press('ArrowRight');pg.wait_for_timeout(140)
+   check(snap(pg)['ls']==before['ls'],'desktop arrow changed static registration')
   if label in ('phone','desktop','small','large','notch','fallback','compact'):
    info['journey']=journey(pg,cdp,w,h,mobile,notch,webgl,label,cave_responses)
   check(not pg.evaluate('window.__qaStorageAttempts'),'storage access even without cultivation')
@@ -476,6 +411,6 @@ def case(browser,label,w,h,webgl,phase,mobile,notch=None):
 with sync_playwright() as pw:
  b=pw.chromium.launch(headless=True,executable_path=args.browser,args=['--no-sandbox','--no-zygote','--in-process-gpu','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
  try:
-  for v in [('phone',390,844,True,.5,True),('desktop',1366,768,True,.5,False),('large',430,932,True,.5,True),('night',390,844,True,0,True),('fallback',390,844,False,.5,True),('small',320,568,False,.5,True),('notch',390,844,True,.5,True,{'top':47,'bottom':34,'left':0,'right':0}),('compact',568,320,False,.5,True),('cycle',390,844,False,None,True),('loss',390,844,True,.5,True)]:
+  for v in [('phone',390,844,True,.5,True),('desktop',1366,768,True,.5,False),('large',430,932,True,.5,True),('fallback',390,844,False,.5,True),('small',320,568,False,.5,True),('notch',390,844,True,.5,True,{'top':47,'bottom':34,'left':0,'right':0}),('compact',568,320,False,.5,True)]:
    if v[0] in args.case:case(b,*v)
  finally:b.close();s.shutdown();(BASE/('observations-'+','.join(args.case)+'.json')).write_text(json.dumps(log,indent=2))

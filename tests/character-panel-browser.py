@@ -1,5 +1,5 @@
 """Actual ArkZone Character Panel: real avatar button, safe-area layout, paid
-stats, lazy artwork, renderer suspension, exact camera/session return.
+stats, lazy artwork, renderer suspension, exact static city/session return.
 In-memory source production build; only engine clock callback is substituted.
 Headless Chromium phone/safe-area emulation is not physical iOS testing.
 """
@@ -44,7 +44,7 @@ const clear=CanvasRenderingContext2D.prototype.clearRect;CanvasRenderingContext2
 def state(pg):
     return pg.evaluate("""()=>{const e=id=>document.getElementById(id),p=e('character-panel'),root=e('ark-app'),city=e('city-lobby'),land=e('landscape'),room=e('interior-landscape'),inter=e('abode-interior'),hp=e('character-hp'),img=e('character-standing'),q=e('qi-progress'),g=q.parentElement,avatar=e('open-character'),back=e('back-from-character');
     const box=n=>{if(!n)return null;const r=n.getBoundingClientRect();return [r.x,r.y,r.width,r.height]},txt=id=>e(id).textContent,vis=n=>!!n&&!n.hidden&&n.getClientRects().length>0&&getComputedStyle(n).visibility!=='hidden',canvas=c=>c?c.width*c.height:0,rangeBox=n=>{const r=document.createRange();r.selectNodeContents(n);const b=r.getBoundingClientRect();return [b.x,b.y,b.width,b.height]};
-    return {view:root.dataset.view,focus:document.activeElement?.id,expanded:avatar.getAttribute('aria-expanded'),panelHidden:p.hidden,modal:p.getAttribute('aria-modal'),railInert:avatar.closest('header').inert,cityInert:city.inert,abodeInert:inter.inert,abodeHidden:inter.hidden,cityPan:Number(land.dataset.pan),phase:Number(land.dataset.phase),daylight:land.dataset.daylight,cityRenderer:land.dataset.renderer,interiorRenderer:room.dataset.renderer,
+    return {view:root.dataset.view,focus:document.activeElement?.id,expanded:avatar.getAttribute('aria-expanded'),panelHidden:p.hidden,modal:p.getAttribute('aria-modal'),railInert:avatar.closest('header').inert,cityInert:city.inert,abodeInert:inter.inert,abodeHidden:inter.hidden,cityRect:box(land.querySelector('.city-original-art')),cityScroll:land.scrollLeft,cityReach:land.scrollWidth-land.clientWidth,phase:land.dataset.phase??null,cityRenderer:land.dataset.renderer,interiorRenderer:room.dataset.renderer,
       cityPixels:canvas(land.querySelector('.abode-webgl')),interiorPixels:canvas(room.querySelector('.interior-webgl')),fluidPixels:canvas(g.querySelector('.qi-fluid-vfx')),particlesPixels:canvas(g.querySelector('.qi-gain-vfx')),interiorEffect:room.dataset.breakthroughVfx,qiEffect:g.dataset.qiEffect,qMaskBytes:Number(g.dataset.qiMaskBytes||0),
       realm:txt('character-realm'),hudRealm:txt('record-realm'),hudHp:txt('record-hp'),hp:[hp.value,hp.max,Number(hp.dataset.value),Number(hp.dataset.max)],hpExact:hp.getAttribute('aria-valuetext'),hpText:txt('character-hp-display'),attack:txt('character-attack'),attackExact:txt('character-attack-full'),attackVal:Number(e('character-attack').dataset.value),defense:txt('character-defense'),defenseExact:txt('character-defense-full'),defenseVal:Number(e('character-defense').dataset.value),currency:Number(e('hud-spirit-stones').dataset.value),qi:Number(e('session-qi').dataset.value),rate:Number(e('qi-rate').dataset.value),required:Number(q.dataset.requiredQi),test:root.dataset.qiTestMode,
       screen:[innerWidth,innerHeight],document:[document.documentElement.scrollWidth,document.documentElement.scrollHeight],panel:box(p),avatar:box(avatar),back:box(back),title:rangeBox(e('character-name')),realmBox:rangeBox(e('character-realm')),figure:box(p.querySelector('.character-figure')),slot:box(e('character-portrait-slot')),image:box(img),natural:img?[img.naturalWidth,img.naturalHeight]:null,fit:img?getComputedStyle(img).objectFit:null,attrs:box(p.querySelector('.character-attributes')),bar:box(hp),hpNum:box(e('character-hp-display')),atkRow:box(e('character-attack').closest('div')),defRow:box(e('character-defense').closest('div')),art:e('character-portrait-slot').dataset.artState,retry:vis(e('character-portrait-retry')),characterCanvases:p.querySelectorAll('canvas').length,perf:window.__characterPerf};}""")
@@ -125,8 +125,10 @@ def run(browser,label,w,h,gpu,safe,fail_art,full_ladder,files,out):
     pg.route(URL+'**',route)
     try:
         pg.goto(URL+'?scenePhase=.5&sceneCycle=600'+('&gpuQA=1' if gpu else '&sceneRenderer=paint&qiRenderer=canvas2d'));pg.wait_for_function("document.querySelector('#asset-loader').hidden&&document.querySelector('#landscape').dataset.sceneAssets==='ready'",timeout=45000)
-        if gpu:pg.wait_for_function("document.querySelector('#landscape').dataset.renderer==='three'",timeout=30000)
-        assert not requests,'standing portrait blocked startup';initial_pan=state(pg)['cityPan'];pg.locator('#landscape').focus();pg.keyboard.press('ArrowRight');pg.wait_for_function("p=>Math.abs(Number(document.querySelector('#landscape').dataset.pan)-p)>1",arg=initial_pan,timeout=10000);before=state(pg);stats(before,0);assert min(before['avatar'][2:])>=44,before
+        assert not requests,'standing portrait blocked startup';before=state(pg);assert before['cityRenderer']=='static' and before['phase'] is None and before['cityPixels']==0
+        if not before['cityReach']:
+            pg.locator('#landscape').focus();pg.keyboard.press('ArrowRight');pg.wait_for_timeout(100);assert state(pg)['cityRect']==before['cityRect']
+        stats(before,0);assert min(before['avatar'][2:])>=44,before
         open_panel(pg,mobile);pg.wait_for_function("document.querySelector('#character-portrait-slot').dataset.artState==='loading'||document.querySelector('#character-portrait-slot').dataset.artState==='error'")
         loading=state(pg);stats(loading,0);layout(loading,safe,False);assert requests==['art/character/standing.webp'],requests
         if fail_art:
@@ -141,7 +143,8 @@ def run(browser,label,w,h,gpu,safe,fail_art,full_ladder,files,out):
             pg.set_viewport_size({'width':w,'height':h});pg.evaluate("s=>{for(const [k,v] of Object.entries(s))document.documentElement.style.setProperty('--safe-'+k,v+'px')}",safe);pg.wait_for_timeout(180);layout(state(pg),safe)
         if gpu:assert first['cityPixels']<=4 and first['perf']['contexts']==before['perf']['contexts'],first
         idle=idle_metrics(pg);no_hidden_work(idle);pg.keyboard.press('Tab');assert state(pg)['focus']=='back-from-character';pg.keyboard.press('Shift+Tab');assert state(pg)['focus']=='back-from-character'
-        returned=close_panel(pg,mobile,keyboard=not mobile);pg.wait_for_timeout(500);after=state(pg);print('PAN',label,before['cityPan'],first['cityPan'],returned['cityPan'],after['cityPan'],'phase',before['phase'],after['phase'],flush=True);assert abs(after['cityPan']-before['cityPan'])<.08 and after['phase']>before['phase'],(before,first,returned,after)
+        returned=close_panel(pg,mobile,keyboard=not mobile);pg.wait_for_timeout(180);after=state(pg)
+        assert max(abs(a-b) for a,b in zip(after['cityRect'],before['cityRect']))<1.1 and abs(after['cityScroll']-before['cityScroll'])<=1 and after['phase'] is None,(before,after)
         # Keyboard activation is real; only the original portrait request is used.
         pg.locator('#open-character').focus();pg.keyboard.press('Enter');pg.wait_for_function("document.querySelector('#ark-app').dataset.view==='character'");assert state(pg)['art']=='ready';close_panel(pg,mobile,keyboard=True);assert len(requests)==(2 if fail_art else 1),requests
         enter(pg);pg.wait_for_function("r=>document.querySelector('#interior-landscape').dataset.renderer===r",arg='three' if gpu else 'paint',timeout=30000)
@@ -165,7 +168,7 @@ def run(browser,label,w,h,gpu,safe,fail_art,full_ladder,files,out):
             open_panel(pg,mobile);ladder=state(pg);stats(ladder,80);layout(ladder,safe);pg.screenshot(path=out/f'{label}-max-realm.png',scale='css',timeout=90000);close_panel(pg,mobile,expected='abode')
         tap(pg,'#back-to-city',mobile);pg.wait_for_function("document.querySelector('#ark-app').dataset.view==='city'");open_panel(pg,mobile);final=state(pg);stats(final,80 if full_ladder else 2);layout(final,safe);close_panel(pg,mobile);assert len(requests)==(2 if fail_art else 1),requests
         assert not errors,errors
-        print('PASS',label,'portrait',first['slot'],'city pan',before['cityPan'],after['cityPan'],'major',paid['hp'],paid['attackVal'],paid['defenseVal'],'minor',minor['hp'],minor['attackVal'],minor['defenseVal'],'hidden work',quiet,'terminal',ladder['hp'] if ladder else None,flush=True)
+        print('PASS',label,'portrait',first['slot'],'city rectangle',before['cityRect'],after['cityRect'],'major',paid['hp'],paid['attackVal'],paid['defenseVal'],'minor',minor['hp'],minor['attackVal'],minor['defenseVal'],'hidden work',quiet,'terminal',ladder['hp'] if ladder else None,flush=True)
         return {'before':before,'first':first,'idle':idle,'cityReturn':after,'major':paid,'duringPanel':growing,'paused':quiet,'parked':parked,'minor':minor,'terminal':ladder,'final':final,'portraitRequests':len(requests)}
     finally:ctx.close()
 

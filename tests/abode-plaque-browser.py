@@ -26,7 +26,7 @@ def stats(pg):
     const host=document.querySelector('#landscape'),pl=host.querySelector('.abode-plaque'),c=host.querySelector('.abode-cave'),l=host.querySelector('.abode-plaque-label'),s=getComputedStyle(l);
     return {host:rect(host),plaque:rect(pl),cave:rect(c),label:rect(l),glyphs:[...l.children].map(e=>({letter:e.textContent,box:rect(e)})),
       text:l.textContent,font:s.fontFamily,size:parseFloat(s.fontSize),pointer:s.pointerEvents,visible:s.visibility,display:s.display,
-      art:pl.currentSrc||pl.src||null,renderer:host.dataset.renderer,pan:Number(host.dataset.pan),min:Number(host.dataset.panMin),max:Number(host.dataset.panMax)}}""")
+      art:pl.currentSrc||pl.src||null,renderer:host.dataset.renderer,hit:rect(host.querySelector('.abode-entrance')),source:rect(host.querySelector('.city-original-art')),scroll:host.scrollLeft,reach:host.scrollWidth-host.clientWidth}}""")
 
 def near(a,b,t=.65):assert abs(a-b)<t,(a,b,t)
 def center(r):return r[0]+r[2]/2,r[1]+r[3]/2
@@ -39,7 +39,7 @@ def anchor(v,onscreen=True):
     assert abs(box[2]/box[3]-400/879)<.006,('distorted art',v)
     near(center(box)[0],center(c)[0]);near(box[1]+box[3],c[1]+c[3]*.045)
     near(l[0],box[0]+box[2]*.20);near(l[1],box[1]+box[3]*.16);near(l[2],box[2]*.60);near(l[3],box[3]*.72)
-    assert box[3]>=75 and v['size']>=12,('unreadably small sign',v)
+    assert min(v['hit'][2:])>=44 and v['size']>=6,('unreadable sign or undersized touch area',v)
     for i,glyph in enumerate(v['glyphs']):
         x,y=center(glyph['box']);near(x,center(box)[0]);near(y,l[1]+(i+.5)*l[3]/5,1.2)
     if onscreen:
@@ -47,13 +47,8 @@ def anchor(v,onscreen=True):
     return [round(box[2],2),round(box[3],2),round(v['size'],2)]
 
 def show(pg):
-    world=pg.locator('#landscape');world.focus()
-    for _ in range(30):
-        v=stats(pg);x,_,w,_=v['host'];p=v['plaque'];cx=center(p)[0]
-        if x+8<=p[0] and p[0]+p[2]<=x+w-8:return v
-        pg.keyboard.press('ArrowRight' if cx>x+w/2 else 'ArrowLeft')
-        pg.wait_for_timeout(150)
-    raise AssertionError(('plaque did not become fully visible through normal panning',stats(pg)))
+    pg.locator('.abode-entrance').scroll_into_view_if_needed();v=stats(pg);anchor(v)
+    return v
 
 def luminance(rgb):
     def chan(c):
@@ -103,7 +98,7 @@ def run(browser,label,w,h,renderer,phase):
     try:
         pg.goto(f'http://arkzone.test/ArkZone/?scenePhase={phase}'+('&sceneRenderer=paint' if renderer=='paint' else '&gpuQA=1'))
         pg.wait_for_function("document.querySelector('#asset-loader').hidden && document.querySelector('.abode-plaque-label') && !document.querySelector('.abode-plaque-label').hidden",timeout=30000)
-        pg.wait_for_function("mode=>document.querySelector('#landscape').dataset.renderer===mode",arg=renderer,timeout=25000)
+        pg.wait_for_function("mode=>document.querySelector('#landscape').dataset.renderer===mode",arg='static',timeout=25000)
         if args.local_body_font:pg.add_style_tag(content="@font-face{font-family:'ComicNeueSansID';src:url('/ArkZone/__qa/ComicNeueSansID.ttf') format('truetype');font-weight:400}")
         pg.evaluate("async()=>{try{await document.fonts.load('400 16px ComicNeueSansID','ABODE')}catch{}}")
         ready=show(pg);result['size']=anchor(ready);result['initial']=ready
@@ -113,23 +108,23 @@ def run(browser,label,w,h,renderer,phase):
         assert actual_fonts,('no native rendered font',ready)
         if args.local_body_font:assert any('ComicNeueSansID' in f.get('familyName','')+f.get('postScriptName','') and f.get('isCustomFont') for f in actual_fonts),actual_fonts
         result['fonts']=actual_fonts;result['glyphPaint']=pixel_proof(pg,ready,label)
-        # Move the real city with its keyboard controls and require sign,
-        # glyphs and roof to traverse by the same unit factor.
-        direction='ArrowRight' if ready['pan']<ready['max']-20 else 'ArrowLeft'
-        pg.locator('#landscape').focus();pg.keyboard.press(direction)
-        pg.wait_for_function("pan=>Math.abs(Number(document.querySelector('#landscape').dataset.pan)-pan)>8",arg=ready['pan'],timeout=5000)
-        moved=stats(pg);anchor(moved,False)
-        # The camera and all native label glyphs must share exact displacement.
-        delta=moved['plaque'][0]-ready['plaque'][0]
-        near(delta,moved['cave'][0]-ready['cave'][0]);near(delta,moved['label'][0]-ready['label'][0])
-        result['panDelta']=round(delta,2)
+        if ready['reach']>0:
+            desired=max(0,min(ready['reach'],ready['scroll']-20 if ready['scroll']>20 else ready['scroll']+20))
+            pg.locator('#landscape').evaluate('(e,x)=>e.scrollLeft=x',desired);pg.wait_for_timeout(80);moved=stats(pg);anchor(moved,False)
+            delta=ready['scroll']-moved['scroll']
+            for k in ['source','cave','plaque','label','hit']:near(moved[k][0]-ready[k][0],delta)
+            pg.locator('#landscape').evaluate('(e,x)=>e.scrollLeft=x',ready['scroll'])
+        else:
+            pg.locator('#landscape').focus();pg.keyboard.press('ArrowRight');pg.wait_for_timeout(120)
+            moved=stats(pg);anchor(moved);assert all(moved[k]==ready[k] for k in ['source','cave','plaque','label','hit'])
+        result['registeredNativePosition']=True
         target={'desktop':(1366,768),'phone':(430,932),'small-phone':(390,844),'compact':(844,390)}[label]
         pg.set_viewport_size({'width':target[0],'height':target[1]})
         pg.wait_for_timeout(350);resized=show(pg);result['resize']=anchor(resized)
         # A narrow visible tablet is still at least 44px wide as a hit target.
         # Tap just inside that minimum width rather than relying on the label.
-        x,y=center(resized['plaque']);x+=21.5
-        hit=pg.evaluate("([x,y])=>document.querySelector('#landscape').contains(document.elementFromPoint(x,y))", [x,y])
+        x,y=center(resized['hit']);x+=21.5
+        hit=pg.evaluate("([x,y])=>document.querySelector('.abode-entrance')===document.elementFromPoint(x,y)", [x,y])
         assert hit,('plaque covered',x,y,resized)
         if mobile:pg.touchscreen.tap(x,y)
         else:pg.mouse.click(x,y)

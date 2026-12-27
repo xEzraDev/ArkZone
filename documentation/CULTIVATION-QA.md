@@ -1,5 +1,7 @@
 # Cultivation controls and touch input
 
+> Historical milestone evidence: the live city is now the complete static original painting, fully contained on PC and natively scrollable on touch where needed, without a custom camera loop or solar cycle. See [current static city and QA](ABODE-LOBBY.md). Earlier measurements and layer paths below describe their original release, not the current renderer.
+
 ## What the production browser test does
 
 - Starts in the supplied city. Enters the Abode through the world-space sign, returns with the Back icon, and re-enters through the painted cave entrance without moving the camera. A fresh page must always return to zero Qi in the city.

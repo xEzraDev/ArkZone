@@ -1,5 +1,5 @@
-/* This page is a fixed-viewport game. Landscape movement comes from Pointer Events,
-   not from native horizontal scrolling. Do not suppress keyboard focus indicators. */
+/* This page is a fixed-viewport game. Only the touch city panorama permits
+   native horizontal scrolling; the rest of the application stays fixed. Do not suppress keyboard focus indicators. */
 html, body { overscroll-behavior: none; overflow: hidden; }
 #ark-app, #ark-app * {
   touch-action: none;
@@ -10,3 +10,11 @@ html, body { overscroll-behavior: none; overflow: hidden; }
 }
 #ark-app { overscroll-behavior: none; }
 #ark-app img, #ark-app canvas { -webkit-user-drag: none; }
+
+/* The browser owns touch inertia inside the real scroll container. The
+   ancestor and descendant touch-action intersection permits only pan-x,
+   never a whole-page gesture, vertical movement or pinch zoom. */
+#ark-app[data-view="city"][data-city-swipe="true"],
+#ark-app[data-view="city"][data-city-swipe="true"] .city-lobby,
+#ark-app[data-view="city"] .landscape[data-city-rig="scroll-original"],
+#ark-app[data-view="city"] .landscape[data-city-rig="scroll-original"] * { touch-action: pan-x; }
