@@ -1,6 +1,9 @@
 import {preparedArt,decodeImage} from './asset-loading.mjs';
-import {CITY,containedCityGeometry,boundedCityOffset,bottomCityMatte} from './abode-rig.mjs';
+import {CITY,containedCityGeometry,boundedCityOffset,bottomCityMatte,withinAbode} from './abode-rig.mjs';
 
+import {ABODE_MASKS,ABODE_HIT_PATHS} from './abode-hit.mjs';
+
+const SVG='http://www.w3.org/2000/svg';
 const artBase=new URL('art/abode/',new URL(import.meta.env.BASE_URL,document.baseURI));
 const artFiles={image:'city.jpg',cave:'cave-match.webp',plaque:'plaque-jade.webp'};
 function element(tag,cls){const node=document.createElement(tag);node.className=cls;return node}
@@ -24,6 +27,27 @@ export function mountLandscape(host){
   for(const letter of 'ABODE'){const glyph=document.createElement('span');glyph.textContent=letter;label.append(glyph)}
   status.id=(host.id||'landscape')+'-breakthrough-status';status.setAttribute('role','status');status.setAttribute('aria-live','polite');
   entrance.type='button';entrance.hidden=true;entrance.setAttribute('aria-label','Enter Abode');entrance.setAttribute('aria-describedby',status.id);
+  // Native focus/activation resides on the accessible button. Its outer
+  // rectangle has no pointer events; the SVG children have true fill-only
+  // hit shapes matching the exact approved source pixel runs.
+  const hitLayer=document.createElementNS(SVG,'svg');
+  hitLayer.setAttribute('class','abode-hit-layer');hitLayer.setAttribute('aria-hidden','true');hitLayer.setAttribute('focusable','false');hitLayer.setAttribute('preserveAspectRatio','none');
+  const hitPaths={};
+  for(const name of ['platform','cave','plaque']){
+    const path=document.createElementNS(SVG,'path');path.setAttribute('class','abode-hit-shape');path.setAttribute('data-hit-art',name);
+    path.setAttribute('fill','transparent');path.setAttribute('d',ABODE_HIT_PATHS[name]);hitLayer.append(path);hitPaths[name]=path;
+  }
+  const hitDot=document.createElementNS(SVG,'circle');hitDot.setAttribute('class','abode-hit-shape');hitDot.setAttribute('data-hit-art','ready-dot');hitDot.setAttribute('fill','transparent');hitDot.setAttribute('display','none');
+  hitLayer.append(hitDot);entrance.append(hitLayer);
+  function positionHits(v){
+    const set=(node,k,value)=>{value=String(value);if(node.getAttribute(k)!==value)node.setAttribute(k,value)};
+    set(hitLayer,'viewBox',`0 0 ${v.hit.w} ${v.hit.h}`);
+    for(const [name,path] of Object.entries(hitPaths)){
+      const r=v[name],m=ABODE_MASKS[name];
+      set(path,'transform',`translate(${r.x-v.hit.x} ${r.y-v.hit.y}) scale(${r.w/m.w} ${r.h/m.h})`);
+    }
+    set(hitDot,'cx',v.dot.x+v.dot.w/2-v.hit.x);set(hitDot,'cy',v.dot.y+v.dot.h/2-v.hit.y);set(hitDot,'r',v.dot.w/2);
+  }
   const original={tab:host.getAttribute('tabindex'),aria:host.getAttribute('aria-hidden'),description:host.getAttribute('aria-describedby')};
   host.setAttribute('aria-describedby',[original.description,status.id].filter(Boolean).join(' '));
   host.removeAttribute('aria-hidden');if(!host.hasAttribute('tabindex'))host.tabIndex=0;
@@ -31,11 +55,12 @@ export function mountLandscape(host){
   content.append(paint,entrance);host.append(content,status);
   const root=host.closest('#ark-app'),rail=root?.querySelector('.player-rail'),instructions=document.getElementById('city-instructions'),coarse=matchMedia('(pointer: coarse)');
   const isTouch=()=>coarse.matches||((navigator.maxTouchPoints??0)>0&&(/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'));
-  let loaded=null,disposed=false,suspended=false,geometry=null,w=0,h=0,fullHeight=0,reserve=0,touch=false,focusSource=null,offset=0,gesture=null,suppressClick=false;
+  let loaded=null,disposed=false,suspended=false,geometry=null,w=0,h=0,fullHeight=0,reserve=0,touch=false,focusSource=null,offset=0,gesture=null,suppressClick=false,pointerFocus=false,touchClickUntil=0;
   const listeners=[],on=(obj,name,fn,opt)=>{obj.addEventListener(name,fn,opt);listeners.push(()=>obj.removeEventListener(name,fn,opt))};
   function syncBreakthrough(){
     const show=!!geometry&&!suspended&&host.dataset.breakthroughReady==='true';
     if(dot.hidden===show)dot.hidden=!show;
+    if(show){if(hitDot.hasAttribute('display'))hitDot.removeAttribute('display')}else if(hitDot.getAttribute('display')!=='none')hitDot.setAttribute('display','none');
     const next=show?'Breakthrough ready at the Abode.':'';
     if(status.textContent!==next)status.textContent=next;
   }
@@ -79,7 +104,7 @@ export function mountLandscape(host){
     if(host.dataset.cityRig!==mode)host.dataset.cityRig=mode;
     if(root&&root.dataset.citySwipe!==String(scrolling))root.dataset.citySwipe=String(scrolling);
     if(instructions){
-      const message=scrolling?'Swipe horizontally to view the original city. Tap the Abode sign or cave to enter; keyboard users can use arrow keys, Home and End or activate Enter Abode.':'The whole original city is visible. Tap the cave or its Abode sign to enter, or use the Enter Abode button with your keyboard.';
+      const message=scrolling?'Swipe horizontally to view the original city. Tap the solid Abode sign, cave or platform to enter; keyboard users can use arrow keys, Home and End or activate Enter Abode.':'The whole original city is visible. Tap the solid cave, platform or Abode sign to enter, or use the Enter Abode button with your keyboard.';
       if(instructions.textContent!==message)instructions.textContent=message;
     }
     content.style.width=px(geometry.contentW);content.style.height=px(H);
@@ -96,7 +121,7 @@ export function mountLandscape(host){
       if(!hidden)place(node,r);
     }
     for(const [node,r] of [[matte,geometry.matte],[loaded.image,geometry.image],[loaded.cave,geometry.cave],[loaded.plaque,geometry.plaque],[label,geometry.label],[dot,geometry.dot],[entrance,geometry.hit]])place(node,r);
-    label.style.fontSize=px(geometry.fontSize);entrance.hidden=geometry.plaque.h<=0;
+    label.style.fontSize=px(geometry.fontSize);positionHits(geometry);entrance.hidden=geometry.plaque.h<=0;
     if(scrolling){
       const desired=focusSource===null?geometry.initialScroll:Math.max(0,Math.min(geometry.scrollMax,geometry.image.x+focusSource*geometry.scale-W/2));
       shift(desired);
@@ -109,11 +134,19 @@ export function mountLandscape(host){
   // entirely. Trusted touch events change exactly one bounded transform
   // during an actual swipe; on release there is no momentum or scheduled work.
   const prevent=e=>{if(e.cancelable)e.preventDefault()};
+  const hitAt=(x,y)=>{
+    const b=host.getBoundingClientRect();
+    return withinAbode(x-b.left,y-b.top,geometry,offset,!dot.hidden);
+  };
   const startTouch=e=>{
-    if(suspended||!geometry?.scrollMax)return;
+    if(suspended||!geometry)return;
+    // Retain the original physical coordinates. Both Chromium and WebKit
+    // can adjust a compatibility click several pixels onto a nearby SVG
+    // path even if the actual finger touched the transparent gutter.
+    touchClickUntil=performance.now()+1000;
     if(e.touches.length!==1){gesture=null;suppressClick=true;prevent(e);return}
-    const t=e.touches[0];suppressClick=false;
-    gesture={id:t.identifier,startX:t.clientX,startY:t.clientY,lastX:t.clientX,dragged:false};
+    const t=e.touches[0];suppressClick=false;pointerFocus=e.target?.closest?.('button')===entrance;
+    gesture={id:t.identifier,startX:t.clientX,startY:t.clientY,lastX:t.clientX,dragged:false,startSolid:hitAt(t.clientX,t.clientY)};
   };
   const moveTouch=e=>{
     if(!gesture||suspended)return;
@@ -122,26 +155,52 @@ export function mountLandscape(host){
     const dx=t.clientX-gesture.startX,dy=t.clientY-gesture.startY;
     if(!gesture.dragged&&Math.max(Math.abs(dx),Math.abs(dy))<6)return;
     const first=!gesture.dragged;gesture.dragged=true;suppressClick=true;
-    prevent(e);shift(offset+(first?gesture.startX:gesture.lastX)-t.clientX);gesture.lastX=t.clientX;
+    prevent(e);if(geometry?.scrollMax)shift(offset+(first?gesture.startX:gesture.lastX)-t.clientX);gesture.lastX=t.clientX;
   };
   const finishTouch=e=>{
-    if(gesture?.dragged){suppressClick=true;prevent(e)}
-    gesture=null;
+    const prior=gesture;
+    if(!prior&&!suppressClick)return;
+    const t=prior&&Array.from(e.changedTouches??[]).find(t=>t.identifier===prior.id);
+    const solid=e.type==='touchend'&&!suspended&&prior?.startSolid&&!prior.dragged&&t&&Math.max(Math.abs(t.clientX-prior.startX),Math.abs(t.clientY-prior.startY))<6&&hitAt(t.clientX,t.clientY);
+    // Never rely on the compatibility click target for a touch. Cancel the
+    // actual touchend (including transparent taps), activate exactly once
+    // only from the original valid start+end pair, and suppress any late
+    // fabricated mouse click even if its pointerType is reported as mouse.
+    prevent(e);touchClickUntil=performance.now()+1000;suppressClick=true;pointerFocus=false;gesture=null;
+    if(solid)enter('pointer');
   };
-  on(host,'touchstart',startTouch,{passive:false});
-  on(host,'touchmove',moveTouch,{passive:false});
-  on(host,'touchend',finishTouch,{passive:false});
-  on(host,'touchcancel',finishTouch,{passive:false});
-  on(host,'pointerdown',e=>{if(e.pointerType!=='touch')suppressClick=false});
+  const touchOptions={capture:true,passive:false};
+  on(host,'touchstart',startTouch,touchOptions);
+  on(host,'touchmove',moveTouch,touchOptions);
+  on(host,'touchend',finishTouch,touchOptions);
+  on(host,'touchcancel',finishTouch,touchOptions);
+  on(host,'pointerdown',e=>{
+    pointerFocus=e.target?.closest?.('button')===entrance;
+    if(e.pointerType!=='touch'&&(e.sourceCapabilities?.firesTouchEvents===false||performance.now()>=touchClickUntil)){
+      suppressClick=false;touchClickUntil=0;
+    }
+  });
   // Older overflow:hidden implementations may implicitly scroll to a
   // focused control; correct only that actual nonzero native position.
   on(host,'scroll',()=>{if(host.scrollLeft!==0)host.scrollLeft=0},{passive:true});
-  on(entrance,'focus',()=>{if(!suspended)revealEntrance()});
+  // Keyboard/AT focus must reveal the sign; a pointer focus must not pan
+  // the artwork out from underneath the exact pixel the user just tapped.
+  on(entrance,'focus',()=>{if(!suspended&&!pointerFocus)revealEntrance();pointerFocus=false});
   on(entrance,'click',e=>{
-    if(suppressClick&&e.detail!==0){suppressClick=false;prevent(e);e.stopPropagation();return}
-    enter(e.detail===0?'keyboard':'pointer');
+    pointerFocus=false;
+    const touchSource=e.pointerType==='touch'||e.sourceCapabilities?.firesTouchEvents===true;
+    // A genuine keyboard or assistive-tech activation is detail=0 with no
+    // client coordinate. WebKit may fabricate a mouse-typed click near the
+    // artwork after the exact finger touched empty paper; block that too.
+    const keyboard=e.detail===0&&e.clientX===0&&e.clientY===0&&!touchSource;
+    if(touchSource||(!keyboard&&(suppressClick||performance.now()<touchClickUntil))){
+      suppressClick=false;prevent(e);e.stopPropagation();return;
+    }
+    if(!keyboard&&!hitAt(e.clientX,e.clientY)){prevent(e);e.stopPropagation();return}
+    enter(keyboard?'keyboard':'pointer');
   });
   on(host,'keydown',e=>{
+    pointerFocus=false;touchClickUntil=0;suppressClick=false;
     if(e.target!==host||e.altKey||e.ctrlKey||e.metaKey)return;
     if(e.key==='Enter'&&!e.repeat){e.preventDefault();enter('keyboard');return}
     if(suspended||!geometry?.scrollMax)return;
@@ -151,7 +210,7 @@ export function mountLandscape(host){
   on(host,'abode:visibility',e=>{
     const hiding=e.detail?.active===false;
     if(hiding&&!suspended&&geometry?.scrollMax>0)focusSource=(offset+w/2-geometry.image.x)/geometry.scale;
-    gesture=null;suppressClick=false;suspended=hiding;syncBreakthrough();if(!suspended)layout();
+    gesture=null;suppressClick=false;pointerFocus=false;suspended=hiding;syncBreakthrough();if(!suspended)layout();
   });
   const resizeObserver=typeof ResizeObserver==='function'?new ResizeObserver(layout):null;
   if(resizeObserver){resizeObserver.observe(host);if(lobby)resizeObserver.observe(lobby)}else on(window,'resize',layout);

@@ -1,3 +1,4 @@
+import {ABODE_MASKS,hitAbodeArtwork} from './abode-hit.mjs';
 // The live city is now a static, complete original painting. Landmark values
 // remain measured in the original 1536 x 658 logical art, regardless of
 // viewport or source resolution. Desktop fits all edges; touch uses native
@@ -37,10 +38,13 @@ export function containedCityGeometry(w,h,{caveAspect=CAVE.aspect,plaqueAspect=P
   // than cropping art, overlapping the HUD or displacing the sign's anchor.
   const ph=Math.min(clamp(67*scale,76,126),Math.max(0,mountY-image.y-2));
   const pw=ph*plaqueAspect,plaque=rect(mountX-pw/2,mountY-ph,pw,ph);
-  const right=Math.max(end(cave).right,end(plaque).right),left=Math.min(cave.x,plaque.x);
-  const bottom=Math.max(end(cave).bottom,end(plaque).bottom),top=Math.min(cave.y,plaque.y);
-  // A native, invisible target includes the whole plaque and painted cave.
-  // Its touch area stays at least 44x44 CSS px whenever the host permits.
+  const pm=ABODE_MASKS.platform;
+  const platform=rect(image.x+image.w*pm.x/CITY.nativeW,image.y+image.h*pm.y/CITY.nativeH,image.w*pm.w/CITY.nativeW,image.h*pm.h/CITY.nativeH);
+  const right=Math.max(end(cave).right,end(plaque).right,end(platform).right),left=Math.min(cave.x,plaque.x,platform.x);
+  const bottom=Math.max(end(cave).bottom,end(plaque).bottom,end(platform).bottom),top=Math.min(cave.y,plaque.y,platform.y);
+  // The native focusable button includes all three registered artworks.
+  // Its box is only an accessibility/focus envelope (at least 44px where
+  // possible). Pointer input is limited to the exact SVG ink silhouettes.
   const tw=Math.min(contentW,Math.max(44,right-left)),th=Math.min(h,Math.max(44,bottom-top));
   const hit=rect(clamp((left+right-tw)/2,0,contentW-tw),clamp((top+bottom-th)/2,0,h-th),tw,th);
   const d=Math.min(clamp(ph*.095,9,12),pw*.65,ph*.23);
@@ -51,12 +55,9 @@ export function containedCityGeometry(w,h,{caveAspect=CAVE.aspect,plaqueAspect=P
   const midpoint=image.x+(CITY.gateX+CITY.deckX)*.5*scale;
   const minVisible=Math.max(0,hit.x+hit.w-w+8),maxVisible=Math.min(scrollMax,hit.x-8);
   const initialScroll=scrollMax>0?clamp(clamp(midpoint-w/2,minVisible,Math.max(minVisible,maxVisible)),0,scrollMax):0;
-  return {w,h,reserve,scale,contentW,scrollMax,initialScroll,image,matte,leftMatte,rightMatte,leftCap,rightCap,cave,plaque,hit,dot,label,fontSize:Math.max(1,Math.min(20,ph*.165,pw*.43))};
+  return {w,h,reserve,scale,contentW,scrollMax,initialScroll,image,matte,leftMatte,rightMatte,leftCap,rightCap,cave,plaque,platform,hit,dot,label,fontSize:Math.max(1,Math.min(20,ph*.165,pw*.43))};
 }
-export function withinAbode(x,y,v,offset=0){
-  if(!v||!Number.isFinite(x)||!Number.isFinite(y))return false;
-  const r=v.hit;return x+offset>=r.x&&x+offset<=r.x+r.w&&y>=r.y&&y<=r.y+r.h;
-}
+export function withinAbode(x,y,v,offset=0,ready=false){return hitAbodeArtwork(x,y,v,offset,ready)}
 
 // No browser-native scroll physics: touch deltas and keyboard navigation
 // can only change the viewport position inside the original source extent.

@@ -22,7 +22,7 @@ The game pairs a 2.5D, ink-wash presentation with a text-first interface. It is 
 
 ## Play the current build
 
-1. View the complete original painting of Quiet Reach on PC, or swipe horizontally through it on iOS/touch screens. Find the vertical **Abode** plaque on the eastern platform.
+1. View the complete original painting of Quiet Reach on PC, or swipe horizontally through it on iOS/touch screens. Find the vertical **Abode** plaque on the eastern platform. Only the visible solid sign, cave and main platform activate the entrance; transparent gaps and surrounding scenery do not.
 2. Enter the Abode and select **Cultivate** once. Mortal Realm normally earns 1 Qi per second; the temporary, explicitly labelled **TEST ×10,000** multiplier is currently enabled, so the live starting gain is 10,000 Qi per second.
 3. When you have **60 Qi**, select **Breakthrough** to advance from Mortal Realm to Qi Gathering Realm I. Continue manually through each Roman-numbered stage; costs are paid exactly and surplus is carried.
 4. Tap your avatar in the city or Abode to inspect your current realm, HP, ATK and DEF. Back returns to the same scene and does not interrupt cultivation.

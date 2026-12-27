@@ -155,10 +155,50 @@ def source_check(pg,s,fit,label):
  return shot,{'bottomSeam':bottom_seam,'greenPixels':green,'menuSamples':len(pixels),'menuMeanRGB':round(lum,2),'sideSeams':sides,'topSeamMean':seam_mean,'topSeamP95':seam_p95,'scroll':s['scroll']['x'],'maxScroll':s['scroll']['max'],'source':n,'fit':[round(v,2) for v in fit],'native':im['natural'],'cornerMAE':corners,'fullMAE':mae}
 
 def inside_button(pg,selector,mobile):
- loc=pg.locator(selector);r=loc.bounding_box();assert r,selector;x=r['x']+r['width']/2;y=r['y']+r['height']/2
+ loc=pg.locator(selector);r=(pg.locator('.abode-plaque').bounding_box() if selector=='.abode-entrance' else loc.bounding_box());assert r,selector;x=r['x']+r['width']/2;y=r['y']+r['height']/2
  assert loc.evaluate('(e,p)=>e.contains(document.elementFromPoint(...p))',[x,y]),(selector,r)
  if mobile:pg.touchscreen.tap(x,y)
  else:pg.mouse.click(x,y)
+
+def exact_hit_regression(pg,mobile,positive=False):
+ """Use original physical tap positions near the actual transparent gutter.
+ Browser touch target adjustment is not allowed to snap these onto a sign."""
+ pg.evaluate("""()=>{if(window.__alphaEntries===undefined){window.__alphaEntries=0;document.querySelector('#landscape').addEventListener('abode:enter',()=>window.__alphaEntries++)}}""")
+ start=pg.evaluate('window.__alphaEntries')
+ def click(x,y):
+  if mobile:pg.touchscreen.tap(x,y)
+  else:pg.mouse.click(x,y)
+ def point(selector,u,v,nw,nh):
+  r=pg.locator(selector).bounding_box();assert r
+  return r['x']+r['width']*u/nw,r['y']+r['height']*v/nh
+ host=pg.locator('#landscape').bounding_box()
+ samples=[]
+ for selector,coords,shape in [
+     ('.abode-plaque',[(10,400),(35,40),(365,40),(365,400),(20,700)],(400,879)),
+     ('.abode-cave',[(30,30),(100,250),(1200,30),(600,20),(10,550)],(1236,578)),
+     ('.city-original-art',[(2207,550),(2248,620),(2202,775),(1998,635),(2255,590)],(3072,1316))]:
+  for u,v in coords:
+   x,y=point(selector,u,v,*shape)
+   if not(host['x']+2<x<host['x']+host['width']-2 and host['y']+2<y<host['y']+host['height']-2):continue
+   # Some source-space gaps can be covered by another genuine artwork;
+   # assert the clear SVG negatives, not covered pieces of the original.
+   if pg.evaluate("p=>!!document.elementFromPoint(...p)?.closest('.abode-entrance')",[x,y]):continue
+   click(x,y);pg.wait_for_timeout(45)
+   assert pg.locator('#ark-app').get_attribute('data-view')=='city' and pg.evaluate('window.__alphaEntries')==start,('transparent tap was target-adjusted',selector,u,v,x,y)
+   samples.append([selector,u,v])
+ assert len(samples)>=3,('insufficient transparent samples',samples)
+ if positive:
+  # Actual clicks on the baked rock and alpha silhouettes; each must open
+  # exactly once, and Back must retain the same world registration.
+  for selector,u,v,nw,nh in [('.city-original-art',2128,685,3072,1316),('.abode-cave',618,289,1236,578),('.abode-plaque',200,400,400,879)]:
+   x,y=point(selector,u,v,nw,nh)
+   if not(host['x']+2<x<host['x']+host['width']-2 and host['y']+2<y<host['y']+host['height']-2):continue
+   assert pg.evaluate("p=>!!document.elementFromPoint(...p)?.closest('.abode-entrance')",[x,y]),(selector,u,v,'solid source not hittable')
+   prior=pg.evaluate('window.__alphaEntries');pos=position(pg)['x'];click(x,y);pg.wait_for_function("document.querySelector('#ark-app').dataset.view==='abode'&&document.querySelector('#interior-landscape').dataset.sceneAssets==='ready'",timeout=30000)
+   assert pg.evaluate('window.__alphaEntries')==prior+1
+   inside_button(pg,'#back-to-city',mobile);pg.wait_for_function("document.querySelector('#ark-app').dataset.view==='city'")
+   assert abs(position(pg)['x']-pos)<.75
+ return samples
 
 def measure(pg,label,seconds=1.15):
  a=pg.evaluate('JSON.parse(JSON.stringify(window.__qa))');time.sleep(seconds);b=pg.evaluate('JSON.parse(JSON.stringify(window.__qa))');d={k:b[k]-a[k] for k in a if k!='long'};d['long']=b['long'][len(a['long']):];print('IDLE',label,d,flush=True)
@@ -198,10 +238,11 @@ def run(browser,label,w,h,dpr,touch,safe,simulate=0):
   idle=measure(pg,label);after=snapshot(pg);shot2=Image.open(io.BytesIO(pg.screenshot(scale='css'))).convert('RGB');x,y,ww,hh=fit;hx,hy,hw,hh=s['host'];region=(math.ceil(max(x,hx)),math.ceil(max(y,hy)),math.floor(min(x+ww,hx+hw)),math.floor(min(y+hh,hy+hh)));changed=ImageChops.difference(shot.crop(region),shot2.crop(region)).getbbox();assert changed is None,('old phase overrides still change city pixels',label,changed)
   s,hit=bring_abode(pg,cdp,touch);bw,bh=hit['box'][2:];assert min(bw,bh)>=43
   if touch and s['scroll']['max']>100:
-   xx,yy,ww,hh=hit['box'];direction=1 if s['scroll']['x']<s['scroll']['max']-80 else -1
+   p=pg.locator('.abode-plaque').bounding_box();xx,yy,ww,hh=p['x'],p['y'],p['width'],p['height'];direction=1 if s['scroll']['x']<s['scroll']['max']-80 else -1
    g=swipe(pg,cdp,s,direction,distance=90,anchor=(xx+ww/2,yy+hh/2));assert snapshot(pg)['view']=='city' and abs(g['delta'])>5,('plaque hijacks swipe',g)
    proof['plaqueSwipe']=g;s,hit=bring_abode(pg,cdp,touch)
-  navStart=s['scroll']['x'];selector='#'+hit['id'] if hit['id'] else '.abode-entrance'
+  proof['transparentHits']=exact_hit_regression(pg,touch,positive=label in ('desktop','phone','small','short-pc'))
+  s=snapshot(pg);navStart=s['scroll']['x'];selector='#'+hit['id'] if hit['id'] else '.abode-entrance'
   def hidden_rotation():
    pg.set_viewport_size({'width':844,'height':390});pg.evaluate("()=>{for(const[k,v]of Object.entries({t:0,r:44,b:21,l:44}))document.documentElement.style.setProperty('--safe-'+k,v+'px')}")
    pg.wait_for_timeout(220);assert snapshot(pg)['scroll']['max']<=1
@@ -218,6 +259,7 @@ def run(browser,label,w,h,dpr,touch,safe,simulate=0):
   if label=='phone':hidden_rotation()
   inside_button(pg,'#back-from-character',touch);pg.wait_for_function("document.querySelector('#ark-app').dataset.view==='city'",timeout=10000);returned=snapshot(pg)
   assert abs(returned['scroll']['x']-navStart)<.75,('character reset scroll',label,navStart,returned);proof['characterScroll']=[navStart,returned['scroll']['x']]
+  if label=='phone':proof['transparentAfterHiddenRotation']=exact_hit_regression(pg,touch)
   if label=='phone':
    pg.set_viewport_size({'width':844,'height':390});pg.evaluate("()=>{for(const[k,v]of Object.entries({t:0,r:44,b:21,l:44}))document.documentElement.style.setProperty('--safe-'+k,v+'px')}")
    pg.wait_for_timeout(200);rot=snapshot(pg);rf=verify_layout(rot,True,prior=True);_,rotProof=source_check(pg,rot,rf,'phone-rotate');proof['rotation']=rotProof

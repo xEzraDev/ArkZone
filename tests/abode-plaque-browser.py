@@ -39,7 +39,7 @@ def anchor(v,onscreen=True):
     assert abs(box[2]/box[3]-400/879)<.006,('distorted art',v)
     near(center(box)[0],center(c)[0]);near(box[1]+box[3],c[1]+c[3]*.045)
     near(l[0],box[0]+box[2]*.20);near(l[1],box[1]+box[3]*.16);near(l[2],box[2]*.60);near(l[3],box[3]*.72)
-    assert min(v['hit'][2:])>=44 and v['size']>=6,('unreadable sign or undersized touch area',v)
+    assert min(v['hit'][2:])>=44 and v['size']>=6,('unreadable sign or undersized accessible focus envelope',v)
     for i,glyph in enumerate(v['glyphs']):
         x,y=center(glyph['box']);near(x,center(box)[0]);near(y,l[1]+(i+.5)*l[3]/5,1.2)
     if onscreen:
@@ -119,11 +119,16 @@ def run(browser,label,w,h,renderer,phase):
         target={'desktop':(1366,768),'phone':(430,932),'small-phone':(390,844),'compact':(844,390)}[label]
         pg.set_viewport_size({'width':target[0],'height':target[1]})
         pg.wait_for_timeout(350);resized=show(pg);result['resize']=anchor(resized)
-        # A narrow visible tablet is still at least 44px wide as a hit target.
-        # Tap just inside that minimum width rather than relying on the label.
-        x,y=center(resized['hit']);x+=21.5
-        hit=pg.evaluate("([x,y])=>document.querySelector('.abode-entrance')===document.elementFromPoint(x,y)", [x,y])
-        assert hit,('plaque covered',x,y,resized)
+        # The native button keeps its keyboard focus envelope. Pointer
+        # input, however, must hit the actual solid artwork, never padding.
+        px,py,pw,ph=resized['plaque'];blank=(px+pw*.025,py+ph*.50)
+        assert not pg.evaluate("p=>!!document.elementFromPoint(...p)?.closest('.abode-entrance')",blank),('transparent gutter steals hit',blank)
+        if mobile:pg.touchscreen.tap(*blank)
+        else:pg.mouse.click(*blank)
+        pg.wait_for_timeout(120);assert pg.locator('#ark-app').get_attribute('data-view')=='city','transparent gutter entered Abode'
+        x,y=center(resized['plaque'])
+        hit=pg.evaluate("p=>!!document.elementFromPoint(...p)?.closest('.abode-entrance')",[x,y])
+        assert hit,('solid plaque covered',x,y,resized)
         if mobile:pg.touchscreen.tap(x,y)
         else:pg.mouse.click(x,y)
         pg.wait_for_function("document.querySelector('#ark-app').dataset.view==='abode' && document.querySelector('#interior-landscape').dataset.sceneAssets==='ready'",timeout=25000)
