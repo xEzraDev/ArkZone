@@ -30,7 +30,7 @@ test('required art exists and covers both scenes, transparent frame, actions, an
 test('the exact standing character is an optional lossless RGBA release asset, not city startup art',async()=>{
   assert.deepEqual(OPTIONAL_ART,['art/character/standing.webp']);
   assert.equal(REQUIRED_ART.length,15);assert.ok(!REQUIRED_ART.includes(OPTIONAL_ART[0]));
-  assert.deepEqual(RELEASE_ART,[...REQUIRED_ART,...OPTIONAL_ART]);assert.equal(new Set(RELEASE_ART).size,16);
+  assert.deepEqual(RELEASE_ART,[...REQUIRED_ART,...OPTIONAL_ART,'art/vfx/divine-atlas.png','art/vfx/meditator-guard.png']);assert.equal(new Set(RELEASE_ART).size,18);
   const b=await readFile(new URL('../public/'+OPTIONAL_ART[0],import.meta.url));
   assert.equal(b.length,459890);assert.equal(createHash('sha256').update(b).digest('hex'),'9db34bd99fd9b62f6e29c06420707975563a37438a3bcdbc8c1195a1d4071010');
   assert.equal(b.toString('ascii',8,16),'WEBPVP8L');assert.equal(b[20],0x2f);const size=b.readUInt32LE(21);

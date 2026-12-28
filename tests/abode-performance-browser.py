@@ -2,8 +2,8 @@
 
 The low-end device hints and high device pixel ratio are emulated; headless
 Chromium's explicit gpuQA fixture exercises the WebGL path, NOT a physical
-low-end GPU benchmark. The active-only QA variant permits a software GL
-context but uses the same lazy paid-effect lifecycle as production. Production-default software caveat handling is tested
+low-end GPU benchmark. The live-effect QA variant also checks that paid animation reuses the tiny idle
+Dantian context and returns to its resting crop. Production-default software caveat handling is tested
 separately without the QA flag. Engine progression is untouched (only its real
 clock is injected into an in-memory bundle, retaining live TEST income).
 """
@@ -75,14 +75,14 @@ def run(browser,label,gpu,active_only,files,out):
     pg.route(URL+'**',route)
     try:
         pg.goto(URL+'?'+('gpuQA=1' if gpu else '')+('&interiorActiveOnly=1' if active_only else ''));pg.wait_for_function("document.querySelector('#asset-loader').hidden&&document.querySelector('#landscape').dataset.sceneAssets==='ready'",timeout=45000)
-        enter(pg);expected='three' if gpu and not active_only else 'paint';pg.wait_for_function("r=>document.querySelector('#interior-landscape').dataset.renderer===r",arg=expected,timeout=30000)
+        enter(pg);expected='three' if gpu else 'paint';pg.wait_for_function("r=>document.querySelector('#interior-landscape').dataset.renderer===r",arg=expected,timeout=30000)
         mode='webgl' if gpu else 'canvas2d';pg.wait_for_function("r=>document.querySelector('.qi-gauge').dataset.qiRenderer===r",arg=mode,timeout=20000)
         v=state(pg);assert v['tier']==v['qiTier']=='low' and float(v['dpr'])<=1.001 and float(v['qiDpr'])<=1.001,v
         assert abs(v['character']['width']/v['character']['height']-530/580)<.002,v
         assert v['test']=='true' and v['qi']==0,v
         if gpu:assert v['maskBytes']==1664*104,v
-        if gpu and not active_only:
-            assert 0<v['interiorPixels']<v['host']['width']*v['host']['height']*.5,v
+        if gpu:
+            assert 0<v['interiorPixels']<v['host']['width']*v['host']['height']*.02,v
         else:assert not v['interior'],('resting production compositor must not allocate custom GL',v)
         init=pg.evaluate('window.__perf.contexts');assert init and all(x['power']=='low-power' and x['caveat']==(not gpu) for x in init),init
         idle=counters(pg)
@@ -100,22 +100,23 @@ def run(browser,label,gpu,active_only,files,out):
         # and fleck assertions ensure a static idle frame wasn't faked.
         raf_rate=full['raf']*1000/full['elapsed'];assert raf_rate<24,('low-end RAF budget regressed',raf_rate,full)
         assert full[layer].get('fluid',0)==0 and full['clears'].get('particles',0)==0,('settled material still repaints',full)
-        if active_only or not gpu:
-            assert idle['raf']==0 and full['raf']==0,('production rest should not poll RAF',idle,full)
-            assert full['draws'].get('interior',0)==0,full
+        # One tiny, independently visible Dantian is sampled at 12 Hz on low
+        # quality. Do not count this as idle gameplay simulation or a Qi redraw.
+        assert full['raf']*1000/full['elapsed'] < 24, full
+        if gpu:assert 0<full['draws'].get('interior',0)<=math.ceil(full['elapsed']*.02),full
+        else:assert full['draws'].get('interior',0)==0,full
         paid=None
         if active_only:
             before_requests=len(pg.evaluate('window.__perf.contexts'));before_draws=pg.evaluate('window.__perf.draws.interior||0')
             pg.get_by_role('button',name='Breakthrough',exact=True).click()
             pg.wait_for_function("document.querySelector('#interior-landscape').dataset.breakthroughRenderer==='three'",timeout=2500)
             active=state(pg);assert active['qi']==9940 and active['interiorPixels']>1 and active['renderer']=='three',active
-            assert len(pg.evaluate('window.__perf.contexts'))>before_requests
-            pg.wait_for_function("document.querySelector('#interior-landscape').dataset.breakthroughVfx==='idle'&&document.querySelector('#interior-landscape').dataset.renderer==='paint'",timeout=3000)
-            rest=state(pg);assert rest['qi']==9940 and rest['interiorPixels']<=4,rest
+            assert len(pg.evaluate('window.__perf.contexts'))==before_requests
+            pg.wait_for_function("document.querySelector('#interior-landscape').dataset.breakthroughVfx==='idle'&&document.querySelector('#interior-landscape').dataset.renderer==='three'",timeout=9000)
+            rest=state(pg);assert rest['qi']==9940 and 0<rest['interiorPixels']<=v['interiorPixels']+150,rest
             assert pg.evaluate('window.__perf.draws.interior||0')>before_draws,'paid scene never actually rendered'
             pg.wait_for_timeout(700)
-            quiet=counters(pg);assert quiet['raf']==0 and quiet['draws'].get('interior',0)==0 and quiet['draws'].get('fluid',0)==0,quiet
-            pg.wait_for_function("!document.querySelector('.interior-webgl')",timeout=4500)
+            quiet=counters(pg);assert quiet['raf']*1000/quiet['elapsed']<24 and quiet['draws'].get('fluid',0)==0,quiet
             paid={'active':active,'rest':rest,'quiet':quiet,'retired':state(pg)}
         pg.get_by_role('button',name='Back to city').click();hidden=state(pg)
         assert hidden['view']=='city' and hidden['fluid']['buffer'][0]*hidden['fluid']['buffer'][1]<=1 and hidden['particle']['buffer'][0]*hidden['particle']['buffer'][1]<=1,hidden

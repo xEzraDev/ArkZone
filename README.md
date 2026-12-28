@@ -47,7 +47,7 @@ The game pairs a 2.5D, ink-wash presentation with a text-first interface. It is 
 | World exploration | Playable | Complete original static painting, full fit on PC, bounded horizontal swipe on touch, no day/night cycle, world-anchored Abode |
 | Cultivation | Playable | Passive Qi, a transparent progression gauge, 80 manual transitions across Mortal and eight ten-stage cultivation realms (81 states) |
 | Character attributes | Playable | Original standing cultivator portrait, read-only HP / ATK / DEF; paid realm advances grow attributes and restore HP |
-| Presentation | Playable | Static DOM scenery, compositor breathing, optional hardware WebGL breakthrough and Qi effects, responsive HUD and reduced-motion support |
+| Presentation | Playable | Static DOM scenery, compositor breathing, Unity-authored Dantian and breakthrough VFX, hardware WebGL with a Canvas fallback, Qi effects, responsive HUD and reduced-motion support |
 | Real-time auto-combat | Engine prototype | Repeated monster encounters; voluntary retreat banks pending loot, defeat forfeits unbanked loot |
 | Martial mastery | Engine prototype | Sword mastery from level 1 to 100, rank bonuses and the Sword Saint title |
 | Gathering & crafting | Engine prototype | Herbs, food, alchemy and equipment forging |
@@ -170,3 +170,7 @@ The city and portrait cave paintings supplied by the project owner are included 
 ---
 
 **ArkZone** · Cultivate. Ascend. Forge your own path.
+
+## Unity effects in the web game
+
+Unity is the effects workshop; this repository is the playable browser game. No Unity player or WebGL game download is required. See [how the Abode effects are imported, positioned and tested](documentation/UNITY-WEB-VFX.md).

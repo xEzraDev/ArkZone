@@ -652,3 +652,15 @@ button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:tran
  .realm-tag,.spirit-stones-resource,#hud-spirit-stones{color:CanvasText;text-shadow:none}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+/* One registered rig breathes as a single compositor layer. All effect
+   surfaces are transparent; the approved figure remains a DOM image. */
+.interior-vfx-rig{overflow:visible;transform-origin:50% 99.5%;pointer-events:none}
+.interior-vfx-rig>*{position:absolute;pointer-events:none;user-select:none}
+.interior-vfx-rig>.interior-meditator{inset:0;width:100%;height:100%;display:block}
+.interior-vfx-rig>.interior-webgl,.interior-unity-canvas{inset:auto;max-width:none;display:block}
+.interior-vfx-rig [hidden]{display:none!important}
+.interior-dom-divine{inset:0;overflow:visible;--divine-tone:174 179 183}
+.interior-dom-core,.interior-dom-wing{position:absolute;pointer-events:none;border-radius:50%}
+.interior-dom-core{background:radial-gradient(circle at 46% 44%,#fff9 0%,rgb(var(--divine-tone)/.35) 14%,transparent 35%,rgb(var(--divine-tone)/.3) 66%,transparent 75%)}
+.interior-dom-wing{background:radial-gradient(ellipse at center,transparent 50%,rgb(var(--divine-tone)/.35) 58%,transparent 63%,rgb(var(--divine-tone)/.6) 69%,transparent 73%)}

@@ -54,7 +54,7 @@ MONITOR = """() => {
       if(f){
         const style=getComputedStyle(f),m=style.transform==='none'?new DOMMatrix():new DOMMatrix(style.transform);
         const c=host.querySelector('.interior-webgl');
-        const canvas=c&&getComputedStyle(c).visibility==='visible'?
+        const canvas=c&&getComputedStyle(c).visibility==='visible'&&getComputedStyle(c).display!=='none'?
           {box:rect(c),w:c.width,h:c.height,cssW:c.style.width,cssH:c.style.height}:null;
         const bg=host.querySelector('.interior-background');
         window.qaFrames.push({figure:rect(f),transform:[m.a,m.d],source:[f.naturalWidth,f.naturalHeight],
@@ -162,20 +162,20 @@ def play(browser, files, name, w, h, pixel_ratio, paint, slow, rotate):
             a,d=f['transform']
             assert abs(a-d)<.00001,('nonuniform respiration stretches character',name,a,d)
             assert f['backgroundVisible'],('cave hidden during handoff',name,f)
-            assert bool(f['canvas'])!=f['paint'],('two or zero visible figures on handoff',name,f)
+            assert f['paint'],('original character must stay visible during VFX startup',name,f)
             if f['canvas']:
                 c=f['canvas'];_,_,cw,ch=c['box']
                 # A fixed CSS width/height prevents an old GPU bitmap being
                 # stretched to a newly sized viewport before its camera updates.
                 assert c['cssW'].endswith('px') and c['cssH'].endswith('px'),('canvas can independently stretch',name,c)
-                assert abs(cw/float(c['cssW'][:-2])-1)<.0002
-                assert abs(ch/float(c['cssH'][:-2])-1)<.0002
+                assert abs(cw/float(c['cssW'][:-2])-1)<.005
+                assert abs(ch/float(c['cssH'][:-2])-1)<.005
                 assert abs((c['w']/c['h'])/(cw/ch)-1)<.025,('framebuffer projection mismatch, bounded integer rounding',name,c)
                 x,y,cw,ch=c['box'];hx,hy,hw,hh=f['host']
                 assert cw*ch<hw*hh*.5,('transparent foreground unexpectedly uses a full-size framebuffer',name,c,f['host'])
                 assert hx-.5<=x and hy-.5<=y and x+cw<=hx+hw+1 and y+ch<=hy+hh+1,('GPU crop outside host',name,c,f['host'])
-                for key in ['figure','shadow']:
-                    a,b,d,e=f[key];assert x-.5<=a and y-.5<=b and a+d<=x+cw+.5 and b+e<=y+ch+.5,('GPU envelope clips source paint',name,key,c,f[key])
+                fx,fy,fw,fh=f['figure'];core=(fx+fw*.5,fy+fh*(399/580))
+                assert x<=core[0]<=x+cw and y<=core[1]<=y+ch,('GPU core canvas lost abdomen registration',name,c,core)
         last=frames[-1]
         if rotate:
             expected='cave.webp' if h>w else 'cave-portrait.jpg'

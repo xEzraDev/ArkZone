@@ -28,17 +28,17 @@ def built_files():
 
 
 PROBE="""(dom)=>{Object.defineProperty(navigator,'deviceMemory',{configurable:true,get:()=>2});Object.defineProperty(navigator,'hardwareConcurrency',{configurable:true,get:()=>4});window.__fxQiClock=0;window.__fxStats={glRequests:0,raf:0,draws:0};
-const ctx=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(k,...a){if(String(k).includes('webgl'))window.__fxStats.glRequests++;if(dom&&k==='2d'&&this.classList.contains('interior-breakthrough-fx'))return null;return ctx.call(this,k,...a)};
+const ctx=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(k,...a){if(String(k).includes('webgl'))window.__fxStats.glRequests++;if(dom&&k==='2d'&&this.classList.contains('interior-unity-canvas'))return null;return ctx.call(this,k,...a)};
 const raf=requestAnimationFrame.bind(window);window.requestAnimationFrame=f=>raf(t=>{window.__fxStats.raf++;return f(t)});
-for(const C of [WebGLRenderingContext,WebGL2RenderingContext])for(const m of ['drawElements','drawArrays']){const f=C.prototype[m];if(f)C.prototype[m]=function(...a){if(this.canvas.classList.contains('interior-webgl'))window.__fxStats.draws++;return f.apply(this,a)}}
+for(const C of [window.WebGLRenderingContext,window.WebGL2RenderingContext].filter(Boolean))for(const m of ['drawElements','drawArrays']){const f=C.prototype[m];if(f)C.prototype[m]=function(...a){if(this.canvas.classList.contains('interior-webgl'))window.__fxStats.draws++;return f.apply(this,a)}}
 }"""
 
 
 def state(pg):
     return pg.evaluate("""()=>{const h=document.querySelector('#interior-landscape'),f=h.querySelector('.interior-meditator'),g=document.querySelector('.qi-gauge'),q=document.querySelector('#qi-progress'),b=document.querySelector('[data-action=breakthrough]');
-    const box=n=>{if(!n)return null;const r=n.getBoundingClientRect();return [r.x,r.y,r.width,r.height]};const gpu=h.querySelector('.interior-webgl'),nodes=[...h.querySelectorAll('.interior-breakthrough-fx,.interior-breakthrough-seal')];
+    const box=n=>{if(!n)return null;const r=n.getBoundingClientRect();return [r.x,r.y,r.width,r.height]};const gpu=h.querySelector('.interior-webgl'),nodes=[...h.querySelectorAll('.interior-vfx-rig>canvas,.interior-dom-divine')].filter(n=>getComputedStyle(n).display!=='none'&&getComputedStyle(n).visibility==='visible');
     return {view:document.querySelector('#ark-app').dataset.view,realm:document.querySelector('#record-realm').textContent,qi:Number(document.querySelector('#session-qi').dataset.value),currency:Number(document.querySelector('#hud-spirit-stones').dataset.value),rate:Number(document.querySelector('#qi-rate').dataset.value),required:Number(q.dataset.requiredQi),test:document.querySelector('#ark-app').dataset.qiTestMode,
-    effect:h.dataset.breakthroughVfx,seq:Number(h.dataset.breakthroughSequence||0),mode:h.dataset.breakthroughRenderer,buffer:Number(h.dataset.breakthroughBufferPixels),gpuPixels:Number(h.dataset.gpuBufferPixels||0),renderer:h.dataset.renderer,aspect:f?f.naturalWidth/f.naturalHeight:0,host:box(h),figure:box(f),shadow:box(h.querySelector('.interior-shadow')),cave:box(h.querySelector('.interior-background')),gauge:box(g),panel:box(document.querySelector('#cultivation-panel')),button:box(b),gpu:box(gpu),nodes:nodes.map(n=>({box:box(n),size:[n.width||0,n.height||0],pointer:getComputedStyle(n).pointerEvents,visible:getComputedStyle(n).visibility,layer:n.dataset.layer})),stats:window.__fxStats,ready:!b.hidden};}""")
+    core:h.dataset.dantian,coreMode:h.dataset.dantianRenderer,tier:Number(h.dataset.dantianTier),unityAssets:h.dataset.unityVfxAssets,effect:h.dataset.breakthroughVfx,seq:Number(h.dataset.breakthroughSequence||0),mode:h.dataset.breakthroughRenderer,buffer:Number(h.dataset.breakthroughBufferPixels),gpuPixels:Number(h.dataset.gpuBufferPixels||0),renderer:h.dataset.renderer,aspect:f?f.naturalWidth/f.naturalHeight:0,host:box(h),figure:box(f),shadow:box(h.querySelector('.interior-shadow')),cave:box(h.querySelector('.interior-background')),gauge:box(g),panel:box(document.querySelector('#cultivation-panel')),button:box(b),gpu:box(gpu),nodes:nodes.map(n=>({box:box(n),size:[n.width||0,n.height||0],pointer:getComputedStyle(n).pointerEvents,visible:getComputedStyle(n).visibility,layer:n.dataset.layer})),stats:window.__fxStats,ready:!b.hidden};}""")
 
 
 def enter(pg):
@@ -68,13 +68,44 @@ def bounded(s):
     x,y,w,h=s['host'];f=s['figure'];assert abs(f[2]/f[3]-530/580)<.002,s
     assert s['currency']==0 and s['test']=='true',s
     assert s['buffer']>=0 and s['buffer']<=2*w*h+2,('excess visual buffer',s)
-    for n in s['nodes']:
-        xx,yy,ww,hh=n['box'];assert n['pointer']=='none' and xx>=x-2 and yy>=y-2 and xx+ww<=x+w+2 and yy+hh<=y+h+2,n
-    if s['mode']=='three':
-        xx,yy,ww,hh=s['gpu'];assert xx>=x-1 and yy>=y-1 and xx+ww<=x+w+1 and yy+hh<=y+h+1,s
-        assert not s['nodes'] and s['buffer']==s['gpuPixels'],s
-    if s['mode']=='canvas2d':assert len(s['nodes'])==2 and s['buffer']>0 and set(n['layer'] for n in s['nodes'])=={'rear','front'},s
-    if s['mode']=='dom':assert len(s['nodes'])==2 and s['buffer']==0,s
+    assert s['unityAssets']=='ready' and s['core']=='idle' and len(s['nodes'])==1,s
+    n=s['nodes'][0];assert n['pointer']=='none',s
+    if s['mode'] in ('three','canvas2d'):
+        assert s['mode']==s['coreMode'] and n['size'][0]*n['size'][1]==s['buffer']>0,s
+    if s['mode']=='dom':assert s['buffer']==0 and s['coreMode']=='dom',s
+
+
+def mask_audit(pg,s,out,path):
+    """Compare two compositor screenshots of the same pose/clock. Disable only the
+    VFX overlay for the reference, never the underlying original body or cave."""
+    # Pause compositor breathing only during a reference pair (Playwright's
+    # clock virtualizes JS, but compositor-driven Web Animations use real time).
+    reg=pg.add_style_tag(content='*,*::before,*::after{animation-play-state:paused!important;transition-duration:0s!important}.interior-vfx-rig{transform:translateZ(0) scale(1.002)!important}.interior-vfx-rig>canvas,.interior-dom-divine{will-change:opacity!important}')
+    style=pg.add_style_tag(content='.interior-vfx-rig>canvas,.interior-dom-divine{opacity:.0001!important}')
+    baseline=np.asarray(Image.open(io.BytesIO(pg.screenshot(scale='css'))).convert('RGB'),dtype=np.int16)
+    repeat=np.asarray(Image.open(io.BytesIO(pg.screenshot(scale='css'))).convert('RGB'),dtype=np.int16)
+    style.evaluate('e=>e.remove()')
+    sample=capture(pg,out/path)
+    f=state(pg)['figure']
+    reg.evaluate('e=>e.remove()')
+    Image.fromarray(baseline.astype('uint8')).save(out/path.replace('.png','-reference.png'))
+    d=np.max(np.abs(sample-baseline),axis=2)
+    yy,xx=np.indices(d.shape);u=(xx+.5-f[0])*530/f[2];v=(yy+.5-f[1])*580/f[3]
+    orig=np.asarray(Image.open(ROOT/'public/art/interior/meditator.webp').convert('RGBA'))[:,:,3];ok=(u>=0)&(u<530)&(v>=0)&(v<580)
+    alpha=np.where(ok,orig[np.clip(v.astype(int),0,579),np.clip(u.astype(int),0,529)],0)
+    # Radius30 is the native artwork bound. Add 2 CSS samples for composite
+    # linear reconstruction; interior, including antialias, is audited separately.
+    core=np.hypot(u-265,v-399)<(30+2*530/f[2])
+    hx,hy,hw,hh=s['host'];inside=(yy>=hy+2)&(yy<hy+hh-2)&(xx>=hx+2)&(xx<hx+hw-2)
+    px,py,pw,ph=s['panel'];hud=(xx>=px)&(xx<px+pw)&(yy>=py)&(yy<py+ph)
+    protected=inside&(~hud)&(~core)&(alpha>0)
+    realroi=inside&(~hud)&(~core)
+    change=(d>2)
+    m={'referenceDrift':int(((np.abs(baseline-repeat).max(2)>2)&protected).sum()),'core':int((change&inside&core).sum()),'peak':int(d[core].max()) if core.any() else 0,'bodyChanges':int((change&protected).sum()),'bodyAudited':int(protected.sum()),'hardBodyChanges':int((change&protected&(alpha>=250)).sum()),'edgeChanges':int((change&protected&(alpha<250)).sum()),'rear':int((change&realroi&(alpha==0)).sum()),'hudChanges':int((change&hud).sum())}
+    if m['bodyChanges']:
+        sel=change&protected; cy,cx=np.where(sel);worst=np.argsort(-d[sel])[:12]
+        m.update(figure=f,camera=s['host'],edgeExamples=[[int(cx[i]),int(cy[i]),round(float(u[cy[i],cx[i]]),1),round(float(v[cy[i],cx[i]]),1),int(alpha[cy[i],cx[i]]),int(d[cy[i],cx[i]])] for i in worst])
+    return m
 
 
 def compare(base,sample,s):
@@ -82,6 +113,7 @@ def compare(base,sample,s):
     # cave's outer margin cannot be caused by breathing or numeric labels.
     yy,xx=np.indices(base.shape[:2]);f=s['figure'];h=s['host'];
     boxes=[s['gpu']] if s['mode']=='three' else [n['box'] for n in s['nodes']]
+    if s['mode']=='dom':boxes=[s['host']]  # DOM wings extend outside the figure-sized cosmetic wrapper.
     roi=np.zeros(xx.shape,dtype=bool)
     for x,y,w,hh in boxes:roi|=(xx>=x)&(xx<x+w)&(yy>=y)&(yy<y+hh)
     for x,y,w,hh in [f,s['shadow'],s['panel']]:roi&=~((xx>=x-4)&(xx<x+w+4)&(yy>=y-4)&(yy<y+hh+4))
@@ -94,16 +126,16 @@ def showcase(pg,label,kind,seq,expected,startqi,base,out):
     click_button(pg,'Breakthrough');s=state(pg);assert s['seq']==seq and s['effect']==kind and s['qi']==startqi-expected,s
     # Advance only actual browser callbacks. Screenshots capture composited
     # frames at the selected times, rather than asking an authoring helper.
-    duration=1860 if kind=='major' else 940
+    duration=4500 if kind=='major' else 2400
     reduced=pg.evaluate("matchMedia('(prefers-reduced-motion: reduce)').matches")
-    times=[120,260] if reduced else ([240,650,1120] if kind=='major' else [160,380,660]);prev=0;frames=[]
+    times=[180,500] if reduced else ([440,1680,2870,3830] if kind=='major' else [220,820,1410,2050]);prev=0;frames=[]
     for t in times:
         pg.clock.run_for(t-prev);prev=t;s=state(pg);assert s['seq']==seq and s['effect']==kind,s;bounded(s)
-        frame=capture(pg,out/f'{label}-{kind}-{t}.png');m=compare(base,frame,s);frames.append({'time':t,'pixels':m,'state':s})
+        frame=capture(pg,out/f'{label}-{kind}-{t}.png');m=compare(base,frame,s);ap=mask_audit(pg,s,out,f'{label}-{kind}-{t}-isolated.png');frames.append({'time':t,'pixels':m,'alpha':ap,'state':s});assert ap['hardBodyChanges']==0 and ap['edgeChanges']==0,(label,kind,t,ap)
     assert max(v['pixels']['changed'] for v in frames)>=max(8,int(s['figure'][2]*s['figure'][3]*.002)),('no scene-scale visible aura',label,kind,frames)
     # A native real breakout is paid exactly once. The authoritative new
     # ratio remains valid and no transient decoration steals the hitbox.
-    pg.clock.run_for(((620 if kind=='major' else 420) if reduced else duration)+170-prev);end=state(pg);assert end['effect']=='idle' and end['mode']=='none' and end['buffer']==0 and not end['nodes'] and end['seq']==seq,end
+    pg.clock.run_for(((1150 if kind=='major' else 850) if reduced else duration)+170-prev);end=state(pg);assert end['effect']=='idle' and end['mode']=='none' and end['buffer']==0 and end['core']=='idle' and end['tier']==1 and end['seq']==seq,end
     return frames,end
 
 
@@ -117,6 +149,8 @@ def run(browser,label,w,h,gpu,dom,reduced,files,out):
     try:
         pg.goto(URL+'?scenePhase=.5'+('&gpuQA=1' if gpu else '&sceneRenderer=paint&qiRenderer=canvas2d'));pg.wait_for_function("document.querySelector('#asset-loader').hidden&&document.querySelector('#landscape').dataset.sceneAssets==='ready'",timeout=45000)
         enter(pg);pg.wait_for_function("r=>document.querySelector('#interior-landscape').dataset.renderer===r",arg='three' if gpu else 'paint',timeout=30000)
+        pg.wait_for_function("m=>document.querySelector('#interior-landscape').dataset.dantianRenderer===m",arg='three' if gpu else 'dom' if dom else 'canvas2d',timeout=25000);idle=state(pg);assert idle['realm']=='Mortal Realm' and idle['qi']==idle['tier']==0 and idle['core']=='idle',idle
+        cold=mask_audit(pg,idle,out,f'{label}-mortal-idle.png');assert cold['core']>0 and cold['rear']==0 and cold['bodyChanges']==0,(label,cold)
         click_button(pg,'Cultivate');pg.evaluate('window.__fxQiClock=1000;window.dispatchEvent(new Event("pageshow"))');pg.wait_for_function("Number(document.querySelector('#session-qi').dataset.value)===10000&&document.querySelector('.qi-gauge').dataset.qiEffect==='idle'",timeout=20000)
         pg.clock.pause_at(datetime.fromtimestamp((pg.evaluate('Date.now()')+1000)/1000,tz=timezone.utc))
         before=state(pg);assert before['realm']=='Mortal Realm' and before['effect']=='idle' and before['ready'] and before['required']==60,before
@@ -137,24 +171,24 @@ def run(browser,label,w,h,gpu,dom,reduced,files,out):
             pg.set_viewport_size({'width':h,'height':w});pg.clock.run_for(150);rot=state(pg);assert rot['seq']==4 and rot['effect']=='minor',rot;bounded(rot)
             capture(pg,out/f'{label}-rotated.png')
         if gpu:
-            pg.locator('.interior-webgl').evaluate("c=>{const gl=c.getContext('webgl2');gl.getExtension('WEBGL_lose_context').loseContext()}");pg.clock.run_for(120);lost=state(pg);assert lost['seq']==4 and lost['effect']=='minor' and lost['mode']=='canvas2d',lost;bounded(lost)
+            pg.locator('.interior-webgl').evaluate("c=>{const gl=c.getContext('webgl2');gl.getExtension('WEBGL_lose_context').loseContext()}");pg.clock.run_for(300);lost=state(pg);assert lost['seq']==4 and lost['effect']=='minor' and lost['mode']=='canvas2d',lost;bounded(lost)
             capture(pg,out/f'{label}-context-loss.png')
         # Hidden document cancels the effect and all temporary buffers. No
         # re-entry, visibility restoration or old receipt can replay it.
-        pg.evaluate("Object.defineProperty(document,'hidden',{configurable:true,get:()=>true});document.dispatchEvent(new Event('visibilitychange'))");hidden=state(pg);assert hidden['effect']=='idle' and hidden['buffer']==0 and not hidden['nodes'],hidden
+        pg.evaluate("Object.defineProperty(document,'hidden',{configurable:true,get:()=>true});document.dispatchEvent(new Event('visibilitychange'))");hidden=state(pg);assert hidden['effect']=='idle' and hidden['buffer']==0 and hidden['core']=='hidden',hidden
         pg.evaluate("delete document.hidden;document.dispatchEvent(new Event('visibilitychange'))");pg.clock.run_for(250);assert state(pg)['effect']=='idle'
         # Active new paid effect is also cancelled by real navigation.
         click_button(pg,'Breakthrough');pg.clock.run_for(90);assert state(pg)['seq']==5 and state(pg)['effect']=='minor';click_button(pg,'Back to city');pg.clock.run_for(120);assert state(pg)['effect']=='idle' and state(pg)['buffer']==0
-        pg.clock.resume();enter(pg);pg.wait_for_timeout(110);returned=state(pg);assert returned['effect']=='idle' and returned['seq']==5 and returned['buffer']==0 and not returned['nodes'] and returned['currency']==0,returned
+        pg.clock.resume();enter(pg);pg.wait_for_timeout(110);returned=state(pg);assert returned['effect']=='idle' and returned['seq']==5 and returned['buffer']==0 and returned['core']=='idle' and returned['currency']==0,returned
         assert not errors,errors
-        result={'before':before,'major':major,'minor':minor,'after':end,'rotation':rot,'contextLoss':lost,'hidden':hidden,'returned':returned};print('PASS',label,'major',[(f['time'],f['pixels']['changed']) for f in major],'minor',[(f['time'],f['pixels']['changed']) for f in minor],'crop',before['gpuPixels'],'peak',max(f['state']['buffer'] for f in major+minor),'contexts',before['stats']['glRequests'],end['stats']['glRequests'],flush=True)
+        result={'cold':cold,'idle':idle,'before':before,'major':major,'minor':minor,'after':end,'rotation':rot,'contextLoss':lost,'hidden':hidden,'returned':returned};print('PASS',label,'major',[(f['time'],f['pixels']['changed']) for f in major],'minor',[(f['time'],f['pixels']['changed']) for f in minor],'crop',before['gpuPixels'],'peak',max(f['state']['buffer'] for f in major+minor),'contexts',before['stats']['glRequests'],end['stats']['glRequests'],flush=True)
         # Readable contact sheet of actual composited frames; full originals
         # stay beside it in the explicitly selected private evidence folder.
         thumbs=[]
         for fx in major+minor:
             kind=fx['state']['effect'];im=Image.open(out/f"{label}-{kind}-{fx['time']}.png").convert('RGB');im.thumbnail((390,340));thumbs.append((im,f"{kind}  {fx['time']} ms"))
-        tw,th=max(i.width for i,_ in thumbs),max(i.height for i,_ in thumbs)+25;sheet=Image.new('RGB',(tw*3,th*2),(22,25,25));draw=ImageDraw.Draw(sheet)
-        for i,(im,title) in enumerate(thumbs):x=tw*(i%3);y=th*(i//3);sheet.paste(im,(x+(tw-im.width)//2,y+22));draw.text((x+8,y+4),title,fill='white')
+        tw,th=max(i.width for i,_ in thumbs),max(i.height for i,_ in thumbs)+25;sheet=Image.new('RGB',(tw*((len(thumbs)+1)//2),th*2),(22,25,25));draw=ImageDraw.Draw(sheet)
+        for i,(im,title) in enumerate(thumbs):cols=(len(thumbs)+1)//2;x=tw*(i%cols);y=th*(i//cols);sheet.paste(im,(x+(tw-im.width)//2,y+22));draw.text((x+8,y+4),title,fill='white')
         sheet.save(out/f'{label}-filmstrip.png');return result
     finally:ctx.close()
 

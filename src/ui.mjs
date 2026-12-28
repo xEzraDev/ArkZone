@@ -55,6 +55,7 @@ export function mountUI(engine) {
   window.addEventListener('resize',fitRealm);
   function render(v) {
     attr(root,'data-activity',v.activity);
+    room?.setRealm(v.realm.tierIndex);
     const realmChanged=realmLabel.textContent!==v.realm.name;
     text('record-realm',v.realm.name);attr(realmLabel,'title',v.realm.name);if(realmChanged||!fitKey)fitRealm();text('record-mastery',v.mastery.title);
     const stones=Number.isSafeInteger(v.spiritStones)&&v.spiritStones>=0?v.spiritStones:0;
@@ -109,7 +110,7 @@ export function mountUI(engine) {
       interior.style.setProperty('--breakthrough-art',art('interior/breakthrough-button-ink.webp'));
       room=mountInterior(stage,{hud:el('cultivation-panel')});
     }
-    room.setActive(true);gain.observe(engine.getView(),true);
+    room.setRealm(engine.getView().realm.tierIndex);room.setActive(true);gain.observe(engine.getView(),true);
     landscape.dispatchEvent(new CustomEvent('abode:visibility',{detail:{active:false}}));
     (event.detail?.source==='keyboard'?back:interior).focus({preventScroll:true});
     city.inert=true;city.setAttribute('aria-hidden','true');syncDockMotion();
