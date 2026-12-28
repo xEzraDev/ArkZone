@@ -9,3 +9,6 @@ coverage/
 # Optional Python browser QA caches
 __pycache__/
 *.pyc
+
+# Local exploration browser reports and captures
+qa-explore-browser-output/

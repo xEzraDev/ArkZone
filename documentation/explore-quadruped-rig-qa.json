@@ -1,0 +1,198 @@
+{
+  "schema": "arkzone.explore-quadruped-contacts/1",
+  "testSamplesPerCycle": 240,
+  "rigs": {
+    "boar-front": {
+      "idle": {
+        "maxLinkLengthErrorNativePixels": 3.197442310920451e-14,
+        "maxStanceContactDriftNativePixels": 0.0,
+        "maxRigWrapDifferenceNativePixels": 0.0
+      },
+      "walk": {
+        "maxLinkLengthErrorNativePixels": 3.552713678800501e-14,
+        "maxStanceContactDriftNativePixels": 5.859285502108464e-14,
+        "maxRigWrapDifferenceNativePixels": 0.0
+      },
+      "jog": {
+        "maxLinkLengthErrorNativePixels": 3.197442310920451e-14,
+        "maxStanceContactDriftNativePixels": 5.859285502108464e-14,
+        "maxRigWrapDifferenceNativePixels": 0.0
+      },
+      "run": {
+        "maxLinkLengthErrorNativePixels": 3.730349362740526e-14,
+        "maxStanceContactDriftNativePixels": 5.859285502108464e-14,
+        "maxRigWrapDifferenceNativePixels": 0.0
+      },
+      "sprint": {
+        "maxLinkLengthErrorNativePixels": 3.197442310920451e-14,
+        "maxStanceContactDriftNativePixels": 6.355287432313019e-14,
+        "maxRigWrapDifferenceNativePixels": 0.0
+      },
+      "attack": {
+        "maxLinkLengthErrorNativePixels": 3.730349362740526e-14,
+        "maxStanceContactDriftNativePixels": 0.0,
+        "maxRigWrapDifferenceNativePixels": 0.0
+      }
+    },
+    "boar-back": {
+      "idle": {
+        "maxLinkLengthErrorNativePixels": 3.197442310920451e-14,
+        "maxStanceContactDriftNativePixels": 0.0,
+        "maxRigWrapDifferenceNativePixels": 0.0
+      },
+      "walk": {
+        "maxLinkLengthErrorNativePixels": 3.907985046680551e-14,
+        "maxStanceContactDriftNativePixels": 4.0194366942304644e-14,
+        "maxRigWrapDifferenceNativePixels": 0.0
+      },
+      "jog": {
+        "maxLinkLengthErrorNativePixels": 3.552713678800501e-14,
+        "maxStanceContactDriftNativePixels": 4.0194366942304644e-14,
+        "maxRigWrapDifferenceNativePixels": 0.0
+      },
+      "run": {
+        "maxLinkLengthErrorNativePixels": 3.197442310920451e-14,
+        "maxStanceContactDriftNativePixels": 4.0194366942304644e-14,
+        "maxRigWrapDifferenceNativePixels": 0.0
+      },
+      "sprint": {
+        "maxLinkLengthErrorNativePixels": 3.552713678800501e-14,
+        "maxStanceContactDriftNativePixels": 6.355287432313019e-14,
+        "maxRigWrapDifferenceNativePixels": 0.0
+      },
+      "attack": {
+        "maxLinkLengthErrorNativePixels": 3.197442310920451e-14,
+        "maxStanceContactDriftNativePixels": 0.0,
+        "maxRigWrapDifferenceNativePixels": 0.0
+      }
+    },
+    "wolf-front": {
+      "idle": {
+        "maxLinkLengthErrorNativePixels": 3.907985046680551e-14,
+        "maxStanceContactDriftNativePixels": 0.0,
+        "maxRigWrapDifferenceNativePixels": 0.0
+      },
+      "walk": {
+        "maxLinkLengthErrorNativePixels": 3.907985046680551e-14,
+        "maxStanceContactDriftNativePixels": 6.355287432313019e-14,
+        "maxRigWrapDifferenceNativePixels": 0.0
+      },
+      "jog": {
+        "maxLinkLengthErrorNativePixels": 4.263256414560601e-14,
+        "maxStanceContactDriftNativePixels": 5.859285502108464e-14,
+        "maxRigWrapDifferenceNativePixels": 0.0
+      },
+      "run": {
+        "maxLinkLengthErrorNativePixels": 3.552713678800501e-14,
+        "maxStanceContactDriftNativePixels": 5.859285502108464e-14,
+        "maxRigWrapDifferenceNativePixels": 0.0
+      },
+      "sprint": {
+        "maxLinkLengthErrorNativePixels": 3.907985046680551e-14,
+        "maxStanceContactDriftNativePixels": 7.105427357601002e-14,
+        "maxRigWrapDifferenceNativePixels": 2.842170943040401e-14
+      },
+      "attack": {
+        "maxLinkLengthErrorNativePixels": 3.197442310920451e-14,
+        "maxStanceContactDriftNativePixels": 0.0,
+        "maxRigWrapDifferenceNativePixels": 0.0
+      }
+    },
+    "wolf-back": {
+      "idle": {
+        "maxLinkLengthErrorNativePixels": 3.197442310920451e-14,
+        "maxStanceContactDriftNativePixels": 0.0,
+        "maxRigWrapDifferenceNativePixels": 0.0
+      },
+      "walk": {
+        "maxLinkLengthErrorNativePixels": 3.552713678800501e-14,
+        "maxStanceContactDriftNativePixels": 6.355287432313019e-14,
+        "maxRigWrapDifferenceNativePixels": 0.0
+      },
+      "jog": {
+        "maxLinkLengthErrorNativePixels": 3.907985046680551e-14,
+        "maxStanceContactDriftNativePixels": 4.0194366942304644e-14,
+        "maxRigWrapDifferenceNativePixels": 0.0
+      },
+      "run": {
+        "maxLinkLengthErrorNativePixels": 3.552713678800501e-14,
+        "maxStanceContactDriftNativePixels": 6.355287432313019e-14,
+        "maxRigWrapDifferenceNativePixels": 0.0
+      },
+      "sprint": {
+        "maxLinkLengthErrorNativePixels": 3.552713678800501e-14,
+        "maxStanceContactDriftNativePixels": 6.355287432313019e-14,
+        "maxRigWrapDifferenceNativePixels": 0.0
+      },
+      "attack": {
+        "maxLinkLengthErrorNativePixels": 3.907985046680551e-14,
+        "maxStanceContactDriftNativePixels": 0.0,
+        "maxRigWrapDifferenceNativePixels": 0.0
+      }
+    },
+    "tiger-front": {
+      "idle": {
+        "maxLinkLengthErrorNativePixels": 3.907985046680551e-14,
+        "maxStanceContactDriftNativePixels": 0.0,
+        "maxRigWrapDifferenceNativePixels": 0.0
+      },
+      "walk": {
+        "maxLinkLengthErrorNativePixels": 3.552713678800501e-14,
+        "maxStanceContactDriftNativePixels": 5.859285502108464e-14,
+        "maxRigWrapDifferenceNativePixels": 0.0
+      },
+      "jog": {
+        "maxLinkLengthErrorNativePixels": 4.263256414560601e-14,
+        "maxStanceContactDriftNativePixels": 5.859285502108464e-14,
+        "maxRigWrapDifferenceNativePixels": 0.0
+      },
+      "run": {
+        "maxLinkLengthErrorNativePixels": 3.552713678800501e-14,
+        "maxStanceContactDriftNativePixels": 5.859285502108464e-14,
+        "maxRigWrapDifferenceNativePixels": 0.0
+      },
+      "sprint": {
+        "maxLinkLengthErrorNativePixels": 3.907985046680551e-14,
+        "maxStanceContactDriftNativePixels": 6.355287432313019e-14,
+        "maxRigWrapDifferenceNativePixels": 1.4210854715202004e-14
+      },
+      "attack": {
+        "maxLinkLengthErrorNativePixels": 3.552713678800501e-14,
+        "maxStanceContactDriftNativePixels": 0.0,
+        "maxRigWrapDifferenceNativePixels": 0.0
+      }
+    },
+    "tiger-back": {
+      "idle": {
+        "maxLinkLengthErrorNativePixels": 3.907985046680551e-14,
+        "maxStanceContactDriftNativePixels": 0.0,
+        "maxRigWrapDifferenceNativePixels": 0.0
+      },
+      "walk": {
+        "maxLinkLengthErrorNativePixels": 3.197442310920451e-14,
+        "maxStanceContactDriftNativePixels": 5.684341886080802e-14,
+        "maxRigWrapDifferenceNativePixels": 0.0
+      },
+      "jog": {
+        "maxLinkLengthErrorNativePixels": 3.907985046680551e-14,
+        "maxStanceContactDriftNativePixels": 4.0194366942304644e-14,
+        "maxRigWrapDifferenceNativePixels": 0.0
+      },
+      "run": {
+        "maxLinkLengthErrorNativePixels": 3.552713678800501e-14,
+        "maxStanceContactDriftNativePixels": 6.355287432313019e-14,
+        "maxRigWrapDifferenceNativePixels": 0.0
+      },
+      "sprint": {
+        "maxLinkLengthErrorNativePixels": 3.907985046680551e-14,
+        "maxStanceContactDriftNativePixels": 6.355287432313019e-14,
+        "maxRigWrapDifferenceNativePixels": 0.0
+      },
+      "attack": {
+        "maxLinkLengthErrorNativePixels": 3.552713678800501e-14,
+        "maxStanceContactDriftNativePixels": 0.0,
+        "maxRigWrapDifferenceNativePixels": 0.0
+      }
+    }
+  }
+}

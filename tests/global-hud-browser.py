@@ -57,7 +57,7 @@ def hud_geometry(page,notch):
       plate:{insets,insetBox:[insets[0],bounds[1]+insets[1],bounds[2]-insets[0]-insets[2],bounds[3]-insets[1]-insets[3]],
         border:parseFloat(plate.borderLeftWidth)||0,mode:plate.borderImageSource==='none'?'whole':'slices',
         bg:style('.player-rail').backgroundImage,background:style('.player-rail').backgroundColor},
-      pointer:style('.dock-slots').pointerEvents,interactive:q('.bottom-rail').querySelectorAll('button,a,[tabindex]').length,
+      pointer:style('.dock-slots').pointerEvents,interactive:[...q('.bottom-rail').querySelectorAll('button,a,[tabindex]')].map(e=>e.id),
       full:q('#hud-spirit-stones-full').textContent, currencyTitle:q('#hud-spirit-stones').title, cultivation:q('#session-qi').textContent};}""")
     W,H=g['viewport'];top,bottom=g['rail'],g['dock']
     safe_top,safe_bottom=notch or (0,0)
@@ -81,7 +81,7 @@ def hud_geometry(page,notch):
     else:
         assert g['plate']['mode']=='slices' and abs(g['plate']['border']/ah-400/305)<.005,g
     assert g['plate']['background']=='rgba(0, 0, 0, 0)' and ay+ah>top[3]+4,g
-    assert len(g['slots'])==4 and g['interactive']==0 and g['pointer']=='none',g
+    assert len(g['slots'])==4 and g['interactive']==['explore-entry'] and g['pointer']=='none',g
     for x,y,w,h in g['slots']:
         assert abs(w-h)<.1 and x>=-.1 and x+w<=W+.1 and y>=bottom[1]-.65 and y+h<=H-safe_bottom+.65,('misplaced/noncircular slot',g)
     center=lambda r:r[0]+r[2]/2

@@ -52,8 +52,8 @@ export function createSessionProgression(){return {realmIndex:0,qi:0,currentHP:S
 function indexOf(p){return Number.isInteger(p?.realmIndex)?Math.max(0,Math.min(SESSION_REALMS.length-1,p.realmIndex)):0;}
 export function getSessionCharacterStats(p){
   const base=SESSION_CHARACTER_STATS[indexOf(p)];
-  // Current health is independent state for future combat; no live action
-  // reduces it yet. A view never mutates the model or the immutable baseline.
+  // Current health is independent session state for exploration combat. A
+  // view never mutates the model or the immutable baseline.
   const currentHP=Number.isSafeInteger(p?.currentHP)?Math.max(0,Math.min(base.maxHP,p.currentHP)):base.maxHP;
   return {currentHP,...base};
 }

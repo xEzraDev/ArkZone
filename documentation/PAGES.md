@@ -17,7 +17,7 @@ Developers and players use the same `main` branch; no `gh-pages` branch is requi
    Subsequent pushes with changed published files deploy automatically.
 5. Wait for the Pages deployment to succeed, then open the URL above. Verify that
    it shows the floating city and not the repository README. On iPhone, try
-   the original painting without distortion or HUD overlap (bounded swipe to reveal all on iOS with no blank at either edge, full image at once with source-color side mattes and no swipe on desktop), tapping the world-anchored Abode plaque, entering its interior, starting Cultivate once, breakthrough when the required Qi is reached, and returning to the city. Refresh must reset progression in this milestone.
+   the original painting without distortion or HUD overlap (bounded swipe to reveal all on iOS with no blank at either edge, full image at once with source-color side mattes and no swipe on desktop), tapping the world-anchored Abode plaque, entering its interior, starting Cultivate once, breakthrough when the required Qi is reached, and returning to the city. Also open Explore, start Ancient Bamboo Forest, test manual movement, automatic nearby attacks, stone rewards, returning outside combat, and the phone joystick and pinch controls. Refresh resets all session progression/currency in this milestone; no offline farming is introduced.
 
 `docs/pages-build.json` records the byte count and SHA-256 of each shipped file.
 The release includes the complete [Three.js MIT license](../docs/third-party/three-LICENSE.txt)

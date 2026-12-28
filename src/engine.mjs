@@ -78,8 +78,8 @@ function microseconds(at){
 export function createSessionEngine({now=()=>Date.now(),qiMultiplier=TEST_QI_MULTIPLIER}={}){
   const progression=createSessionProgression(),listeners=new Set();
   const multiplier=sessionQiMultiplier(qiMultiplier);
-  // Spirit Stones are a future currency, not a source or sink of cultivation Qi.
-  const spiritStones=0;
+  // Session-only exploration rewards. Currency never affects Qi or realm costs.
+  let spiritStones=0;
   let started=false,disposed=false,lastTick=microseconds(now()),lastSeen=lastTick;
   let pendingWork=0n,sequence=0,lastBreakthrough=null;
   const getRealm=()=>getSessionRealm(progression,multiplier);
@@ -141,7 +141,19 @@ export function createSessionEngine({now=()=>Date.now(),qiMultiplier=TEST_QI_MUL
     const remaining=lastTick+SESSION_SECOND_US-us;
     return remaining<=0n?0:Number(remaining)/1000;
   }
-  return {getView:snapshot,action,tick,nextReceiptDelay,
+  function setExploreHealth(hp){
+    if(disposed||!Number.isSafeInteger(hp))return false;
+    const character=getSessionCharacterStats(progression);
+    if(hp<0||hp>character.maxHP||progression.currentHP===hp)return false;
+    progression.currentHP=hp;emit();return true;
+  }
+  function awardExploreStones(amount){
+    if(disposed||!Number.isSafeInteger(amount)||amount<=0)return 0;
+    const awarded=Math.min(amount,Number.MAX_SAFE_INTEGER-spiritStones);
+    if(awarded){spiritStones+=awarded;emit();}
+    return awarded;
+  }
+  return {getView:snapshot,action,tick,nextReceiptDelay,setExploreHealth,awardExploreStones,
     subscribe(fn){
       if(disposed)return ()=>{};
       listeners.add(fn);fn(snapshot());return ()=>listeners.delete(fn);

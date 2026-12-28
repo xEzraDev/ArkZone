@@ -14,7 +14,8 @@ export const REQUIRED_ART = Object.freeze([
 export const OPTIONAL_ART=Object.freeze(['art/character/standing.webp']);
 // Authored effect assets load only when the Abode opens, never at city startup.
 import {UNITY_VFX_ART} from './unity-vfx-registration.mjs';
-export const RELEASE_ART=Object.freeze([...REQUIRED_ART,...OPTIONAL_ART,...UNITY_VFX_ART]);
+import {EXPLORE_ART} from './explore/art.mjs';
+export const RELEASE_ART=Object.freeze([...REQUIRED_ART,...OPTIONAL_ART,...UNITY_VFX_ART,...EXPLORE_ART]);
 
 // Successful image objects remain available to both the paint and GPU paths.
 // Failed requests are not cached here. A retry never restarts the simulation.

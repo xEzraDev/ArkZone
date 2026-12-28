@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="./src/ui.css">
   <link rel="stylesheet" href="./src/asset-loading.css">
   <link rel="stylesheet" href="./src/character-panel.css">
+  <link rel="stylesheet" href="./src/explore/explore.css">
 </head>
 <body>
 <section id="asset-loader" data-state="loading" aria-labelledby="load-name" aria-describedby="asset-load-note">
@@ -65,10 +66,43 @@
       <p class="sr-only" id="cultivation-notice" role="status"></p>
     </div>
   </section>
-  <div class="bottom-rail" aria-hidden="true">
+  <section id="explore-select" class="world-area explore-selection" aria-labelledby="explore-selection-title" hidden>
+    <div class="explore-select-content">
+      <button id="explore-select-back" class="explore-button explore-secondary" type="button">‹ Quiet Reach</button>
+      <div class="explore-intro"><p class="explore-kicker">THE PATH BEYOND</p><h1 id="explore-selection-title">Explore</h1><p>Choose a region to hunt spiritual beasts.</p></div>
+      <article class="explore-map-card" aria-label="Selected map: Ancient Bamboo Forest">
+        <div class="explore-map-preview"><span>MAP 01</span></div>
+        <div class="explore-map-information"><h2>Ancient Bamboo Forest</h2><p>Three secluded hunting grounds · 15 spirit beasts</p><ul><li>Spirit Boar</li><li>Spirit Wolf</li><li>Spirit Tiger</li></ul></div>
+        <button id="explore-start" type="button" class="explore-button explore-primary">Start Exploration</button>
+        <p id="explore-load-state" role="status"></p>
+      </article>
+    </div>
+  </section>
+  <section id="explore-scene" class="world-area explore-scene" tabindex="-1" aria-label="Ancient Bamboo Forest" hidden>
+    <canvas id="explore-canvas" class="explore-canvas" aria-label="Exploration world"></canvas>
+    <canvas id="explore-overlay" class="explore-canvas explore-overlay" aria-hidden="true"></canvas>
+    <div class="explore-scene-header">
+      <button id="explore-back" type="button" class="explore-button explore-secondary" aria-describedby="explore-exit-hint">‹ Return</button>
+      <div class="explore-location"><p class="explore-kicker">MAP 01</p><h2>Ancient Bamboo Forest</h2><span id="explore-location">Forest Entrance</span></div>
+      <div class="explore-minimap"><canvas id="explore-map" width="240" height="160" aria-label="Minimap of discovered areas"></canvas><p id="explore-discovery" aria-label="0 / 3 hunting grounds discovered">0 / 3 zones</p></div>
+    </div>
+    <div class="explore-combat-hud">
+      <div><label for="explore-hp">HP</label><span id="explore-hp-text">100 / 100</span></div>
+      <progress id="explore-hp" aria-label="Player health" value="100" max="100"></progress>
+      <div class="explore-counter-row"><span>ATK <b id="explore-attack">10</b></span><span>DEF <b id="explore-defense">5</b></span><span>Hunts <b id="explore-kills">0</b></span></div>
+      <div class="explore-counter-row"><span><i class="spirit-stones-icon" aria-hidden="true"></i><b id="explore-stones">0</b> earned</span></div>
+      <p id="explore-status" role="status" aria-live="polite">Peaceful</p>
+      <p id="explore-exit-hint">Return when safe.</p>
+    </div>
+    <div id="explore-joystick" class="explore-joystick" role="group" aria-label="Drag joystick to move"><div id="explore-joystick-thumb"></div></div>
+    <div class="explore-zoom" role="group" aria-label="Camera zoom"><button id="explore-zoom-out" type="button" aria-label="Zoom out">−</button><span id="explore-zoom-level">100%</span><button id="explore-zoom-in" type="button" aria-label="Zoom in">+</button></div>
+    <p class="explore-desktop-guide">W A S D · Move <br> Wheel · Zoom <br> Sword attacks automatically</p>
+    <div id="explore-death" class="explore-death" aria-live="polite" hidden><div><p class="explore-kicker">DEFEATED</p><h2>Return to the path</h2><p id="explore-death-timer"></p></div></div>
+  </section>
+  <div class="bottom-rail">
     <span class="bottom-rail-flow"></span>
     <span class="bottom-rail-flow bottom-rail-flow-right"></span>
-    <div class="dock-slots" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+    <div class="dock-slots"><span class="explore-dock-slot"><button id="explore-entry" type="button" aria-label="Explore"><span class="explore-dock-emblem" aria-hidden="true">✧</span><span>Explore</span></button></span><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span></div>
   </div>
   <section id="character-panel" class="character-panel" role="dialog" aria-modal="true" aria-labelledby="character-name" hidden>
     <button id="back-from-character" class="back-button character-back" type="button" aria-label="Back from character panel"><span aria-hidden="true"></span></button>

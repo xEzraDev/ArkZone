@@ -42,7 +42,7 @@ for (const name of current) {
 await writeFile(path.join(site, '.nojekyll'), '');
 for (const name of Object.keys(previous)) {
   // Only remove obsolete previously recorded release assets, never Markdown or unrelated files.
-  const safeRetiredArt = /^art\/(abode|hud|interior|character)\/[A-Za-z0-9_-]+\.(?:webp|jpg)$/;
+  const safeRetiredArt = /^art\/(abode|hud|interior|character|explore)\/[A-Za-z0-9_-]+\.(?:webp|jpg|png)$/;
   const safeRetiredFont = /^fonts\/[a-zA-Z0-9_-]+\.(?:woff2|txt)$/;
   if ((safeAsset.test(name) || safeRetiredArt.test(name) || safeRetiredFont.test(name)) && !Object.hasOwn(files, name)) {
     try { await unlink(path.join(site, name)); } catch (e) { if (e.code !== 'ENOENT') throw e; }

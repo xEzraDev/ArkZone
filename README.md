@@ -18,7 +18,7 @@ ArkZone is inspired by the cultivation progression and atmosphere of Xianxia RPG
 
 The game pairs a 2.5D, ink-wash presentation with a text-first interface. It is designed for portrait mobile play, particularly iOS, and landscape desktop browsers. The game opens directly into its world rather than a marketing landing page.
 
-> **Current milestone:** The floating-city lobby, Abode cultivation loop, and full-screen Character Panel are playable. Combat, mastery training, economy, and persistent saves are not yet available in the current player interface. Refreshing the page intentionally starts a new session.
+> **Current milestone:** The floating-city lobby, Abode cultivation loop, full-screen Character Panel, and the first playable Explore region are available. Mastery training, inventory, equipment, crafting and persistent saves are not yet available in the current player interface. Refreshing the page intentionally starts a new session.
 
 ## Play the current build
 
@@ -27,6 +27,7 @@ The game pairs a 2.5D, ink-wash presentation with a text-first interface. It is 
 3. When you have **60 Qi**, select **Breakthrough** to advance from Mortal Realm to Qi Gathering Realm I. Continue manually through each Roman-numbered stage; costs are paid exactly and surplus is carried.
 4. Tap your avatar in the city or Abode to inspect your current realm, HP, ATK and DEF. Back returns to the same scene and does not interrupt cultivation.
 5. Return to the city whenever you like. Cultivation continues within the same session.
+6. Select **Explore** in the leftmost city dock slot, choose **Ancient Bamboo Forest**, and start an expedition. Move with WASD or the touch joystick. Your sword attacks the nearest eligible beast automatically in melee range; stay out of hostile areas to heal or return to Quiet Reach.
 
 | Action | Mobile | Desktop |
 | --- | --- | --- |
@@ -37,6 +38,9 @@ The game pairs a 2.5D, ink-wash presentation with a text-first interface. It is 
 | Open character panel | Tap the avatar | Click the avatar or focus it and press Enter |
 | Close character panel | Tap Back | Click Back or press Escape |
 | Return to the city | Tap Back | Click Back or press Escape |
+| Explore Ancient Bamboo Forest | Drag the movement joystick; pinch to zoom | WASD / arrow keys; mouse wheel to zoom |
+| Auto-attack | Approach a beast | Approach a beast |
+| Leave an expedition | Tap Return outside combat | Click Return or press Escape outside combat |
 
 **Note:** Closed-game earnings and player saves are intentionally disabled in this milestone. Current progress is not retained after a page reload.
 
@@ -44,11 +48,11 @@ The game pairs a 2.5D, ink-wash presentation with a text-first interface. It is 
 
 | System | Current status | Direction |
 | --- | --- | --- |
-| World exploration | Playable | Complete original static painting, full fit on PC, bounded horizontal swipe on touch, no day/night cycle, world-anchored Abode |
+| World exploration | Playable | Original city painting, world-anchored Abode, and Ancient Bamboo Forest: hand-painted 2.5D hunting grounds, bounded follow camera, three connected arenas and fog-revealed minimap |
 | Cultivation | Playable | Passive Qi, a transparent progression gauge, 80 manual transitions across Mortal and eight ten-stage cultivation realms (81 states) |
 | Character attributes | Playable | Original standing cultivator portrait, read-only HP / ATK / DEF; paid realm advances grow attributes and restore HP |
 | Presentation | Playable | Static DOM scenery, compositor breathing, Unity-authored Dantian and breakthrough VFX, hardware WebGL with a Canvas fallback, Qi effects, responsive HUD and reduced-motion support |
-| Real-time auto-combat | Engine prototype | Repeated monster encounters; voluntary retreat banks pending loot, defeat forfeits unbanked loot |
+| Real-time auto-combat | Playable (first map) | Manual movement, automatic sword attacks, zone-local chase/leash, individual respawns, Spirit Stone rewards, out-of-combat healing and entrance revival |
 | Martial mastery | Engine prototype | Sword mastery from level 1 to 100, rank bonuses and the Sword Saint title |
 | Gathering & crafting | Engine prototype | Herbs, food, alchemy and equipment forging |
 | Save & offline progression | Not enabled | Introduce persistent progression after the core gameplay loop is stable |
@@ -57,7 +61,7 @@ The game pairs a 2.5D, ink-wash presentation with a text-first interface. It is 
 
 Mortal Realm has no stage. Each following realm has stages **I through X**: Qi Gathering, Foundation Establishment, Golden Core, Soul Formation, Void Amalgamation, Body Integration, Tribulation Transcendent, and Mahayana. A major breakthrough enters a new realm; a minor breakthrough advances within the current realm. Each paid step preserves surplus Qi. At **Mahayana Realm X** cultivation continues but no further breakthrough is available.
 
-Normal base gain starts at 1 Qi/s with a 60-Qi Mortal threshold. Minor advancements increase the previous base gain by 10% rounded half-up (minimum +1), while major advancements multiply it by five. Outgoing thresholds derive only from the normal base rate, never the temporary test multiplier. Detailed threshold formulas, the exact clock, and the isolated test switch are in [Engine overview](documentation/ENGINE.md). The test multiplier can be returned to normal by changing `TEST_QI_MULTIPLIER` in `src/session-progression.mjs` to 1. No save, combat, or economy features are introduced by this ladder.
+Normal base gain starts at 1 Qi/s with a 60-Qi Mortal threshold. Minor advancements increase the previous base gain by 10% rounded half-up (minimum +1), while major advancements multiply it by five. Outgoing thresholds derive only from the normal base rate, never the temporary test multiplier. Detailed threshold formulas, the exact clock, and the isolated test switch are in [Engine overview](documentation/ENGINE.md). The test multiplier can be returned to normal by changing `TEST_QI_MULTIPLIER` in `src/session-progression.mjs` to 1. The ladder itself remains independent of Explore; the hunting system reads its actual live HP, Attack and Defense and credits separate session Spirit Stones.
 
 ## Technology
 
@@ -115,7 +119,8 @@ ArkZone/
 │   ├── abode-rig.mjs       Full painting contain geometry and original Abode registration
 │   ├── interior-scene.mjs  Abode presentation
 │   ├── asset-loading.mjs   Startup asset loading
-│   ├── combat.mjs          Future combat system
+│   ├── explore/            Live forest exploration, map, sprites, combat simulation
+│   ├── combat.mjs          Legacy combat prototype
 │   ├── economy.mjs         Future gathering and crafting
 │   └── persistence.mjs     Future save system
 ├── art/                    Private working artwork and references
@@ -144,6 +149,7 @@ See the [documentation index](documentation/README.md) for all project guides an
 | --- | --- |
 | Game systems and future engine design | [Engine design](documentation/ENGINE.md) |
 | Current lobby and world registration | [Floating city](documentation/ABODE-LOBBY.md) |
+| Playable forest and combat | [Explore](documentation/EXPLORE.md) |
 | Cultivation scene and interactions | [Abode interior](documentation/ABODE-INTERIOR.md) |
 | Artwork, assets and effects | [Upscaled art and HUD](documentation/UPSCALED-ART-HUD.md) |
 | UI and gesture design | [Cultivation HUD](documentation/CULTIVATION-HUD.md) |

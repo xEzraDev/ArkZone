@@ -3,6 +3,7 @@ import {mountInterior} from './interior-scene.mjs';
 import {mountQiBarVfx,QI_CAVITY} from './qi-bar-vfx.mjs';
 import {preparedArt} from './asset-loading.mjs';
 import {mountCharacterPanel} from './character-panel.mjs';
+import {mountExplore} from './explore/view.mjs';
 
 import {formatQi,fullQi,formatAmount,fullAmount} from './number-format.mjs';
 const number = fullQi;
@@ -15,7 +16,7 @@ export function mountUI(engine) {
   const interior=el('abode-interior'), stage=el('interior-landscape'), back=el('back-to-city');
   const avatar=el('open-character'),characterBack=el('back-from-character'),rail=root.querySelector('.player-rail');
   const character=mountCharacterPanel(el('character-panel'),{base:new URL(import.meta.env.BASE_URL,document.baseURI),backArt:art('interior/back.webp')});
-  let characterOpen=false,room=null,atHome=false,wasReady=false,lastPaidSequence=0;
+  let characterOpen=false,room=null,atHome=false,wasReady=false,lastPaidSequence=0,exploreView=null;
   const cultivate=interior.querySelector('[data-action=cultivate]'), ascend=interior.querySelector('[data-action=breakthrough]'), progress=el('qi-progress');
   const gauge=progress.parentElement;
   // All fallback and native-control geometry uses the exact same long aperture.
@@ -35,6 +36,16 @@ export function mountUI(engine) {
   syncDockMotion();document.addEventListener('visibilitychange',syncDockMotion);
   dockMotion.addEventListener('change',syncDockMotion);
   const destroyCity=mountLandscape(landscape);
+  const exploration=mountExplore({engine,base:new URL(import.meta.env.BASE_URL,document.baseURI),
+    canOpen:()=>!atHome&&!characterOpen&&!root.inert&&!exploreView,
+    setView:view=>{
+      exploreView=view;root.dataset.view=view||'city';
+      city.inert=!!view;
+      if(view){city.setAttribute('aria-hidden','true');avatar.disabled=true;}
+      else{city.removeAttribute('aria-hidden');avatar.disabled=false;}
+      landscape.dispatchEvent(new CustomEvent('abode:visibility',{detail:{active:!view}}));
+      syncDockMotion();
+    }});
   const text=(id,value)=>{const node=el(id); if(node.textContent!==value) node.textContent=value};
   const attr=(node,name,value)=>{if(node.getAttribute(name)!==value)node.setAttribute(name,value)};
   // Keep this single line within the existing ornamental rail even with
@@ -102,7 +113,7 @@ export function mountUI(engine) {
     wasReady=ready;attr(root,'data-cultivated',String(started));
   }
   function enter(event) {
-    if(atHome||characterOpen)return;
+    if(atHome||characterOpen||exploreView)return;
     atHome=true;root.dataset.view='abode';interior.hidden=false;
     if(!room) {
       interior.style.setProperty('--back-art',art('interior/back.webp'));
@@ -123,7 +134,7 @@ export function mountUI(engine) {
     landscape.focus({preventScroll:true});interior.hidden=true;syncDockMotion();
   }
   function openCharacter(){
-    if(characterOpen||root.inert)return;
+    if(characterOpen||root.inert||exploreView)return;
     characterOpen=true;
     // Keep the fixed city registered; suspend only the active Abode effects
     // and the hidden world controls while the read-only panel is visible.
@@ -186,6 +197,6 @@ export function mountUI(engine) {
     document.removeEventListener('visibilitychange',syncDockMotion);dockMotion.removeEventListener('change',syncDockMotion);
     delete dock.dataset.vfx;disposed=true;realmFitObserver?.disconnect();window.removeEventListener('resize',fitRealm);
     avatar.removeEventListener('click',openCharacter);characterBack.removeEventListener('click',closeCharacter);document.removeEventListener('keydown',characterKey,true);
-    unsubscribe();character.dispose();gain.dispose();room?.dispose();destroyCity();
+    unsubscribe();exploration.dispose();character.dispose();gain.dispose();room?.dispose();destroyCity();
   };
 }
