@@ -80,7 +80,11 @@ test('sprite frames retain stable labels, monotonic attack poses, and an attack 
     if(isAttack)visibleAttack.push({dir:sprite.dir,index:sprite.frameIndex});
     previous=sprite;
   }
-  assert.ok(new Set(visibleAttack.map(f=>f.index)).size>=10,'fractional presentation clock should expose real attack poses, not only 20Hz model ticks');
+  const attackFrameCount=EXPLORE_SPRITES.actors.cultivator.animations.attack.directions[visibleAttack[0].dir].frames.length;
+  assert.ok(attackFrameCount>=8);
+  assert.ok(new Set(visibleAttack.map(f=>f.index)).size>=Math.min(10,attackFrameCount),'fractional presentation clock should expose the genuinely illustrated attack poses, not only 20Hz model ticks');
+  if(EXPLORE_SPRITES.actors.cultivator.animations.attack.directions[visibleAttack[0].dir].frames[0].phase!==undefined)
+    assert.equal(visibleAttack.at(-1).index,attackFrameCount-1,'painted recovery pose must be visible before the attack window closes');
   assert.equal(new Set(visibleAttack.map(f=>f.dir)).size,1);
   for(let i=1;i<visibleAttack.length;i++)assert.ok(visibleAttack[i].index>=visibleAttack[i-1].index);
 });

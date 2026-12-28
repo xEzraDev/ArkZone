@@ -1,0 +1,117 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {EXPLORE_SPRITES} from '../src/explore/sprites.mjs';
+import {playerViewEnvelope,PLAYER_VIEW_ENVELOPE,validateSpriteAssets} from '../src/explore/render.mjs';
+import {readFileSync} from 'node:fs';
+import {fileURLToPath} from 'node:url';
+
+const root=new URL('../public/',import.meta.url);
+// Read exact native dimensions from the actual WebP RIFF headers, not a
+// pretend image size. VP8X is used by alpha atlases; VP8L also has size bits.
+function webpSize(path){
+  const b=readFileSync(fileURLToPath(new URL(path,root)));
+  assert.equal(b.toString('ascii',0,4),'RIFF');
+  assert.equal(b.toString('ascii',8,12),'WEBP');
+  for(let i=12;i+8<=b.length;){
+    const kind=b.toString('ascii',i,i+4),size=b.readUInt32LE(i+4),o=i+8;
+    assert.ok(o+size<=b.length);
+    if(kind==='VP8X'){assert.ok(size>=10&&Boolean(b[o]&16),'alpha bit');return {width:1+b.readUIntLE(o+4,3),height:1+b.readUIntLE(o+7,3),bytes:b.length};}
+    if(kind==='VP8L'){
+      assert.equal(b[o],0x2f);const bits=b.readUInt32LE(o+1);
+      assert.ok(Boolean(bits&0x10000000),'alpha bit');
+      return {width:(bits&0x3fff)+1,height:((bits>>>14)&0x3fff)+1,bytes:b.length};
+    }
+    i=o+size+(size&1);
+  }
+  assert.fail('RGBA atlas lacks valid WebP dimensions '+path);
+}
+function atlasImages(actors=EXPLORE_SPRITES.actors){
+  const images=new Map();
+  for(const a of Object.values(actors))for(const animation of Object.values(a.animations))for(const clip of Object.values(animation.directions))
+    for(const frame of clip.frames){
+      const path=frame.image??clip.image;if(!images.has(path))images.set(path,webpSize(path));
+      if(frame.shadow?.image&&!images.has(frame.shadow.image))images.set(frame.shadow.image,webpSize(frame.shadow.image));
+    }
+  return images;
+}
+test('entry gate validates every real directional RGBA sprite and atlas rectangle',()=>{
+  const images=atlasImages(),actors=EXPLORE_SPRITES.actors;
+  assert.doesNotThrow(()=>validateSpriteAssets(actors,images));
+  let decoded=0,encoded=0,shadowDecoded=0,shadowEncoded=0;
+  for(const [path,im] of images){
+    assert.ok(im.width<=2048&&im.height<=2048);
+    if(path.includes('explore-shadow-v3-')){
+      assert.ok(im.width<=1024&&im.height<=1024);
+      shadowDecoded+=4*im.width*im.height;shadowEncoded+=im.bytes;
+    }else{decoded+=4*im.width*im.height;encoded+=im.bytes;}
+  }
+  // Reserve room for browser/GL surfaces and forest textures on a 496 MiB
+  // low-end GPU. Check combined memory, including each mirror alias once.
+  assert.ok(decoded<=80*1024*1024,'sprite decoded memory budget '+decoded);
+  assert.ok(encoded<=20*1024*1024,'sprite transfer budget '+encoded);
+  assert.ok(shadowDecoded<=20*1024*1024,'pose shadow decoded budget '+shadowDecoded);
+  assert.ok(shadowEncoded<=3*1024*1024,'pose shadow transfer budget '+shadowEncoded);
+});
+test('missing or mismatched atlases cannot enter active gameplay',()=>{
+  const images=atlasImages(),actors=EXPLORE_SPRITES.actors;
+  const clip=actors.cultivator.animations.attack.directions.N;
+  const path=clip.frames[0].image??clip.image;
+  const missing=new Map(images);missing.delete(path);
+  assert.throws(()=>validateSpriteAssets(actors,missing),/Missing decoded exploration atlas/);
+  const stale=new Map(images);stale.set(path,{width:1,height:1});
+  assert.throws(()=>validateSpriteAssets(actors,stale),/Invalid exploration sprite crop/);
+  const malformed=structuredClone(actors);malformed.wolf.animations.walk.directions.W.cycleGroundPixels=0;
+  assert.throws(()=>validateSpriteAssets(malformed,images),/Invalid exploration stride/);
+});
+test('camera safety envelope covers every player crop including all sword strike positions',()=>{
+  const a=EXPLORE_SPRITES.actors.cultivator;
+  assert.deepEqual(playerViewEnvelope(a),PLAYER_VIEW_ENVELOPE);
+  for(const animation of Object.values(a.animations))for(const clip of Object.values(animation.directions))
+    for(const f of clip.frames){
+      assert.ok(f.pivotY*a.scale+3<=PLAYER_VIEW_ENVELOPE.above+1e-9);
+      assert.ok((f.h-f.pivotY)*a.scale+3<=PLAYER_VIEW_ENVELOPE.below+1e-9);
+    }
+});
+
+test('v3 illustrated sprites use genuine five-facing animation assets and exactly mirrored opposite headings',()=>{
+  assert.equal(EXPLORE_SPRITES.version,3);
+  const views={N:'north',NE:'back',E:'east',SE:'front',S:'south',SW:'front',W:'east',NW:'back'};
+  const mirrors={SW:'SE',W:'E',NW:'NE'};
+  for(const [name,actor] of Object.entries(EXPLORE_SPRITES.actors))for(const [motion,animation] of Object.entries(actor.animations)){
+    const clips=animation.directions,receipt=clip=>JSON.stringify(clip.frames.map(f=>[f.image??clip.image,f.x,f.y,f.w,f.h,f.pivotX,f.pivotY]));
+    const distinct=new Set();
+    for(const [direction,clip] of Object.entries(clips)){
+      assert.equal(actor.sourceMethod,'direct-illustration');
+      assert.ok(clip.frames.length>=(motion==='idle'?6:8));
+      assert.equal(clip.frames[0].phase,0);
+      assert.ok(clip.frames.slice(1).every((f,i)=>f.phase>clip.frames[i].phase));
+      if(clip.loop)assert.ok(clip.frames.at(-1).phase<1);
+      else assert.equal(clip.frames.at(-1).phase,1);
+      assert.equal(clip.projectionView,views[direction],name+' '+motion+' '+direction);
+      assert.equal(clip.flipX,Object.hasOwn(mirrors,direction));
+      for(const f of clip.frames)assert.ok((f.image??clip.image).startsWith('art/explore/explore-'+name+'-v3-'));
+      if(Object.hasOwn(mirrors,direction)){
+        const original=clips[mirrors[direction]];
+        assert.equal(receipt(clip),receipt(original));
+        assert.deepEqual(clip.frames.map(f=>f.phase),original.frames.map(f=>f.phase));
+        assert.equal(clip.fps,original.fps);assert.equal(clip.cycleGroundPixels,original.cycleGroundPixels);
+      }else distinct.add(receipt(clip));
+    }
+    assert.equal(distinct.size,5,name+' '+motion+' must have five different source view sequences');
+  }
+});
+
+test('individually illustrated timing selects real nearest annotated poses, wraps and never blends',async()=>{
+  const {sampleIllustratedPose}=await import('../src/explore/render.mjs');
+  const clip={loop:true,frames:[0,.07,.24,.43,.57,.71,.84,.95].map(phase=>({phase}))};
+  assert.equal(sampleIllustratedPose(.04,clip,100).index,1);
+  assert.equal(sampleIllustratedPose(.985,clip,100).index,0);
+  assert.ok(Math.abs(sampleIllustratedPose(.985,clip,100).offset+1.5)<1e-10);
+  assert.equal(sampleIllustratedPose(.96,clip,100).index,7);
+  assert.ok(Math.abs(sampleIllustratedPose(.96,clip,100).offset-1)<1e-10);
+  const strike={loop:false,frames:[0,.12,.3,.43,.5,.67,.84,1].map(phase=>({phase}))};
+  assert.equal(sampleIllustratedPose(.49,strike).index,4);
+  assert.equal(sampleIllustratedPose(1,strike).index,7);
+  const legacy={loop:true,frames:Array.from({length:8},()=>({}))};
+  const old=sampleIllustratedPose(.99,legacy,100);assert.equal(old.index,0);assert.ok(Math.abs(old.offset+1)<1e-10);
+});

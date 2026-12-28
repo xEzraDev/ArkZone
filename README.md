@@ -48,7 +48,7 @@ The game pairs a 2.5D, ink-wash presentation with a text-first interface. It is 
 
 | System | Current status | Direction |
 | --- | --- | --- |
-| World exploration | Playable | Original city painting, world-anchored Abode, and Ancient Bamboo Forest: hand-painted 2.5D hunting grounds, bounded follow camera, three connected arenas and fog-revealed minimap |
+| World exploration | Playable | Original city painting, world-anchored Abode, and Ancient Bamboo Forest: smooth painted 2.5D hunting grounds, individually illustrated eight-way cultivator and spirit beasts, pose-matched ground shadows, fixed follow camera, three connected arenas and fog-revealed minimap |
 | Cultivation | Playable | Passive Qi, a transparent progression gauge, 80 manual transitions across Mortal and eight ten-stage cultivation realms (81 states) |
 | Character attributes | Playable | Original standing cultivator portrait, read-only HP / ATK / DEF; paid realm advances grow attributes and restore HP |
 | Presentation | Playable | Static DOM scenery, compositor breathing, Unity-authored Dantian and breakthrough VFX, hardware WebGL with a Canvas fallback, Qi effects, responsive HUD and reduced-motion support |

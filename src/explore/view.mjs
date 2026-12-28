@@ -15,7 +15,7 @@ export function mountExplore({engine,base,canOpen,setView}){
     canvas=$('explore-canvas'),overlay=$('explore-overlay'),minimap=$('explore-map'),joystick=$('explore-joystick'),
     thumb=$('explore-joystick-thumb'),status=$('explore-status'),exitHint=$('explore-exit-hint'),
     hp=$('explore-hp'),loadStatus=$('explore-load-state');
-  let assets=null,loadingPromise=null,renderer=null,model=null,mode='city',raf=0,last=0,lastHud=-Infinity,camera=null,
+  let assets=null,loadingPromise=null,assetLoadAttempt=0,renderer=null,model=null,mode='city',raf=0,last=0,lastHud=-Infinity,camera=null,
     disposed=false,loadVersion=0,viewportSyncRaf=0,viewportSyncTimer=0,joy=null,joyTouch=null,joyMove={x:0,y:0},touchBlocked=false,effects=[],unlistenModel=null,lastSizeKey='',cameraInsets={top:0,bottom:0,touch:false};
   const listeners=[],keys=new Set(),activeTouchPointers=new Set(),visited=new Set(),locationCard=scene.querySelector('.explore-location'),sceneHeader=scene.querySelector('.explore-scene-header'),combatHud=scene.querySelector('.explore-combat-hud');
   const controls=['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'];
@@ -72,7 +72,7 @@ export function mountExplore({engine,base,canOpen,setView}){
   }
   function getAssets(){
     if(assets)return Promise.resolve(assets);
-    if(!loadingPromise)loadingPromise=prepareExploreAssets(map,EXPLORE_SPRITES,base)
+    if(!loadingPromise)loadingPromise=prepareExploreAssets(map,EXPLORE_SPRITES,base,assetLoadAttempt++)
       .then(value=>{assets=value;return value;}).finally(()=>{loadingPromise=null;});
     return loadingPromise;
   }

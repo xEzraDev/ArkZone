@@ -21,49 +21,61 @@
       "bytes": 774818,
       "sha256": "7d75b06555d37944c045b751d184250102b23754e4a64427cecefbe6a4a9a1bb"
     },
-    "art/explore/explore-boar-back-0.webp": {
-      "bytes": 911230,
-      "sha256": "9070c2e2e33f20a6b40def3c78fc2c1594c9edab4f86a7ec83c1b0759984be69"
+    "art/explore/explore-boar-v3-0.webp": {
+      "bytes": 939072,
+      "sha256": "fa40d81d75e04d66bd869405b45fe80923ffc394bdbe130d4e94386a32b68f33"
     },
-    "art/explore/explore-boar-front-0.webp": {
-      "bytes": 1042868,
-      "sha256": "129bf84cc6dac49dfda106e26a5eeb3c8e2b93419f25c1b1875afc74db8fc9ac"
+    "art/explore/explore-cultivator-v3-back-0.webp": {
+      "bytes": 733488,
+      "sha256": "8a960b5f93a9a3bee4c3e41a55491d18b5770bf1963b5f40bb3a3678fb81c364"
     },
-    "art/explore/explore-cultivator-back-0.webp": {
-      "bytes": 1396592,
-      "sha256": "8b89a9de9863f1c0e72eac4f0522b72eda46849eae2a5d8929c7ff99fd442faf"
+    "art/explore/explore-cultivator-v3-east-0.webp": {
+      "bytes": 648890,
+      "sha256": "6030afda30acecd320b29c95adf4ed07b321e4c3f6cee7269788c2a89d88eec9"
     },
-    "art/explore/explore-cultivator-east-0.webp": {
-      "bytes": 1391656,
-      "sha256": "2b39c22dffbaf546bb5cc7dabae10800a3ebf7870467bd4224c5e806c5175260"
+    "art/explore/explore-cultivator-v3-front-0.webp": {
+      "bytes": 758724,
+      "sha256": "6287382fc5d1daccc1d4653db2940cccc438353f6bf21ceb51cf3078c0936dc3"
     },
-    "art/explore/explore-cultivator-front-0.webp": {
-      "bytes": 1480712,
-      "sha256": "d646d820896c05b2ed28b18db925f615d92a063f43bae84b76f8497303e0ac8a"
+    "art/explore/explore-cultivator-v3-north-0.webp": {
+      "bytes": 707218,
+      "sha256": "bcf23a68c7c1653787400273d48b74b941d2563bf40dd3827f575ffd6c705670"
     },
-    "art/explore/explore-cultivator-north-0.webp": {
-      "bytes": 1128866,
-      "sha256": "e2921d9b3bff57d1b9fd6c3678e23f1885e43dbd225a7b50eb1b6df83887d8c6"
+    "art/explore/explore-cultivator-v3-south-0.webp": {
+      "bytes": 732600,
+      "sha256": "f5d3353b29cf9c3601d3110c68260c7971fb66bcd6d6cef61270d9431827b1ee"
     },
-    "art/explore/explore-cultivator-south-0.webp": {
-      "bytes": 1192664,
-      "sha256": "02e533fad06f906677695d2b18c7730ec15bc270428777d861721724364da5c9"
+    "art/explore/explore-shadow-v3-0.webp": {
+      "bytes": 242578,
+      "sha256": "25d9a975cfad9f121b6d945443118514c0f4185e2dfce4d7e9b2544980c75a37"
     },
-    "art/explore/explore-tiger-back-0.webp": {
-      "bytes": 1648356,
-      "sha256": "cf4137d0e0b1cccb7e8e07b385f2b11fc7e19a0be5f19f97a2f431f8598f8102"
+    "art/explore/explore-shadow-v3-1.webp": {
+      "bytes": 254410,
+      "sha256": "696f742e352271700270798e6e7b682a900ad0c45897484ee9d2b87dab124b95"
     },
-    "art/explore/explore-tiger-front-0.webp": {
-      "bytes": 2192940,
-      "sha256": "bd8fdf32386aee9a97c0d2c8edb743e3c4fcade0c4556b2d940f30823ec59f51"
+    "art/explore/explore-shadow-v3-2.webp": {
+      "bytes": 140506,
+      "sha256": "c8953204d73121b9b6c3895b82bc816a2badb47b27c9e92c0266bb1e046968a6"
     },
-    "art/explore/explore-wolf-back-0.webp": {
-      "bytes": 1071210,
-      "sha256": "9c9f32efb3ad14179fe924b9cff35e26147a7f33bb4efe26488d17edf9a8372b"
+    "art/explore/explore-tiger-v3-0.webp": {
+      "bytes": 2090364,
+      "sha256": "7aa53dae4e64ff174d66fdb8e73a13512483f2240efd6a6261f85869701f7d77"
     },
-    "art/explore/explore-wolf-front-0.webp": {
-      "bytes": 1437850,
-      "sha256": "125c74155cb4a592e777d1a968a34f0fe66c94fe753dfacd8f3bcd4346cd3fc3"
+    "art/explore/explore-tiger-v3-1.webp": {
+      "bytes": 906468,
+      "sha256": "fb3f6793f26870ecd18d4802184ca7bdc8a4f20e6e27e8b95fe1c6867c6c0c92"
+    },
+    "art/explore/explore-wolf-v3-0.webp": {
+      "bytes": 1126576,
+      "sha256": "6c13111516643f3cd881d02fbb40532ebb26bf426998f03b99d0e7bca839c71e"
+    },
+    "art/explore/explore-wolf-v3-1.webp": {
+      "bytes": 1010612,
+      "sha256": "50f22f3fdd1724e13b2930f133053f12d36b41077bf3524912d5f04cf6b4b866"
+    },
+    "art/explore/explore-wolf-v3-2.webp": {
+      "bytes": 174748,
+      "sha256": "fd93390e10c50238b25e81928297525f3419f174ef5a08fa117ad44e5ed38e3b"
     },
     "art/hud/bottom-rail.webp": {
       "bytes": 337078,
@@ -121,9 +133,9 @@
       "bytes": 4164,
       "sha256": "c8867d07996622f4989a945fa7ef4076f883062def92b2e90032d165c2b45611"
     },
-    "assets/index-Bxwu0jD8.js": {
-      "bytes": 326379,
-      "sha256": "585d633eb59ebc9d7fac713b0c5d78147b8d9c18c5c1fe178513eea7221a060f"
+    "assets/index-C_5mMMyo.js": {
+      "bytes": 528012,
+      "sha256": "2855a28cc649101c0907d415a81578e49e84b97d60f479fd4b3c792578cc6db2"
     },
     "assets/index-DPJhxSL6.css": {
       "bytes": 50349,
@@ -147,7 +159,7 @@
     },
     "index.html": {
       "bytes": 9910,
-      "sha256": "b5abb722aa3784d1d88bc3b0b103e5b4211452281017db740f771c04837983e6"
+      "sha256": "9b3a4a0e224fdec2d9356a4cec13611a07fed6d8f2e18b320d27b1ff7616d6c3"
     },
     "third-party/three-LICENSE.txt": {
       "bytes": 1081,
