@@ -36,7 +36,7 @@ def snapshot(pg):
       }
       const k=n.dataset;
       for(const a of ['snapshot','state','inspect'])if(k[a]){try{return JSON.parse(k[a])}catch{}}
-      return {dataset:{...k},hud:Object.fromEntries(['explore-hp-text','explore-kills','explore-stones','explore-location','explore-status','explore-discovery','explore-zoom-level'].map(id=>[id,document.getElementById(id)?.textContent]))};
+      return {dataset:{...k},hud:Object.fromEntries(['explore-hp-text','explore-kills','explore-stones','explore-location','explore-status','explore-discovery'].map(id=>[id,document.getElementById(id)?.textContent]))};
     }""")
 def pos(s):
     if s.get('state'):s=s['state']
@@ -63,17 +63,18 @@ def screenshot(pg,folder,label):
 def visible_geometry(pg):
     return pg.evaluate("""()=>{const e=id=>document.getElementById(id),box=n=>{const r=n.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height}};const c=e('explore-canvas'),o=e('explore-overlay'),s=e('explore-scene');
       const app=e('ark-app'),dock=app.querySelector('.bottom-rail');
-      return {view:[innerWidth,innerHeight],doc:[document.documentElement.scrollWidth,document.documentElement.scrollHeight],dpr:devicePixelRatio,app:box(app),scene:box(s),canvas:box(c),dock:box(dock),dockDisplay:getComputedStyle(dock).display,gridRows:getComputedStyle(app).gridTemplateRows,visualHeight:visualViewport?.height??innerHeight,touchViewportHeight:app.style.getPropertyValue('--explore-viewport-height'),native:[c.width,c.height],overlayNative:[o.width,o.height],minimap:box(e('explore-map')),status:box(e('explore-status')),focus:document.activeElement?.id,rects:Object.fromEntries(['explore-back','explore-joystick','explore-zoom-in','explore-zoom-out','explore-entry','explore-hp','explore-discovery'].map(id=>[id,box(e(id))]))};}""")
+      return {view:[innerWidth,innerHeight],doc:[document.documentElement.scrollWidth,document.documentElement.scrollHeight],dpr:devicePixelRatio,app:box(app),scene:box(s),canvas:box(c),dock:box(dock),dockDisplay:getComputedStyle(dock).display,gridRows:getComputedStyle(app).gridTemplateRows,visualHeight:visualViewport?.height??innerHeight,touchViewportHeight:app.style.getPropertyValue('--explore-viewport-height'),native:[c.width,c.height],overlayNative:[o.width,o.height],minimap:box(e('explore-map')),status:box(e('explore-status')),focus:document.activeElement?.id,rects:Object.fromEntries(['explore-back','explore-joystick','explore-entry','explore-hp','explore-discovery'].map(id=>[id,box(e(id))]))};}""")
 def assert_active_layout(pg,g=None):
     g=g or visible_geometry(pg)
     assert g['dockDisplay']=='none' and g['dock']['h']==0,('active dock still reserves or paints space',g)
+    assert pg.locator('.explore-zoom,[id^=explore-zoom]').count()==0 and 'zoom' not in pg.locator('.explore-desktop-guide').inner_text().lower() and 'zoom' not in snapshot(pg), 'obsolete player zoom controls/state still present'
     assert len(g['gridRows'].split())==2,('implicit extra dock row',g)
     assert abs(g['scene']['y']+g['scene']['h']-(g['app']['y']+g['app']['h']))<.8,g
     assert abs(g['canvas']['y']+g['canvas']['h']-(g['app']['y']+g['app']['h']))<.8,g
     assert g['doc']==g['view'],('document overflow',g)
     if g['touchViewportHeight']:
         assert abs(g['app']['h']-g['visualHeight'])<=1.1,('stale mobile viewport',g)
-    names=['#explore-back','.explore-location','.explore-minimap','.explore-combat-hud','.explore-zoom']
+    names=['#explore-back','.explore-location','.explore-minimap','.explore-combat-hud']
     if pg.locator('#explore-joystick').is_visible():names.append('#explore-joystick')
     rects={s:box(pg,s) for s in names}
     for i,a in enumerate(names):
@@ -123,36 +124,45 @@ def hold(pg,keys,ms,det=False):
     finally:
         for k in reversed(keys):pg.keyboard.up(k)
 def keyboard_check(pg,det=False):
-    before=snapshot(pg);p0=pos(before)
-    hold(pg,'d',300,det);p1=pos(snapshot(pg));hold(pg,'a',300,det);p2=pos(snapshot(pg))
-    hold(pg,'w',300,det);p3=pos(snapshot(pg));hold(pg,'s',300,det);p4=pos(snapshot(pg))
-    wait_time(pg,300,det);p5=pos(snapshot(pg))
-    # The entrance is a slanted narrow path; collision can legitimately clip
-    # individual steps. Check direction, not perfect reciprocal distance.
-    assert p1[0]>p0[0]+1 and p2[0]<p1[0]-1, ('A/D movement direction failed',p0,p1,p2)
-    assert p3[1]<p2[1]-1 and p4[1]>p3[1]+1,('W/S movement direction failed',p2,p3,p4)
-    assert dist(p4,p5)<1.5,('stuck key after release',p4,p5)
-    xd=((p1[0]-p0[0])/.3,(p1[1]-p0[1])/.3);yw=((p3[0]-p2[0])/.3,(p3[1]-p2[1])/.3)
-    return {'positions':[p0,p1,p2,p3,p4,p5],'d_vector':xd,'w_vector':yw}
+    p0=pos(snapshot(pg));points=[p0];actual=[]
+    for key,axis,sign in [('d',0,1),('a',0,-1),('w',1,-1),('s',1,1)]:
+        old=pos(snapshot(pg));hold(pg,key,250,det);new=pos(snapshot(pg));points.append(new);actual.append((key,(new[axis]-old[axis])*sign))
+    wait_time(pg,300,det);p5=pos(snapshot(pg));points.append(p5)
+    # A precisely traced entrance can have a real fence on one side. Require
+    # both axes to respond somewhere, no reverse movement and no held key drift.
+    assert max(v for k,v in actual if k in ('a','d'))>1 and max(v for k,v in actual if k in ('w','s'))>1,('manual movement failed on an open axis',actual)
+    assert min(v for k,v in actual)>-2,('movement reversed the held direction',actual)
+    assert dist(points[-2],p5)<1.5,('stuck key after release',points)
+    return {'positions':points,'axisProjection':actual}
+def scale_state(pg):
+    state=snapshot(pg)
+    return {'camera':state['camera']['scale'],'browser':pg.evaluate('()=>({scale:visualViewport?.scale??1,x:scrollX,y:scrollY,w:innerWidth,h:innerHeight})')}
+
 def wheel_check(pg):
     c=box(pg,'#explore-canvas');x=c['x']+c['width']*.5;y=c['y']+c['height']*.5
-    def zoom():return pg.locator('#explore-zoom-level').inner_text()
-    z0=zoom();pg.mouse.move(x,y);pg.mouse.wheel(0,-240);pg.wait_for_timeout(200);z1=zoom()
-    pg.mouse.wheel(0,240);pg.wait_for_timeout(200);z2=zoom()
-    assert z0!=z1 and z1!=z2,('mouse wheel not zooming',z0,z1,z2)
-    return [z0,z1,z2]
+    start=scale_state(pg);pg.mouse.move(x,y)
+    for delta in (-240,240):
+        pg.mouse.wheel(0,delta);pg.wait_for_timeout(120);assert scale_state(pg)==start,('wheel changed framing/page',start,scale_state(pg))
+    pg.keyboard.down('Control')
+    try:
+        pg.mouse.wheel(0,-240);pg.mouse.wheel(0,240);pg.wait_for_timeout(150)
+        assert scale_state(pg)==start,('Ctrl-wheel changed framing/page',start,scale_state(pg))
+    finally:pg.keyboard.up('Control')
+    return start
 def resize_check(pg,sizes,folder):
-    old=pg.viewport_size
-    result=[]
-    for w,h in sizes:
-        pg.set_viewport_size({'width':w,'height':h});pg.wait_for_timeout(180)
-        g=assert_active_layout(pg)
-        assert g['doc']==g['view'],('document overflow',g)
-        for id in ['explore-back','explore-zoom-in','explore-zoom-out']:
-            b=g['rects'][id];assert b['w']>=44 and b['h']>=44,(id,'minimum interactive size',g)
-            assert b['x']>=-.5 and b['y']>=-.5 and b['x']+b['w']<=w+.5 and b['y']+b['h']<=h+.5,(id,'clipped control',g)
-        result.append({'geometry':g,'screenshot':screenshot(pg,folder,f'resize-{w}x{h}')})
-    pg.set_viewport_size(old);pg.wait_for_timeout(180)
+    old=pg.viewport_size;result=[]
+    pg.evaluate("()=>{const app=document.getElementById('ark-app');app.style.setProperty('--safe-l','20px');app.style.setProperty('--safe-r','20px');app.style.setProperty('--safe-b','21px')}")
+    try:
+        for w,h in sizes:
+            pg.set_viewport_size({'width':w,'height':h});pg.wait_for_timeout(220)
+            g=assert_active_layout(pg);assert g['doc']==g['view'],('document overflow',g)
+            b=g['rects']['explore-back'];assert b['w']>=44 and b['h']>=44 and b['x']>=19.5 and b['y']>=-.5 and b['x']+b['w']<=w-19.5 and b['y']+b['h']<=h+.5,('clipped back target',g)
+            if pg.locator('#explore-joystick').is_visible():
+                j=g['rects']['explore-joystick'];assert j['w']>=44 and j['h']>=44 and j['x']>=19.5 and j['y']+j['h']<=h-20.5,('joystick unsafe inset',g)
+            result.append({'geometry':g,'scale':scale_state(pg),'screenshot':screenshot(pg,folder,f'resize-{w}x{h}')})
+    finally:
+        pg.evaluate("()=>{const app=document.getElementById('ark-app');for(const v of ['--safe-l','--safe-r','--safe-b'])app.style.removeProperty(v)}")
+        pg.set_viewport_size(old);pg.wait_for_timeout(220)
     return result
 def runtime_frames(pg,ms=2200):
     return pg.evaluate("""async ms=>{
@@ -162,48 +172,53 @@ def runtime_frames(pg,ms=2200):
       ob?.disconnect();const sorted=f.slice(1).sort((a,b)=>a-b),q=p=>sorted[Math.min(sorted.length-1,Math.floor(sorted.length*p))];return {samples:sorted.length,medianMs:q(.5),p95Ms:q(.95),maxMs:sorted.at(-1),fps:1000*sorted.length/sorted.reduce((a,b)=>a+b,0),longTasks:long};}""",ms)
 def touch_event(cdp,type,points):
     cdp.send('Input.dispatchTouchEvent',{'type':type,'touchPoints':[{'id':i+1,'x':p[0],'y':p[1]} for i,p in enumerate(points)]})
+def open_path_vector(pg):
+    ss=snapshot(pg);p=pos(ss);path=next(iter(ss['map']['routes'].values()))
+    target=next((q for q in path if dist(p,(q['x'],q['y']))>30),path[-1]);dx,dy=target['x']-p[0],target['y']-p[1];length=math.hypot(dx,dy)
+    return (dx/length,dy/length) if length>0 else (1,0)
+
 def trusted_touch_joystick(pg,ctx):
-    cdp=ctx.new_cdp_session(pg);b=box(pg,'#explore-joystick');x=b['x']+b['width']/2;y=b['y']+b['height']/2
-    p0=pos(snapshot(pg));touch_event(cdp,'touchStart',[(x,y)]);touch_event(cdp,'touchMove',[(x+b['width']*.35,y)])
-    pg.wait_for_timeout(400);p1=pos(snapshot(pg));touch_event(cdp,'touchEnd',[]);pg.wait_for_timeout(400);p2=pos(snapshot(pg))
-    assert dist(p0,p1)>2 and dist(p1,p2)<1.5,('trusted touch movement or release failure',p0,p1,p2)
-    # A CANCEL must clear active pointer too.
-    touch_event(cdp,'touchStart',[(x,y)]);touch_event(cdp,'touchMove',[(x-b['width']*.35,y)]);pg.wait_for_timeout(250);touch_event(cdp,'touchCancel',[])
+    cdp=ctx.new_cdp_session(pg);b=box(pg,'#explore-joystick');x=b['x']+b['width']/2;y=b['y']+b['height']/2;ux,uy=open_path_vector(pg)
+    p0=pos(snapshot(pg));touch_event(cdp,'touchStart',[(x,y)]);touch_event(cdp,'touchMove',[(x+ux*b['width']*.35,y+uy*b['width']*.35)])
+    pg.wait_for_timeout(350);p1=pos(snapshot(pg));touch_event(cdp,'touchEnd',[]);released=pos(snapshot(pg));pg.wait_for_timeout(350);p2=pos(snapshot(pg))
+    # A tick can occur between the pre-release diagnostic read and the real
+    # CDP release event. Confirm no physical travel after the actual event.
+    assert dist(p0,p1)>2 and dist(p1,released)<=11.5 and dist(released,p2)<1.5,('trusted touch movement or release failure',p0,p1,released,p2)
+    touch_event(cdp,'touchStart',[(x,y)]);touch_event(cdp,'touchMove',[(x-ux*b['width']*.35,y-uy*b['width']*.35)]);pg.wait_for_timeout(250);touch_event(cdp,'touchCancel',[])
     q=pos(snapshot(pg));pg.wait_for_timeout(350);r=pos(snapshot(pg));assert dist(q,r)<1.5,('touch cancellation stuck movement',q,r)
-    return {'positions':[p0,p1,p2,q,r],'trusted':True}
-def trusted_pinch(pg,ctx):
-    cdp=ctx.new_cdp_session(pg);c=box(pg,'#explore-canvas');x=c['x']+c['width']*.5;y=c['y']+c['height']*.28
+    return {'positions':[p0,p1,released,p2,q,r],'trusted':True}
+def trusted_multitouch(pg,ctx):
+    cdp=ctx.new_cdp_session(pg);c=box(pg,'#explore-canvas');x=c['x']+c['width']*.5;y=c['y']+c['height']*.35
+    j=box(pg,'#explore-joystick');jx=j['x']+j['width']/2;jy=j['y']+j['height']/2;ux,uy=open_path_vector(pg);drag=(jx+ux*j['width']*.34,jy+uy*j['width']*.34)
     pg.evaluate("""()=>{window.__touchEvents=[];for(const type of ['pointerdown','pointermove','pointerup','pointercancel','lostpointercapture'])document.getElementById('explore-scene').addEventListener(type,e=>window.__touchEvents.push({type,id:e.pointerId,target:e.target.id,x:e.clientX,y:e.clientY,trusted:e.isTrusted}),{passive:true,capture:true})}""")
-    def send(typ,pts):
-        cdp.send('Input.dispatchTouchEvent',{'type':typ,'touchPoints':[{'id':i,'x':a,'y':b} for i,a,b in pts]})
-    def zoom():return pg.locator('#explore-zoom-level').inner_text()
-    starts=[(1,x-35,y),(2,x+35,y)]
-    # Confirm actual pointer hit targets are the world, not overlay HUD.
-    targets=pg.evaluate("(p)=>p.map(x=>document.elementFromPoint(x[1],x[2])?.id)",starts)
-    assert all(t in ('explore-canvas','explore-scene') for t in targets),('pinch points not on world',targets,starts)
-    results=[]
+    def send(typ,pts):cdp.send('Input.dispatchTouchEvent',{'type':typ,'touchPoints':[{'id':i,'x':a,'y':b} for i,a,b in pts]})
+    def unchanged(initial):assert scale_state(pg)==initial,('multi-touch changed framing/page',initial,scale_state(pg))
+    starts=[(1,x-35,y),(2,x+35,y)];targets=pg.evaluate("(p)=>p.map(x=>document.elementFromPoint(x[1],x[2])?.id)",starts)
+    assert all(t in ('explore-canvas','explore-scene') for t in targets),('two-finger points not on world',targets,starts)
+    initial=scale_state(pg);results=[]
     for order in (1,2):
-        if float(zoom().strip('%'))>95:
-            pg.locator('#explore-zoom-out').click();pg.wait_for_timeout(80)
-        before=zoom();send('touchStart',starts)
-        for d in (40,50,60,70):
-            send('touchMove',[(1,x-d,y),(2,x+d,y)]);pg.wait_for_timeout(24)
-        after=zoom()
-        assert before!=after,('pinch did not zoom',before,after,pg.evaluate('window.__touchEvents.slice(-20)'))
-        remaining=2 if order==1 else 1
-        # CDP partial touchEnd lists the pointer being released, not the one retained.
-        part=[(order,x+(70 if order==2 else -70),y)]
-        partial=False;partial_error=None
-        try:
-            send('touchEnd',part);partial=True
-        except Exception as e:
-            partial_error=repr(e)
-        if partial:
-            z=zoom();lastDown=pg.evaluate("window.__touchEvents.filter(e=>e.type==='pointerdown').length");send('touchMove',[(remaining,x+(60 if remaining==2 else -60),y+20)]);pg.wait_for_timeout(80);assert zoom()==z,('pinch stayed active after one finger release',order,z,zoom())
-            assert pg.evaluate("window.__touchEvents.filter(e=>e.type==='pointerdown').length")==lastDown,('test accidentally reintroduced lifted pointer',order)
-        send('touchEnd',[]);pg.wait_for_timeout(100)
-        results.append({'firstLift':order,'before':before,'after':after,'partialLiftSupported':partial,'partialLiftError':partial_error})
-    return {'orders':results,'events':pg.evaluate('window.__touchEvents')}
+        p0=pos(snapshot(pg));send('touchStart',starts)
+        for d in (40,50,60,70,30):
+            send('touchMove',[(1,x-d,y),(2,x+d,y)]);pg.wait_for_timeout(35);unchanged(initial)
+        assert dist(p0,pos(snapshot(pg)))<1.5,'two world touches moved actor'
+        remaining=2 if order==1 else 1;send('touchEnd',[(order,x+(30 if order==2 else -30),y)])
+        lastDown=pg.evaluate("window.__touchEvents.filter(e=>e.type==='pointerdown').length");send('touchMove',[(remaining,x+(50 if remaining==2 else -50),y+20)]);pg.wait_for_timeout(100);unchanged(initial);assert dist(p0,pos(snapshot(pg)))<1.5
+        assert pg.evaluate("window.__touchEvents.filter(e=>e.type==='pointerdown').length")==lastDown,('test reintroduced lifted finger',order)
+        send('touchEnd',[]);pg.wait_for_timeout(90)
+        # Starting a second finger while the joystick is held must cancel the
+        # first pointer immediately; the surviving finger never restarts it.
+        send('touchStart',[(1,jx,jy)]);send('touchMove',[(1,*drag)]);pg.wait_for_timeout(160)
+        send('touchStart',[(1,*drag),(2,x,y)]);pg.wait_for_timeout(100);frozen=pos(snapshot(pg));pg.wait_for_timeout(230);assert dist(frozen,pos(snapshot(pg)))<1.5,('second touch did not cancel joystick',order,frozen,pos(snapshot(pg)))
+        send('touchMove',[(1,drag[0]+5,drag[1]+5),(2,x+35,y-20)]);pg.wait_for_timeout(100);unchanged(initial);assert dist(frozen,pos(snapshot(pg)))<1.5
+        release=(1,drag[0]+5,drag[1]+5) if order==1 else (2,x+35,y-20)
+        send('touchEnd',[release]);left=(2,x+45,y-10) if order==1 else (1,drag[0]-8,drag[1]+8)
+        send('touchMove',[left]);pg.wait_for_timeout(160);unchanged(initial);assert dist(frozen,pos(snapshot(pg)))<1.5,('retained finger restarted joystick',order)
+        send('touchEnd',[]);pg.wait_for_timeout(100);unchanged(initial)
+        results.append({'firstLift':order,'fixedScale':initial,'cancelledJoystick':True})
+    # A fresh single-finger touch is not permanently locked after either order.
+    recover=trusted_touch_joystick(pg,ctx)
+    assert all(e['trusted'] for e in pg.evaluate('window.__touchEvents'))
+    return {'orders':results,'freshTouchRecovery':recover,'events':pg.evaluate('window.__touchEvents')}
 def launch(pw,engine):
     if engine=='chromium':return pw.chromium.launch(**({'executable_path':CHROME} if CHROME else {}),headless=True,args=['--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
     return pw.webkit.launch(**({'executable_path':WEBKIT} if WEBKIT else {}),headless=True)
@@ -222,12 +237,13 @@ def browser_run(pw,engine,kind,url,folder,record_video=True):
         boot(pg,url);assert pg.locator('.bottom-rail').is_visible();result['lobby']=screenshot(pg,folder,'lobby')
         pg.locator('#explore-entry').click(); wait(pg,"()=>!document.getElementById('explore-select').hidden");result['selection_layout']=assert_selection_layout(pg);result['map_selection']=screenshot(pg,folder,'map-selection');result['selection_resized']=selection_resize_check(pg,[(320,568),(375,667),(390,620),(390,740),(390,844),(430,932),(844,390),(568,320)] if kind=='mobile' else [(1280,720),(1920,1080)])
         pg.locator('#explore-start').click();wait(pg,"()=>!document.getElementById('explore-scene').hidden && document.querySelector('#explore-canvas').width>100",40000)
-        pg.wait_for_timeout(1000);result['start_snapshot']=snapshot(pg);mask=result['start_snapshot']['map']['collisionMask'];assert mask and mask['width']==1536 and mask['height']==1024 and mask['scale']==2,('missing precise map collision authority',mask);result['game_start']=screenshot(pg,folder,'game-start');result['geometry']=assert_active_layout(pg)
+        pg.wait_for_timeout(1000);result['start_snapshot']=snapshot(pg);mask=result['start_snapshot']['map']['collisionMask'];assert mask and mask['width']*mask['scale']==result['start_snapshot']['map']['width'] and mask['height']*mask['scale']==result['start_snapshot']['map']['height'],('missing precise map collision authority',mask);result['game_start']=screenshot(pg,folder,'game-start');result['geometry']=assert_active_layout(pg)
         if kind=='desktop':result['keyboard']=keyboard_check(pg);result['wheel']=wheel_check(pg)
-        elif engine=='chromium':result['touch']=trusted_touch_joystick(pg,c);result['pinch']=trusted_pinch(pg,c)
+        elif engine=='chromium':result['touch']=trusted_touch_joystick(pg,c);result['multitouch']=trusted_multitouch(pg,c)
         else:
-            # Playwright WebKit implements native tap, not drag/pinch multi-touch.
-            pg.locator('#explore-zoom-in').tap();pg.wait_for_timeout(200);result['native_webkit_tap_zoom']=pg.locator('#explore-zoom-level').inner_text()
+            # Native WebKit taps exercise the retained controls; real CDP
+            # multifinger checks run in the Chromium mobile context.
+            initial=scale_state(pg);pg.locator('#explore-canvas').tap(position={'x':box(pg,'#explore-canvas')['width']*.5,'y':box(pg,'#explore-canvas')['height']*.5});pg.wait_for_timeout(150);assert scale_state(pg)==initial;result['fixed_webkit_scale']=initial
         result['runtime_frames']=runtime_frames(pg)
         result['resized']=resize_check(pg,[(320,568),(375,667),(390,620),(390,740),(390,844),(430,932),(844,390),(568,320)] if kind=='mobile' else [(1280,720),(1920,1080)],folder)
         result['end_snapshot']=snapshot(pg);result['game_end']=screenshot(pg,folder,'game-end')

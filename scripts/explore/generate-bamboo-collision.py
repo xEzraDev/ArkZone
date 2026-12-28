@@ -40,7 +40,7 @@ for y in range(h):
     runs += struct.pack('<H', len(intervals))
     for a,b in intervals: runs += struct.pack('<HH',a,b)
 
-png = root / 'public/art/explore/bamboo-forest-walkable.png'
+png = art.with_name(art.stem + '-walkable.png')
 mask.save(png, optimize=True)
 # Metadata sha256 is over decoded binary mask bytes: one byte per source pixel
 # (0=blocked, 255=walkable), not the PNG container or base64 representation.

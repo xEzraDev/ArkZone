@@ -12,17 +12,20 @@ const viewInsets=(height,insets)=>({
 });
 const aboveFoot=scale=>Math.max(PLAYER_VIEW_ENVELOPE.above*scale,
   PLAYER_VIEW_ENVELOPE.labelHeight*scale+PLAYER_VIEW_ENVELOPE.labelPad);
-export function cameraZoomBounds({map,width,height,insets}){
-  const min=Math.max(.52,width/map.width,height/map.height),normalMax=Math.max(1.7,min);
+// Framing is a device/layout policy, not mutable player state. There is no
+// user-controlled camera scale. Keep the normal art scale, adapting only to
+// viewport size, measured HUD/safe-area clearance and map coverage.
+export function fixedCameraScale({map,width,height,insets,touch=false}){
+  const coverage=Math.max(width/map.width,height/map.height);
   const safe=viewInsets(height,insets),available=height-safe.top-safe.bottom;
-  const labelMax=(available-PLAYER_VIEW_ENVELOPE.labelPad)/(PLAYER_VIEW_ENVELOPE.labelHeight+PLAYER_VIEW_ENVELOPE.below);
-  const bodyMax=available/(PLAYER_VIEW_ENVELOPE.above+PLAYER_VIEW_ENVELOPE.below);
-  return {min,max:Math.max(min,Math.min(normalMax,labelMax,bodyMax))};
+  const labelFit=(available-PLAYER_VIEW_ENVELOPE.labelPad)/(PLAYER_VIEW_ENVELOPE.labelHeight+PLAYER_VIEW_ENVELOPE.below);
+  const bodyFit=available/(PLAYER_VIEW_ENVELOPE.above+PLAYER_VIEW_ENVELOPE.below);
+  return Math.max(coverage,Math.min(touch ? .82 : .98,labelFit,bodyFit));
 }
-export function cameraFor({map,width,height,zoom,player,insets}){
+export function cameraFor({map,width,height,player,insets,touch=false}){
   // Artwork is a projected 2.5D ground plane. Collision and camera continue
   // using the same original coordinates; neither map edges nor pixels stretch.
-  const minimum=Math.max(width/map.width,height/map.height),scale=Math.max(minimum,zoom);
+  const scale=fixedCameraScale({map,width,height,insets,touch});
   const visibleW=width/scale,visibleH=height/scale;
   const safe=viewInsets(height,insets),upper=safe.top+aboveFoot(scale),lower=height-safe.bottom-PLAYER_VIEW_ENVELOPE.below*scale;
   // Lower the foot anchor only when the normal composition cannot keep the
@@ -358,7 +361,7 @@ export function createExploreRenderer(canvas,overlay,map,assets){
     // a frame-cap boundary (Safari dynamic viewport/address-bar resize).
     if(cleared)lastRender=-Infinity;
   }
-  function render(state,zoom,effects,now){
+  function render(state,effects,now){
     if(disposed)return null;
     if(!quality){resize(canvas.clientWidth||1,canvas.clientHeight||1);}
     const clock=advancePresentationClock(presentationClock,now,state.elapsedMs,50);
@@ -375,7 +378,7 @@ export function createExploreRenderer(canvas,overlay,map,assets){
       visuals.set(id,{...e,x:next.x,y:next.y,moving:next.moving,moveX:next.moveX,moveY:next.moveY,
         visualSpeed:next.visualSpeed,visualDistance:next.distance});
     }
-    const visualPlayer=visuals.get('player'),camera=cameraFor({map,width:cssW,height:cssH,zoom,player:visualPlayer,insets:cameraInsets});
+    const visualPlayer=visuals.get('player'),camera=cameraFor({map,width:cssW,height:cssH,player:visualPlayer,insets:cameraInsets,touch:cameraInsets?.touch??false});
     // Cap drawing rather than changing the deterministic simulation. Avoid
     // painting an extra frame on high-refresh low-tier hardware.
     if(now-lastRender+.7<1000/quality.interactiveHz)return camera;
@@ -452,12 +455,12 @@ export function createExploreRenderer(canvas,overlay,map,assets){
       }
       ctx.globalAlpha=1;
     }catch(error){
-      if(gpu){gpu.dispose();gpu=null;kind='canvas2d';canvas.style.opacity='0';lastRender=-Infinity;return render(state,zoom,effects,now);}
+      if(gpu){gpu.dispose();gpu=null;kind='canvas2d';canvas.style.opacity='0';lastRender=-Infinity;return render(state,effects,now);}
       throw error;
     }
     return camera;
   }
-  return {resize,render,setCameraInsets(next){if(cameraInsets?.top!==next.top||cameraInsets?.bottom!==next.bottom){cameraInsets={...next};lastRender=-Infinity;}},get kind(){return kind},get quality(){return quality},get gait(){
+  return {resize,render,setCameraInsets(next){if(cameraInsets?.top!==next.top||cameraInsets?.bottom!==next.bottom||cameraInsets?.touch!==next.touch){cameraInsets={...next};lastRender=-Infinity;}},get kind(){return kind},get quality(){return quality},get gait(){
     const v=frameStates.get('player');
     return v?{action:v.action,direction:v.dir,phase:v.gaitPhase,cycleDistance:v.cycleDistance,distance:v.visualDistance,
       frameIndex:v.frameIndex,frameCount:v.frameCount,speed:v.visualSpeed,visualX:v.drawX,visualY:v.drawY,smoothX:v.x,smoothY:v.y,projectionView:v.projectionView,sampleOffsetDistance:v.sampleOffsetDistance,flipX:v.flip,contactCorrectionError:v.contactCorrectionError,displayOffsetX:v.displayOffset?.x,displayOffsetY:v.displayOffset?.y,locomoting:v.locomoting,labelHeight:v.labelHeight,presentationMs:presentationClock?.time}:null;

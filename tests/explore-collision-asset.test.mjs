@@ -36,8 +36,8 @@ function grayPng(buffer){
 test('runtime RLE and native grayscale collision PNG match at every source pixel',()=>{
   const specification=map.collisionMask,grid=decodeCollisionMask(specification);
   assert.equal(specification.encoding,'row-rle-u16le');
-  assert.equal(sha(read('public/art/explore/bamboo-forest.webp')),specification.sourceSha256);
-  const {width,height,pixels}=grayPng(read('public/art/explore/bamboo-forest-walkable.png'));
+  assert.equal(sha(read('public/'+map.art.background)),specification.sourceSha256);
+  const {width,height,pixels}=grayPng(read('public/'+map.art.collisionMaskImage));
   assert.deepEqual([width,height,grid.scale],[1536,1024,2]);
   assert.deepEqual([grid.width,grid.height],[width,height]);
   const runtime=Buffer.alloc(width*height);
@@ -60,8 +60,8 @@ test('native pixel trace restores clear floor and blocks real solids/water witho
  const at=(x,y,r=0)=>maskContainsPoint(m,x*2,y*2,r);
  for(const [x,y] of [[143,993],[1140,280],[1454,217],[780,644],[782,648]]) assert.ok(at(x,y,14),`clear floor: ${x},${y}`);
  for(const [x,y] of [[780,632],[812,624]])assert.ok(at(x,y),`far deck visible board: ${x},${y}`);
- for(const [x,y] of [[782,667],[820,651],[980,670],[1350,130],[1221,307],[130,900],[320,610]])assert.equal(at(x,y),false,`solid: ${x},${y}`);
- assert.equal(at(780,632,14),false,'A center just inside the board cannot let the actor radius overlap the far railing');
+ for(const [x,y] of [[783,672],[820,651],[980,670],[1350,130],[1221,307],[130,900],[320,610]])assert.equal(at(x,y),false,`solid: ${x},${y}`);
+ for(const [x,y] of [[780,632],[812,624],[782,667]])assert.equal(at(x,y,14),false,`A center near the board edge cannot let its footprint overlap the newly registered rail: ${x},${y}`);
  for(const path of Object.values(map.routes))for(let i=1;i<path.length;i++)
   assert.ok(maskContainsSegment(m,path[i-1].x,path[i-1].y,path[i].x,path[i].y,14.25));
 });

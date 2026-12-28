@@ -114,15 +114,16 @@ test('micro-variation near a projected gait speed boundary does not switch clips
   assert.ok(new Set(gaits).size<=2);
   assert.ok(gaits.slice(8).every(name=>name===gaits[8]),'threshold wiggle must not thrash jog/run');
 });
-test('short landscape max zoom deliberately leaves room for the player head and HUD',()=>{
-  const camera=cameraFor({map:{width:3072,height:2048},width:568,height:320,zoom:1.7,player:{x:1536,y:1024}});
+test('fixed short landscape framing deliberately leaves room for the player head and HUD',()=>{
+  const map={width:3072,height:2048},width=568,height=320,insets={top:65,bottom:20};
+  const camera=cameraFor({map,width,height,touch:true,insets,player:{x:1536,y:1024}});
   const foot=(1024-camera.y)*camera.scale;
-  assert.ok(foot>=240&&foot<=300);
-  assert.ok(foot-96*camera.scale-16>=65-1e-6);
-  const normal=cameraFor({map:{width:3072,height:2048},width:1280,height:720,zoom:1.7,player:{x:1536,y:1024}});
+  assert.equal(camera.scale,.82);
+  assert.ok(foot-96*camera.scale-26>=65-1e-6&&foot+28*camera.scale<=height-insets.bottom+1e-6);
+  const normal=cameraFor({map,width:1280,height:720,player:{x:1536,y:1024}});
+  assert.equal(normal.scale,.98);
   assert.ok(Math.abs((1024-normal.y)*normal.scale-720*.52)<1e-6);
 });
-
 
 test('skipped model ticks never visually interpolate a shortcut through a blocked corner',()=>{
   const first=sampleVisualEntity(null,entity({x:0,y:0,distanceTravelled:0}),0,{reset:false,sampleMs:0});

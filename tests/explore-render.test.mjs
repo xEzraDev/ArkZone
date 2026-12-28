@@ -1,13 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {cameraFor,cameraZoomBounds,PLAYER_VIEW_ENVELOPE,directionFor,phaseAfterTravel,sampleGaitPose} from '../src/explore/render.mjs';
+import {cameraFor,fixedCameraScale,PLAYER_VIEW_ENVELOPE,directionFor,phaseAfterTravel,sampleGaitPose} from '../src/explore/render.mjs';
 const map={width:3072,height:2048};
-test('camera follows a player without exposing beyond original art at either edge',()=>{
-  for(const [width,height] of [[1280,720],[1920,1080],[390,744],[844,390],[375,580],[3440,1440]])for(const zoom of [.3,.52,.98,1.7])for(const player of [{x:0,y:0},{x:1536,y:1024},{x:3072,y:2048}]){
-    const c=cameraFor({map,width,height,zoom,player});
-    assert.ok(c.x>=0&&c.y>=0&&c.x+c.visibleW<=map.width+.00001&&c.y+c.visibleH<=map.height+.00001);
-    assert.ok(c.scale>=zoom&&c.width===width&&c.height===height);
+test('fixed responsive camera follows a player without exposing beyond original art at either edge',()=>{
+  for(const [width,height,touch] of [[1280,720,false],[1920,1080,false],[390,744,true],[844,390,true],[375,580,true],[3440,1440,false]]){
+    const scale=fixedCameraScale({map,width,height,touch});
+    for(const player of [{x:0,y:0},{x:1536,y:1024},{x:3072,y:2048}]){
+      const c=cameraFor({map,width,height,touch,player});
+      assert.ok(c.x>=0&&c.y>=0&&c.x+c.visibleW<=map.width+.00001&&c.y+c.visibleH<=map.height+.00001);
+      assert.equal(c.scale,scale);assert.equal(c.width,width);assert.equal(c.height,height);
+    }
   }
+  assert.equal(fixedCameraScale({map,width:1366,height:768,touch:false}),.98);
+  assert.equal(fixedCameraScale({map,width:390,height:744,touch:true}),.82);
 });
 test('all eight screen-world directions follow up-down y and left-right x',()=>{
   const vectors=[[1,0,'E'],[1,1,'SE'],[0,1,'S'],[-1,1,'SW'],[-1,0,'W'],[-1,-1,'NW'],[0,-1,'N'],[1,-1,'NE']];
@@ -36,14 +41,16 @@ test('nearest raster pose contact correction remains within half a frame stride 
   assert.equal(sampleGaitPose(0,n,cycle).index,0);
 });
 
-test('compact safe-inset zoom fits the complete avatar alpha envelope and fixed overhead label',()=>{
-  const width=568,height=272,insets={top:62,bottom:27},bounds=cameraZoomBounds({map,width,height,insets});
-  assert.ok(bounds.max>1.2&&bounds.max<1.4);
+test('compact safe-inset fixed framing fits the complete avatar alpha envelope and fixed overhead label',()=>{
+  const width=568,height=272,insets={top:62,bottom:27};
+  assert.equal(fixedCameraScale({map,width,height,touch:true,insets}),.82);
   for(const player of [{x:286,y:1936},{x:1536,y:1024},{x:2400,y:440}]){
-    const c=cameraFor({map,width,height,zoom:bounds.max,player,insets});
+    const c=cameraFor({map,width,height,touch:true,player,insets});
     const foot=(player.y-c.y)*c.scale,e=PLAYER_VIEW_ENVELOPE;
     assert.ok(foot-Math.max(e.above*c.scale,e.labelHeight*c.scale+e.labelPad)>=insets.top-.001);
     assert.ok(foot+e.below*c.scale<=height-insets.bottom+.001);
   }
-  assert.equal(cameraZoomBounds({map,width:844,height:342,insets:{top:62,bottom:27}}).max,1.7);
+  assert.equal(fixedCameraScale({map,width:844,height:342,touch:true,insets:{top:62,bottom:27}}),.82);
+  const tiny=fixedCameraScale({map,width:568,height:165,touch:true,insets});
+  assert.ok(tiny<.82&&tiny>=568/map.width);
 });

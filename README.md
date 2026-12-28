@@ -38,7 +38,7 @@ The game pairs a 2.5D, ink-wash presentation with a text-first interface. It is 
 | Open character panel | Tap the avatar | Click the avatar or focus it and press Enter |
 | Close character panel | Tap Back | Click Back or press Escape |
 | Return to the city | Tap Back | Click Back or press Escape |
-| Explore Ancient Bamboo Forest | Drag the movement joystick; pinch to zoom | WASD / arrow keys; mouse wheel to zoom |
+| Explore Ancient Bamboo Forest | Drag the movement joystick | WASD / arrow keys (automatic fixed camera) |
 | Auto-attack | Approach a beast | Approach a beast |
 | Leave an expedition | Tap Return outside combat | Click Return or press Escape outside combat |
 
