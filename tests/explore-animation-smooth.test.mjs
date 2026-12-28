@@ -123,3 +123,16 @@ test('short landscape max zoom deliberately leaves room for the player head and 
   assert.ok(Math.abs((1024-normal.y)*normal.scale-720*.52)<1e-6);
 });
 
+
+test('skipped model ticks never visually interpolate a shortcut through a blocked corner',()=>{
+  const first=sampleVisualEntity(null,entity({x:0,y:0,distanceTravelled:0}),0,{reset:false,sampleMs:0});
+  const step={x:10,y:0,distance:10,ms:50,generation:1,dead:false};
+  const final=entity({x:10,y:10,distanceTravelled:20,previousStep:step});
+  const legal=(a,b)=>a.x===b.x||a.y===b.y;
+  const measured=sampleVisualEntity(first,final,100,{reset:false,sampleMs:75},legal);
+  assert.equal(measured.x,10);assert.equal(measured.y,5);assert.equal(measured.distance,15);
+  const withoutStep=sampleVisualEntity(first,{...final,previousStep:null},100,{reset:false,sampleMs:75},legal);
+  assert.equal(withoutStep.x,10);assert.equal(withoutStep.y,10);assert.equal(withoutStep.distance,20);
+  const allClear=sampleVisualEntity(first,final,100,{reset:false,sampleMs:75},()=>true);
+  assert.equal(allClear.x,7.5);assert.equal(allClear.y,7.5);assert.equal(allClear.distance,15);
+});

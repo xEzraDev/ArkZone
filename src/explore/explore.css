@@ -4,22 +4,28 @@
 .explore-dock-emblem{font:clamp(17px,3.3vmin,26px)/1 var(--heading);color:#e5dcb8}
 .game-shell:not([data-view=city]) #explore-entry{pointer-events:none;visibility:hidden}
 .explore-selection,.explore-scene{grid-row:2 / 4;background:#263c32;color:#f2e7cc}
-/* An expedition has no menu dock. Remove the actual grid track and the
-   invisible city item (which otherwise creates an implicit third row).
-   Selection, city, character and cultivation keep their original layout.
-   Touch Safari receives its real visual viewport height only while playing. */
-.game-shell[data-view=explore]{
+/* Both map selection and active expeditions use the full dock-free view.
+   Remove the actual grid track and invisible city item (which otherwise
+   creates an implicit third row). Ordinary city/Abode layout is unchanged.
+   Touch Safari receives its real visual viewport height in both Explore states. */
+.game-shell:is([data-view=explore-select],[data-view=explore]){
  --dock-reserve:0px;
  height:var(--explore-viewport-height,100vh);
  height:var(--explore-viewport-height,100dvh);
+ height:min(var(--explore-viewport-height,100dvh),100dvh);
  grid-template-rows:auto minmax(0,1fr);
  grid-template-areas:'rail' 'world';
  overscroll-behavior:none;
 }
-.game-shell[data-view=explore]>.bottom-rail,
-.game-shell[data-view=explore]>.city-lobby{display:none}
+.game-shell:is([data-view=explore-select],[data-view=explore])>.bottom-rail,
+.game-shell:is([data-view=explore-select],[data-view=explore])>.city-lobby{display:none}
+.game-shell[data-view=explore-select]>.explore-selection,
 .game-shell[data-view=explore]>.explore-scene{grid-row:2/3}
-.explore-selection{overflow:auto;padding:calc(var(--rail-bleed-bottom) + 10px) calc(var(--safe-r) + 18px) calc(var(--dock-reserve) + 12px) calc(var(--safe-l) + 18px);background:radial-gradient(ellipse at 35% 22%,#536859,#263e34 58%,#152923)}
+.explore-selection{overflow:auto;overscroll-behavior:contain;padding:calc(var(--rail-bleed-bottom) + 10px) calc(var(--safe-r) + 18px) calc(var(--safe-b) + 12px) calc(var(--safe-l) + 18px);background:radial-gradient(ellipse at 35% 22%,#536859,#263e34 58%,#152923)}
+/* The fixed game shell stays non-scrollable; only this menu may pan vertically
+   on a very short touch viewport. The battlefield gesture lock is unchanged. */
+#ark-app[data-view=explore-select],#ark-app[data-view=explore-select] .explore-selection,#ark-app[data-view=explore-select] .explore-selection *{touch-action:pan-y}
+#explore-select-back{position:sticky;top:0;z-index:2}
 .explore-select-content{max-width:740px;margin:auto;display:grid;gap:13px}
 .explore-intro{display:grid;gap:3px}.explore-intro h1{font-size:clamp(32px,6vmin,52px);letter-spacing:.04em}.explore-intro p:last-child{color:#d9d0af}
 .explore-kicker{font:600 10px/1.3 var(--body);letter-spacing:.18em;color:#ddd1a2}
@@ -111,5 +117,22 @@
  #explore-status{grid-column:2;justify-self:end;align-self:center;text-align:right;margin:0;font-size:10px}
  #explore-exit-hint{margin:0}
 }
-@media(max-height:570px) and (pointer:coarse){.explore-map-preview{height:90px}.explore-select-content{gap:8px}}
+@media(max-height:720px) and (orientation:portrait){
+ .explore-map-preview{height:clamp(90px,calc(100vh - 475px),200px);height:clamp(90px,calc(100dvh - 475px),200px)}
+}
+@media(max-height:570px) and (pointer:coarse){.explore-select-content{gap:8px}.explore-map-card{gap:8px;padding:8px}}
+/* Preserve both 44px actions and the full map card in short landscape. */
+@media(max-height:470px) and (orientation:landscape){
+ .explore-selection{padding:calc(var(--rail-bleed-bottom) + 6px) calc(var(--safe-r) + 12px) calc(var(--safe-b) + 8px) calc(var(--safe-l) + 12px)}
+ .explore-select-content{grid-template-columns:auto minmax(0,1fr);align-items:start;gap:8px 12px}
+ .explore-intro h1{font-size:27px;line-height:1.05}.explore-intro p:last-child{font-size:13px}
+ .explore-map-card{grid-column:1/-1;grid-template-columns:minmax(90px,.7fr) minmax(0,1.3fr);grid-template-areas:'preview info' 'preview start' 'status status';gap:8px;padding:8px}
+ .explore-map-preview{grid-area:preview;height:100%;min-height:90px}
+ .explore-map-information{grid-area:info;min-width:0}
+ .explore-map-information h2{font-size:22px;line-height:1.05}
+ .explore-map-information p{font-size:12px}
+ .explore-map-information ul{gap:4px;margin-top:6px}.explore-map-information li{font-size:11px;padding:3px 6px}
+ #explore-start{grid-area:start;font-size:16px;padding:6px}
+ #explore-load-state{grid-area:status}
+}
 @media(prefers-reduced-motion:reduce){.explore-scene *{animation:none!important;transition:none!important}}

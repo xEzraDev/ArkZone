@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createExploreModel,canOccupyExplorePoint,EXPLORE_RULES as R,EXPLORE_BEASTS as B} from '../src/explore/model.mjs';
+import {createExploreModel,canOccupyExplorePoint,canTraverseExploreSegment,EXPLORE_RULES as R,EXPLORE_BEASTS as B} from '../src/explore/model.mjs';
 
 const pt=(x,y)=>({x,y});
 const zone=(id,species,x)=>({id,species,name:id,x:x+200,y:400,
@@ -21,10 +21,19 @@ function walk(m,x,y,ticks){m.setMove(x,y);m.stepTicks(ticks);m.clearInput();}
 const near=(a,b,e=1e-5)=>Math.abs(a-b)<=e;
 function atFirst(m){walk(m,1,0,27);assert.equal(m.state.zoneId,'grove');assert.equal(m.state.player.x,357);}
 function allPlaced(m,map){
-  assert.ok(canOccupyExplorePoint(map,m.state.player.x,m.state.player.y));
+  const p=m.state.player;assert.ok(canOccupyExplorePoint(map,p.x,p.y));
+  const safeTick=(actor,zone)=>{
+    const a=actor.previousStep;
+    if(!map.collisionMask||!a||actor.generation!==a.generation||actor.dead!==a.dead||actor.alive!==a.alive)return;
+    assert.ok(canTraverseExploreSegment(map,a.x,a.y,actor.x,actor.y,actor.radius,zone),'unsafe interpolation chord: '+(actor.id??'player'));
+    const d=Math.hypot(actor.x-a.x,actor.y-a.y);
+    assert.ok(Math.abs(actor.distanceTravelled-a.distance-d)<=.5001,'gait must track collision-resolved displacement');
+  };
+  safeTick(p,null);
   for(const e of m.state.enemies)if(e.alive){
     const z=map.zones.find(z=>z.id===e.zoneId);
     assert.ok(canOccupyExplorePoint(map,e.x,e.y,e.radius,z),e.id+' escaped zone');
+    safeTick(e,z);
   }
 }
 

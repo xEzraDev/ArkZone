@@ -1,4 +1,5 @@
 import {deviceRenderQuality, preferHardwareContext, isSoftwareWebGL} from '../render-quality.mjs';
+import {canTraverseExploreSegment} from './model.mjs';
 
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 // Verified original player frames extend up to 108.58 logical px above
@@ -195,7 +196,7 @@ const headingVector=dir=>{
 // Snap only identities/teleports/new presentation epochs. In ordinary play
 // interpolate the positional and accumulated resolved-distance tracks with
 // the *same* fraction. No exponential easing towards a moving 20 Hz target.
-export function sampleVisualEntity(previous,e,elapsedMs,clock){
+export function sampleVisualEntity(previous,e,elapsedMs,clock,safeChord=null){
   const measured=e.distanceTravelled??(previous?.current.distance??0);
   const raw={x:e.x,y:e.y,distance:measured,ms:elapsedMs,generation:e.generation,dead:e.dead};
   const retired=previous?.current;
@@ -206,8 +207,16 @@ export function sampleVisualEntity(previous,e,elapsedMs,clock){
   let speed=reset?0:(previous.speed??0),moveX=reset?(e.facingX??0):(previous.moveX??0),moveY=reset?(e.facingY??1):(previous.moveY??1);
   if(!reset&&(raw.ms!==retired.ms||raw.x!==retired.x||raw.y!==retired.y||raw.distance!==retired.distance)){
     from=retired;current=raw;
-    const dt=Math.max(1,raw.ms-retired.ms)/1000,travel=Math.max(0,raw.distance-retired.distance);
-    const actual=travel/dt,dx=raw.x-retired.x,dy=raw.y-retired.y,mag=Math.hypot(dx,dy);
+    // A tick's chord is certified by the collision solver. When rendering
+    // skips multiple ticks, however, their straight shortcut may cut a rock
+    // or riverbank. Sample the actual final tick instead of inventing a chord.
+    if(raw.ms-retired.ms>50&&safeChord&&!safeChord(retired,raw)){
+      const step=e.previousStep;
+      from=step&&step.ms===raw.ms-50&&step.generation===raw.generation&&step.dead===raw.dead&&
+        step.distance>=retired.distance&&step.distance<=raw.distance&&safeChord(step,raw)?step:raw;
+    }
+    const dt=Math.max(1,raw.ms-from.ms)/1000,travel=Math.max(0,raw.distance-from.distance);
+    const actual=travel/dt,dx=raw.x-from.x,dy=raw.y-from.y,mag=Math.hypot(dx,dy);
     if(mag>1e-5){moveX=dx/mag;moveY=dy/mag;}
     // First real movement responds immediately. Subsequent noisy joystick/
     // collision speeds have a short filter only for Gait selection, not travel.
@@ -359,7 +368,9 @@ export function createExploreRenderer(canvas,overlay,map,assets){
     // Interpolate collision-resolved snapshots on their shared presentation
     // clock. Distance and world position are sampled with exactly the same t.
     for(const e of [...state.enemies,player]){
-      const id=e===player?'player':e.id,next=sampleVisualEntity(visualPositions.get(id),e,state.elapsedMs,clock);
+      const id=e===player?'player':e.id;
+      const safeChord=map.collisionMask?(a,b)=>canTraverseExploreSegment(map,a.x,a.y,b.x,b.y,e.radius,e===player?null:map.zones.find(z=>z.id===e.zoneId)):null;
+      const next=sampleVisualEntity(visualPositions.get(id),e,state.elapsedMs,clock,safeChord);
       visualPositions.set(id,next);
       visuals.set(id,{...e,x:next.x,y:next.y,moving:next.moving,moveX:next.moveX,moveY:next.moveY,
         visualSpeed:next.visualSpeed,visualDistance:next.distance});

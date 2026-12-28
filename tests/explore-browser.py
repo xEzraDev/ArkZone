@@ -81,6 +81,35 @@ def assert_active_layout(pg,g=None):
         for b in names[i+1:]:
             assert rect_overlap(rects[a],rects[b])<1,('overlapped battlefield controls',a,b,rects)
     return g
+def assert_selection_layout(pg):
+    g=pg.evaluate("""()=>{const root=document.querySelector('#ark-app'),panel=document.querySelector('#explore-select'),dock=root.querySelector('.bottom-rail');const rect=e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,bottom:r.bottom}};const style=getComputedStyle(panel);return {view:[innerWidth,innerHeight],doc:[document.documentElement.scrollWidth,document.documentElement.scrollHeight],app:rect(root),panel:rect(panel),dock:rect(dock),dockDisplay:getComputedStyle(dock).display,gridRows:getComputedStyle(root).gridTemplateRows,visualHeight:visualViewport?.height??innerHeight,touchViewportHeight:root.style.getPropertyValue('--explore-viewport-height'),scrollHeight:panel.scrollHeight,clientHeight:panel.clientHeight,scrollWidth:panel.scrollWidth,clientWidth:panel.clientWidth,padBottom:parseFloat(style.paddingBottom),pan:getComputedStyle(panel).touchAction};}""")
+    assert g['dockDisplay']=='none' and g['dock']['h']==0,('selection dock still visible',g)
+    assert len(g['gridRows'].split())==2,('selection has a phantom dock row',g)
+    assert abs(g['panel']['bottom']-g['app']['bottom'])<.8 and g['doc']==g['view'],('selection does not fill its viewport',g)
+    assert g['scrollWidth']<=g['clientWidth']+1,('selection horizontal overflow',g)
+    if g['touchViewportHeight']:
+        assert abs(g['app']['h']-g['visualHeight'])<=1.1 and 'pan-y' in g['pan'],g
+    for selector in ('#explore-select-back','#explore-start'):
+        control=pg.locator(selector);control.scroll_into_view_if_needed();b=control.bounding_box()
+        assert b and b['width']>=44 and b['height']>=44,(selector,b,g)
+        assert b['x']>=-.5 and b['y']>=g['panel']['y']-.5 and b['x']+b['width']<=g['view'][0]+.5 and b['y']+b['height']<=g['panel']['bottom']+.5,(selector,b,g)
+    pg.locator('#explore-select-back').scroll_into_view_if_needed()
+    return g
+
+def selection_resize_check(pg,sizes):
+    original=pg.viewport_size;result=[]
+    pg.evaluate("()=>{const app=document.getElementById('ark-app');app.style.setProperty('--safe-l','20px');app.style.setProperty('--safe-r','20px');app.style.setProperty('--safe-b','21px')}")
+    try:
+        for w,h in sizes:
+            pg.set_viewport_size({'width':w,'height':h});pg.wait_for_timeout(200);g=assert_selection_layout(pg)
+            assert g['padBottom']>=29,g
+            assert pg.locator('#explore-select-back').bounding_box()['x']>=20,g
+            result.append(g)
+    finally:
+        pg.evaluate("()=>{const app=document.getElementById('ark-app');for(const v of ['--safe-l','--safe-r','--safe-b'])app.style.removeProperty(v)}")
+        pg.set_viewport_size(original);pg.wait_for_timeout(150)
+    return result
+
 def boot(pg,url=BASE):
     pg.goto(url,wait_until='domcontentloaded')
     wait(pg,"()=>document.querySelector('#asset-loader')?.hidden && document.querySelector('#ark-app')?.dataset.view==='city'",40000)
@@ -191,9 +220,9 @@ def browser_run(pw,engine,kind,url,folder,record_video=True):
     pg.on('requestfailed',lambda r:requests.append({'url':r.url,'failure':r.failure}))
     try:
         boot(pg,url);assert pg.locator('.bottom-rail').is_visible();result['lobby']=screenshot(pg,folder,'lobby')
-        pg.locator('#explore-entry').click(); wait(pg,"()=>!document.getElementById('explore-select').hidden");assert pg.locator('.bottom-rail').is_visible();result['map_selection']=screenshot(pg,folder,'map-selection')
+        pg.locator('#explore-entry').click(); wait(pg,"()=>!document.getElementById('explore-select').hidden");result['selection_layout']=assert_selection_layout(pg);result['map_selection']=screenshot(pg,folder,'map-selection');result['selection_resized']=selection_resize_check(pg,[(320,568),(375,667),(390,620),(390,740),(390,844),(430,932),(844,390),(568,320)] if kind=='mobile' else [(1280,720),(1920,1080)])
         pg.locator('#explore-start').click();wait(pg,"()=>!document.getElementById('explore-scene').hidden && document.querySelector('#explore-canvas').width>100",40000)
-        pg.wait_for_timeout(1000);result['start_snapshot']=snapshot(pg);result['game_start']=screenshot(pg,folder,'game-start');result['geometry']=assert_active_layout(pg)
+        pg.wait_for_timeout(1000);result['start_snapshot']=snapshot(pg);mask=result['start_snapshot']['map']['collisionMask'];assert mask and mask['width']==1536 and mask['height']==1024 and mask['scale']==2,('missing precise map collision authority',mask);result['game_start']=screenshot(pg,folder,'game-start');result['geometry']=assert_active_layout(pg)
         if kind=='desktop':result['keyboard']=keyboard_check(pg);result['wheel']=wheel_check(pg)
         elif engine=='chromium':result['touch']=trusted_touch_joystick(pg,c);result['pinch']=trusted_pinch(pg,c)
         else:
@@ -203,7 +232,7 @@ def browser_run(pw,engine,kind,url,folder,record_video=True):
         result['resized']=resize_check(pg,[(320,568),(375,667),(390,620),(390,740),(390,844),(430,932),(844,390),(568,320)] if kind=='mobile' else [(1280,720),(1920,1080)],folder)
         result['end_snapshot']=snapshot(pg);result['game_end']=screenshot(pg,folder,'game-end')
         assert not pg.locator('#explore-back').is_disabled(),'entrance control exercise should remain out of combat'
-        pg.locator('#explore-back').click();assert pg.locator('#explore-select').is_visible() and pg.locator('.bottom-rail').is_visible()
+        pg.locator('#explore-back').click();assert pg.locator('#explore-select').is_visible();result['selection_after_return']=assert_selection_layout(pg);assert pg.locator('#explore-load-state').inner_text()=='' and pg.locator('#explore-start').is_enabled();result['selection_return']=screenshot(pg,folder,'selection-return')
         pg.locator('#explore-select-back').click();assert pg.locator('#explore-entry').is_visible() and pg.locator('.bottom-rail').is_visible()
         assert pg.locator('#ark-app').evaluate("e=>e.style.getPropertyValue('--explore-viewport-height')")=='' 
         # The original city viewport and cave do not inherit Explore's removed
@@ -211,7 +240,7 @@ def browser_run(pw,engine,kind,url,folder,record_video=True):
         pg.locator('.abode-entrance').focus();pg.keyboard.press('Enter')
         wait(pg,"()=>document.querySelector('#ark-app').dataset.view==='abode'")
         assert pg.locator('.bottom-rail').is_visible()
-        result['dockRestored']=True
+        result['dockRestored']=True;result['selectionDockHidden']=True
         assert not errors,errors
         result['status']='PASS'
     except Exception as e:

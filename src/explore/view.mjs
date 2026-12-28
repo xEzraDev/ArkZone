@@ -16,7 +16,7 @@ export function mountExplore({engine,base,canOpen,setView}){
     thumb=$('explore-joystick-thumb'),status=$('explore-status'),exitHint=$('explore-exit-hint'),
     hp=$('explore-hp'),zoomin=$('explore-zoom-in'),zoomout=$('explore-zoom-out'),loadStatus=$('explore-load-state');
   let assets=null,loadingPromise=null,renderer=null,model=null,mode='city',raf=0,last=0,lastHud=-Infinity,camera=null,
-    zoom=1,disposed=false,loadVersion=0,joy=null,joyTouch=null,joyMove={x:0,y:0},pinch=null,touchPinch=null,effects=[],unlistenModel=null,lastSizeKey='',cameraInsets={top:0,bottom:0};
+    zoom=1,disposed=false,loadVersion=0,viewportSyncRaf=0,viewportSyncTimer=0,joy=null,joyTouch=null,joyMove={x:0,y:0},pinch=null,touchPinch=null,effects=[],unlistenModel=null,lastSizeKey='',cameraInsets={top:0,bottom:0};
   const listeners=[],keys=new Set(),touchPoints=new Map(),visited=new Set(),locationCard=scene.querySelector('.explore-location'),zoomBar=scene.querySelector('.explore-zoom');
   const controls=['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'];
   const coarse=matchMedia('(pointer:coarse)'),anyTouch=matchMedia('(any-pointer:coarse)');
@@ -24,21 +24,24 @@ export function mountExplore({engine,base,canOpen,setView}){
   const on=(node,event,fn,opts)=>{node.addEventListener(event,fn,opts);listeners.push(()=>node.removeEventListener(event,fn,opts));};
 
   function syncViewportHeight(){
-    if(mode!=='play'||!touchView()){
+    if(mode==='city'||!touchView()){
       root.style.removeProperty('--explore-viewport-height');return;
     }
     // iOS browser bars may resize the visual viewport independently of the
     // layout viewport. Fill the actual available surface, not a stale 100vh.
     // Avoid trying to resize the game when system accessibility zoom is active.
-    const viewport=window.visualViewport,height=viewport?.height??window.innerHeight;
+    const viewport=window.visualViewport,layoutHeight=window.innerHeight;
+    const visualHeight=viewport?.height??layoutHeight;
+    const height=Math.min(visualHeight,layoutHeight);
     if(viewport&&Math.abs((viewport.scale??1)-1)>.025){root.style.removeProperty('--explore-viewport-height');return;}
     if(Number.isFinite(height)&&height>0){
       const value=Math.round(height)+'px';
       if(root.style.getPropertyValue('--explore-viewport-height')!==value)root.style.setProperty('--explore-viewport-height',value);
     }
   }
+  function clearViewportSync(){cancelAnimationFrame(viewportSyncRaf);clearTimeout(viewportSyncTimer);viewportSyncRaf=viewportSyncTimer=0;}
   function setMode(next){
-    mode=next;selection.hidden=next!=='select';scene.hidden=next!=='play';
+    clearViewportSync();mode=next;selection.hidden=next!=='select';scene.hidden=next!=='play';
     syncViewportHeight();
     setView(next==='select'?'explore-select':next==='play'?'explore':null);
   }
@@ -153,7 +156,7 @@ export function mountExplore({engine,base,canOpen,setView}){
       const state=model.state;
       // An interrupted expedition cannot create a zero-HP soft lock.
       if(state.player.hp!==view.currentHP)engine.setExploreHealth(state.player.hp);
-      effects=[];visited.clear();setMode('play');
+      effects=[];visited.clear();setText(loadStatus,'');setMode('play');
       zoom=touchView() ? .82 : .98;
       renderer=createExploreRenderer(canvas,overlay,map,art);scene.dataset.renderer=renderer.kind;
       unlistenModel=engine.subscribe(v=>{
@@ -299,10 +302,18 @@ export function mountExplore({engine,base,canOpen,setView}){
   // overlay is a single pointer-transparent render surface.
   function visibility(){
     if(document.hidden){cancelAnimationFrame(raf);raf=0;last=0;clearMove();model?.resetClock();}
-    else if(mode==='play'&&!raf){syncViewportHeight();size();last=0;raf=requestAnimationFrame(frame);}
+    else if(mode!=='city'){viewportChanged();if(mode==='play'&&!raf){last=0;raf=requestAnimationFrame(frame);}}
   }
   const ro=typeof ResizeObserver==='function'?new ResizeObserver(size):null;ro?.observe(scene);ro?.observe(locationCard);
-  function viewportChanged(){if(mode==='play'){syncViewportHeight();size();}}
+  function viewportChanged(){
+    clearViewportSync();if(mode==='city')return;
+    const settle=()=>{if(mode==='city')return;syncViewportHeight();if(mode==='play')size();};
+    settle();
+    // WebKit can report the previous visualViewport during its resize event;
+    // reconcile once on paint and once after toolbar/rotation metrics settle.
+    viewportSyncRaf=requestAnimationFrame(()=>{viewportSyncRaf=0;settle();});
+    viewportSyncTimer=setTimeout(()=>{viewportSyncTimer=0;settle();},100);
+  }
   on(window,'resize',viewportChanged);on(coarse,'change',viewportChanged);on(anyTouch,'change',viewportChanged);
   if(window.visualViewport)on(window.visualViewport,'resize',viewportChanged);
   on(entry,'click',open);on(backSelect,'click',city);on(start,'click',begin);on(back,'click',leave);
@@ -322,7 +333,8 @@ export function mountExplore({engine,base,canOpen,setView}){
     // A read-only copy makes real browser playtest positions observable. No
     // clock advancement, teleport, input or reward mutation via this hook.
     return {state:structuredClone(model.state),camera:camera?{...camera}:null,zoom,renderer:renderer?.kind,
-      quality:renderer?.quality,gait:renderer?.gait,rules:{...EXPLORE_RULES},map:structuredClone({id:map.id,width:map.width,height:map.height,entrance:map.entrance,zones:map.zones})};
+      quality:renderer?.quality,gait:renderer?.gait,rules:{...EXPLORE_RULES},map:structuredClone({id:map.id,width:map.width,height:map.height,entrance:map.entrance,zones:map.zones,
+        collisionMask:map.collisionMask?{width:map.collisionMask.width,height:map.collisionMask.height,scale:map.collisionMask.scale,encoding:map.collisionMask.encoding??'row-rle-u16le',sha256:map.collisionMask.sha256??null}:null})};
   }});
-  return {dispose(){disposed=true;++loadVersion;stop();root.style.removeProperty('--explore-viewport-height');ro?.disconnect();listeners.splice(0).forEach(remove=>remove());delete scene.exploreSnapshot;}};
+  return {dispose(){disposed=true;++loadVersion;clearViewportSync();stop();root.style.removeProperty('--explore-viewport-height');ro?.disconnect();listeners.splice(0).forEach(remove=>remove());delete scene.exploreSnapshot;}};
 }
