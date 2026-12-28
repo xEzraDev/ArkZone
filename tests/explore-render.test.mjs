@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {cameraFor,directionFor,phaseAfterTravel,sampleGaitPose} from '../src/explore/render.mjs';
+import {cameraFor,cameraZoomBounds,PLAYER_VIEW_ENVELOPE,directionFor,phaseAfterTravel,sampleGaitPose} from '../src/explore/render.mjs';
 const map={width:3072,height:2048};
 test('camera follows a player without exposing beyond original art at either edge',()=>{
   for(const [width,height] of [[1280,720],[1920,1080],[390,744],[844,390],[375,580],[3440,1440]])for(const zoom of [.3,.52,.98,1.7])for(const player of [{x:0,y:0},{x:1536,y:1024},{x:3072,y:2048}]){
@@ -34,4 +34,16 @@ test('nearest raster pose contact correction remains within half a frame stride 
   }
   assert.equal(sampleGaitPose(.999,n,cycle).index,0);
   assert.equal(sampleGaitPose(0,n,cycle).index,0);
+});
+
+test('compact safe-inset zoom fits the complete avatar alpha envelope and fixed overhead label',()=>{
+  const width=568,height=272,insets={top:62,bottom:27},bounds=cameraZoomBounds({map,width,height,insets});
+  assert.ok(bounds.max>1.2&&bounds.max<1.4);
+  for(const player of [{x:286,y:1936},{x:1536,y:1024},{x:2400,y:440}]){
+    const c=cameraFor({map,width,height,zoom:bounds.max,player,insets});
+    const foot=(player.y-c.y)*c.scale,e=PLAYER_VIEW_ENVELOPE;
+    assert.ok(foot-Math.max(e.above*c.scale,e.labelHeight*c.scale+e.labelPad)>=insets.top-.001);
+    assert.ok(foot+e.below*c.scale<=height-insets.bottom+.001);
+  }
+  assert.equal(cameraZoomBounds({map,width:844,height:342,insets:{top:62,bottom:27}}).max,1.7);
 });

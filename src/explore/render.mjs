@@ -1,13 +1,34 @@
 import {deviceRenderQuality, preferHardwareContext, isSoftwareWebGL} from '../render-quality.mjs';
 
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
-export function cameraFor({map,width,height,zoom,player}){
-  // Artwork is painted in an already projected 2.5D ground plane. Keep x/y
-  // world coordinates aligned with art, controls and real collision polygons.
+// Verified original player frames extend up to 108.58 logical px above
+// their ground pivot and 23.79 below it. Reserve extra space for the eased
+// visual correction and the fixed-height name/HP label, not just the 96px body.
+export const PLAYER_VIEW_ENVELOPE=Object.freeze({above:112,below:28,labelHeight:96,labelPad:26});
+const viewInsets=(height,insets)=>({
+  top:Math.max(0,insets?.top??Math.min(65,height*.22)),
+  bottom:Math.max(0,insets?.bottom??20)
+});
+const aboveFoot=scale=>Math.max(PLAYER_VIEW_ENVELOPE.above*scale,
+  PLAYER_VIEW_ENVELOPE.labelHeight*scale+PLAYER_VIEW_ENVELOPE.labelPad);
+export function cameraZoomBounds({map,width,height,insets}){
+  const min=Math.max(.52,width/map.width,height/map.height),normalMax=Math.max(1.7,min);
+  const safe=viewInsets(height,insets),available=height-safe.top-safe.bottom;
+  const labelMax=(available-PLAYER_VIEW_ENVELOPE.labelPad)/(PLAYER_VIEW_ENVELOPE.labelHeight+PLAYER_VIEW_ENVELOPE.below);
+  const bodyMax=available/(PLAYER_VIEW_ENVELOPE.above+PLAYER_VIEW_ENVELOPE.below);
+  return {min,max:Math.max(min,Math.min(normalMax,labelMax,bodyMax))};
+}
+export function cameraFor({map,width,height,zoom,player,insets}){
+  // Artwork is a projected 2.5D ground plane. Collision and camera continue
+  // using the same original coordinates; neither map edges nor pixels stretch.
   const minimum=Math.max(width/map.width,height/map.height),scale=Math.max(minimum,zoom);
   const visibleW=width/scale,visibleH=height/scale;
+  const safe=viewInsets(height,insets),upper=safe.top+aboveFoot(scale),lower=height-safe.bottom-PLAYER_VIEW_ENVELOPE.below*scale;
+  // Lower the foot anchor only when the normal composition cannot keep the
+  // complete sprite/label between the title and the home-indicator inset.
+  const desiredFoot=upper<=lower?clamp(height*.52,upper,lower):clamp((upper+lower)/2,0,height);
   return {scale,x:clamp(player.x-visibleW/2,0,Math.max(0,map.width-visibleW)),
-    y:clamp(player.y-visibleH*.52,0,Math.max(0,map.height-visibleH)),width,height,visibleW,visibleH};
+    y:clamp(player.y-desiredFoot/scale,0,Math.max(0,map.height-visibleH)),width,height,visibleW,visibleH};
 }
 export function directionFor(x,y){
   if(!x&&!y)return 'S';
@@ -77,8 +98,12 @@ function glPainter(gl){
     if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){const msg=gl.getShaderInfoLog(s);gl.deleteShader(s);throw Error(msg);}
     return s;
   };
-  const v=shader(gl.VERTEX_SHADER,'attribute vec2 pos;attribute vec2 uv;attribute float alpha;varying vec2 tex;varying float opacity;void main(){gl_Position=vec4(pos,0.,1.);tex=uv;opacity=alpha;}');
-  const f=shader(gl.FRAGMENT_SHADER,'precision mediump float;uniform sampler2D image;varying vec2 tex;varying float opacity;void main(){vec4 c=texture2D(image,tex);gl_FragColor=vec4(c.rgb,c.a*opacity);}');
+  const precision=gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER,gl.HIGH_FLOAT)?.precision>0?'highp':'mediump';
+  const v=shader(gl.VERTEX_SHADER,`attribute vec2 pos;attribute vec2 uv;attribute float alpha;varying ${precision} vec2 tex;varying ${precision} float opacity;void main(){gl_Position=vec4(pos,0.,1.);tex=uv;opacity=alpha;}`);
+  // Match native Canvas's premultiplied-alpha filtering, including pale
+  // fabric and fur AA edges. Sampling straight alpha in the atlas would
+  // otherwise darken subpixel edges while sprite/camera movement changes.
+  const f=shader(gl.FRAGMENT_SHADER,`precision ${precision} float;uniform sampler2D image;varying ${precision} vec2 tex;varying ${precision} float opacity;void main(){gl_FragColor=texture2D(image,tex)*opacity;}`);
   const program=gl.createProgram();gl.attachShader(program,v);gl.attachShader(program,f);gl.linkProgram(program);gl.deleteShader(v);gl.deleteShader(f);
   if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
   const buffer=gl.createBuffer(),textures=new Map(),data=new Float32Array(5*6*128),maxTexture=gl.getParameter(gl.MAX_TEXTURE_SIZE);
@@ -90,18 +115,20 @@ function glPainter(gl){
     const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);
     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image);
     if(gl.getError()!==gl.NO_ERROR){gl.deleteTexture(t);throw Error('Texture upload failed');}textures.set(image,t);return t;
   }
   function flush(){if(!length)return;gl.bindTexture(gl.TEXTURE_2D,lastTexture);gl.bufferData(gl.ARRAY_BUFFER,data.subarray(0,length),gl.STREAM_DRAW);gl.drawArrays(gl.TRIANGLES,0,length/5);length=0;}
   function vertex(x,y,u,v,a){data[length++]=x;data[length++]=y;data[length++]=u;data[length++]=v;data[length++]=a;}
   return {
+    prime(images){for(const image of images)texture(image);},
     begin(camera){
       w=camera.width;h=camera.height;length=0;lastTexture=null;
       gl.viewport(0,0,gl.drawingBufferWidth,gl.drawingBufferHeight);gl.clearColor(.14,.22,.16,1);gl.clear(gl.COLOR_BUFFER_BIT);
       gl.useProgram(program);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.enableVertexAttribArray(pos);gl.enableVertexAttribArray(uv);gl.enableVertexAttribArray(alphaLoc);
       gl.vertexAttribPointer(pos,2,gl.FLOAT,false,20,0);gl.vertexAttribPointer(uv,2,gl.FLOAT,false,20,8);gl.vertexAttribPointer(alphaLoc,1,gl.FLOAT,false,20,16);
-      gl.activeTexture(gl.TEXTURE0);gl.uniform1i(sampler,0);gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+      gl.activeTexture(gl.TEXTURE0);gl.uniform1i(sampler,0);gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.ONE,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
     },
     quad(image,sx,sy,sw,sh,x,y,dw,dh,flip=false,a=1){
       if(x+dw<0||y+dh<0||x>w||y>h)return;
@@ -127,6 +154,7 @@ function glPainter(gl){
 export function phaseAfterTravel(phase,delta,cycleDistance){
   const cycle=Number.isFinite(cycleDistance)&&cycleDistance>0?cycleDistance:1;
   const distance=Number.isFinite(delta)?Math.max(0,delta):0;
+  if(distance===0&&phase>=0&&phase<1)return phase;
   return ((phase+distance/cycle)%1+1)%1;
 }
 export function sampleGaitPose(phase,frames,cycleDistance){
@@ -136,67 +164,159 @@ export function sampleGaitPose(phase,frames,cycleDistance){
   // without changing the authoritative player position or camera.
   return {index:((nearest%frames)+frames)%frames,offset:(position-nearest)*cycleDistance/frames};
 }
-function gaitFor(actor,entity,isPlayer,dir,previous){
-  const speed=Math.max(0,entity.visualSpeed??0);
-  if(!isPlayer)return (entity.mode==='chasing'||entity.mode==='returning')&&actor.animations.sprint?'sprint':speed>105&&actor.animations.jog?'jog':'walk';
-  // The same physical stride projects differently when viewed along depth.
-  // Pick the closest validated contact cadence for each view and speed.
+
+// Real-time presentation follows the deterministic simulation one fixed step
+// behind, so every drawn position stays on a line between two actually
+// collision-resolved snapshots. A suspended tab starts a new visual epoch.
+export function advancePresentationClock(previous,now,elapsedMs,tickMs=50){
+  const step=Math.max(1,Math.min(100,tickMs));
+  const reset=!previous||!Number.isFinite(now)||now<previous.now-250||now-previous.now>250||elapsedMs<previous.elapsedMs;
+  // ResizeObserver may request an immediate paint with performance.now()
+  // just before a RAF timestamp from the same visual tick. Keep the epoch
+  // monotonic; a harmless sub-frame clock overlap must not restart a gait.
+  const stamp=reset?now:Math.max(now,previous.now);
+  const time=reset?elapsedMs:clamp(previous.time+Math.max(0,stamp-previous.now),elapsedMs,elapsedMs+step);
+  return {now:stamp,elapsedMs,time,sampleMs:Math.max(0,time-step),reset};
+}
+const headings=['E','SE','S','SW','W','NW','N','NE'];
+export function stableDirectionFor(x,y,last,marginDegrees=8){
+  const mag=Math.hypot(x??0,y??0);if(mag<.0001)return last??'S';
+  const angle=Math.atan2(y,x),index=headings.indexOf(last);
+  if(index>=0){
+    const center=index*Math.PI/4,delta=Math.atan2(Math.sin(angle-center),Math.cos(angle-center));
+    if(Math.abs(delta)<Math.PI/8+marginDegrees*Math.PI/180)return last;
+  }
+  return directionFor(x,y);
+}
+const headingVector=dir=>{
+  const i=headings.indexOf(dir),angle=Math.max(0,i)*Math.PI/4;
+  return {x:Math.cos(angle),y:Math.sin(angle)};
+};
+// Snap only identities/teleports/new presentation epochs. In ordinary play
+// interpolate the positional and accumulated resolved-distance tracks with
+// the *same* fraction. No exponential easing towards a moving 20 Hz target.
+export function sampleVisualEntity(previous,e,elapsedMs,clock){
+  const measured=e.distanceTravelled??(previous?.current.distance??0);
+  const raw={x:e.x,y:e.y,distance:measured,ms:elapsedMs,generation:e.generation,dead:e.dead};
+  const retired=previous?.current;
+  const reset=clock.reset||!retired||retired.generation!==e.generation||retired.dead!==e.dead||
+    measured<retired.distance-1e-6||elapsedMs<retired.ms||elapsedMs-retired.ms>200||
+    Math.hypot(e.x-retired.x,e.y-retired.y)>220;
+  let from=reset?raw:previous.from,current=reset?raw:retired;
+  let speed=reset?0:(previous.speed??0),moveX=reset?(e.facingX??0):(previous.moveX??0),moveY=reset?(e.facingY??1):(previous.moveY??1);
+  if(!reset&&(raw.ms!==retired.ms||raw.x!==retired.x||raw.y!==retired.y||raw.distance!==retired.distance)){
+    from=retired;current=raw;
+    const dt=Math.max(1,raw.ms-retired.ms)/1000,travel=Math.max(0,raw.distance-retired.distance);
+    const actual=travel/dt,dx=raw.x-retired.x,dy=raw.y-retired.y,mag=Math.hypot(dx,dy);
+    if(mag>1e-5){moveX=dx/mag;moveY=dy/mag;}
+    // First real movement responds immediately. Subsequent noisy joystick/
+    // collision speeds have a short filter only for Gait selection, not travel.
+    if(actual>0)speed=speed>0?speed+(actual-speed)*(1-Math.exp(-dt*11)):actual;
+    else if(!e.moving)speed=0;
+  }
+  const span=current.ms-from.ms,t=span>0?clamp((clock.sampleMs-from.ms)/span,0,1):1;
+  const lerp=(a,b)=>a+(b-a)*t;
+  const x=lerp(from.x,current.x),y=lerp(from.y,current.y),distance=lerp(from.distance,current.distance);
+  const inFlight=span>0&&t<1&&current.distance>from.distance+1e-6;
+  const distanceDelta=reset?0:Math.max(0,distance-(previous.distance??distance));
+  const moving=!e.dead&&(Boolean(e.moving)||inFlight||distanceDelta>.025);
+  return {from,current,x,y,distance,speed,visualSpeed:moving?Math.max(speed,previous?.speed??0):0,moveX,moveY,moving,generation:e.generation,dead:e.dead};
+}
+// 30 Hz painted pose changes are real animation frames, not interpolated
+// double exposures. The exact nearest-pose residual is discontinuous by one
+// stride sample; applying it wholesale to the body makes the sprite jump
+// against a continuous camera. Ease that *visual-only* correction, bounding
+// displacement per paint. The real contact anchor/position and phase are
+// untouched. Report exact target vs applied offset for raster/contact QA.
+export function smoothPoseOffset(previous,target,dtSeconds){
+  const prior=previous??{x:0,y:0};
+  const seconds=clamp(Number.isFinite(dtSeconds)?dtSeconds:0,0,.1);
+  const gain=1-Math.exp(-seconds*22),dx=(target.x-prior.x)*gain,dy=(target.y-prior.y)*gain;
+  const length=Math.hypot(dx,dy),limit=Math.min(.65,seconds*36);
+  const f=length>limit&&length>0?limit/length:1;
+  return {x:prior.x+dx*f,y:prior.y+dy*f};
+}
+function candidateGait(actor,entity,isPlayer,dir,previous,now,delta){
+  const old=previous?.gait,speed=Math.max(0,entity.visualSpeed??0);
+  if(!entity.moving&&old)return {name:old,changedAt:previous.gaitChangedAt??now,pending:null,pendingSince:now};
+  if(!isPlayer){
+    const best=(entity.mode==='chasing'||entity.mode==='returning')&&actor.animations.sprint?'sprint':speed>105&&actor.animations.jog?'jog':'walk';
+    return {name:best,changedAt:best===old?(previous?.gaitChangedAt??now):now,pending:null,pendingSince:now};
+  }
   const candidates=[];
   for(const name of ['walk','jog','run','sprint']){
-    const directions=actor.animations?.[name]?.directions;
-    const clip=directions?.[dir]??directions?.S;
-    if(!clip)continue;
+    const directions=actor.animations?.[name]?.directions,clip=directions?.[dir]??directions?.S;if(!clip)continue;
     const distance=clip.cycleGroundPixels??(clip.strideMeters??1)*(clip.projectedPixelsPerMeter??100)*(actor.scale??1)*(clip.projectedForwardFactor??.815215);
     const nominal=distance*(clip.fps??30)/(clip.frames?.length??1);
     if(nominal>0)candidates.push({name,score:Math.abs(Math.log(Math.max(1,speed)/nominal))});
   }
   candidates.sort((a,b)=>a.score-b.score);
-  const old=candidates.find(v=>v.name===previous?.gait);
-  return old&&old.score<candidates[0].score+.12?old.name:candidates[0]?.name??'walk';
+  const best=candidates[0]??{name:'walk',score:0},oldCandidate=candidates.find(v=>v.name===old);
+  const held={name:old??best.name,changedAt:previous?.gaitChangedAt??now,pending:null,pendingSince:now};
+  if(!oldCandidate||old===best.name||!previous?.locomoting||previous.dir!==dir)return {name:best.name,changedAt:best.name===old?held.changedAt:now,pending:null,pendingSince:now};
+  if(oldCandidate.score<best.score+.20)return held;
+  const since=previous.pendingGait===best.name?previous.pendingGaitSince:now;
+  const cycle=previous.cycleDistance??1,oldPhase=previous.gaitPhase??0;
+  const nextPhase=phaseAfterTravel(oldPhase,delta,cycle);
+  const crossedHalf=(Math.floor(oldPhase*2)!==Math.floor(nextPhase*2));
+  if(now-since>=220||(now-since>=90&&crossedHalf&&now-held.changedAt>=110)){
+    return {name:best.name,changedAt:now,pending:null,pendingSince:now};
+  }
+  return {...held,pending:best.name,pendingSince:since};
 }
-function spriteFrame(assets,entity,isPlayer,state,previous){
+export function resolveSpriteFrame(assets,entity,isPlayer,state,previous,presentationMs,paintNow){
   const actors=assets.actors,key=isPlayer?'cultivator':entity.species;
   const actor=actors[key]??actors[isPlayer?'player':String(key).toLowerCase()]??Object.values(actors)[isPlayer?0:1];
   if(!actor)return null;
-  const dir=directionFor(entity.facingX,entity.facingY),moving=entity.moving;
-  const gait=gaitFor(actor,entity,isPlayer,dir,previous);
-  const action=state.elapsedMs<(entity.attackUntilMs??0)?'attack':moving?gait:'idle';
-  const getClip=name=>{
-    const animation=actor.animations?.[name]??actor.animations?.idle;
-    const directional=animation?.directions??{};
-    return directional[dir]??directional.S??Object.values(directional)[0];
-  };
-  const clip=getClip(action),gaitClip=getClip(gait);
-  if(!clip?.frames?.length)return null;
-  const sameGeneration=previous&&previous.generation===entity.generation&&previous.dead===entity.dead;
-  const start=sameGeneration&&previous.action===action?previous.start:state.elapsedMs;
+  const sameGeneration=Boolean(previous&&previous.generation===entity.generation&&previous.dead===entity.dead);
+  if(!sameGeneration)previous=null;
   const visualDistance=entity.visualDistance??entity.distanceTravelled??0;
-  const delta=sameGeneration?Math.max(0,visualDistance-(previous.visualDistance??visualDistance)):0;
-  // The original source joints are projected by an orthographic camera
-  // at 35° above ground. For a diagonal source direction its ground-vector
-  // projection is sqrt(0.5 + 0.5 sin²35°). Manifest can supply exact values.
-  const diagonalFactor=Math.sqrt(.5+.5*Math.sin(35*Math.PI/180)**2);
-  const fallbackSpeed=isPlayer?220:Math.max(60,entity.visualSpeed??100);
+  const delta=previous?Math.max(0,visualDistance-(previous.visualDistance??visualDistance)):0;
+  const animMs=Number.isFinite(presentationMs)?presentationMs:state.elapsedMs;
+  const lastMotion=entity.moving||delta>.025?animMs:(previous?.lastMotion??-Infinity);
+  // A brief 50 ms collision/input boundary cannot flash an idle frame. Once
+  // stopped the held gait phase freezes; no artificial idle-foot skating.
+  const locomoting=!entity.dead&&(entity.moving||delta>.025||(previous?.locomoting&&animMs-lastMotion<65));
+  const attackId=entity.lastAttackAtMs;
+  const attacking=!entity.dead&&attackId!=null&&animMs<(entity.attackUntilMs??0);
+  const dir=entity.dead?(previous?.dir??'S'):attacking?
+    (previous?.action==='attack'&&previous.attackId===attackId?previous.dir:stableDirectionFor(entity.facingX,entity.facingY,previous?.dir,3)):
+    locomoting?stableDirectionFor(entity.moveX??entity.facingX,entity.moveY??entity.facingY,previous?.dir,8):
+    (previous?.dir??stableDirectionFor(entity.facingX,entity.facingY));
+  const selected=candidateGait(actor,{...entity,moving:locomoting},isPlayer,dir,previous,animMs,delta);
+  const gait=selected.name,action=attacking?'attack':locomoting?gait:'idle';
+  const getClip=name=>{const directional=(actor.animations?.[name]??actor.animations?.idle)?.directions??{};return directional[dir]??directional.S??Object.values(directional)[0];};
+  const clip=getClip(action),gaitClip=getClip(gait);
+  if(!clip?.frames?.length)return previous??null;
+  const start=previous&&previous.action===action&&(action!=='attack'||previous.attackId===attackId)?previous.start:animMs;
+  const diagonalFactor=Math.sqrt(.5+.5*Math.sin(35*Math.PI/180)**2),fallbackSpeed=isPlayer?220:Math.max(60,entity.visualSpeed??100);
   const cycleDistance=gaitClip?.cycleGroundPixels??gaitClip?.projectedStrideWorldPixels??gaitClip?.strideWorldPixels??
-    (Number.isFinite(gaitClip?.strideMeters)
-      ?gaitClip.strideMeters*(gaitClip.projectedPixelsPerMeter??100)*(actor.scale??1)*(gaitClip.projectedForwardFactor??diagonalFactor)
-      :gaitClip?.stridePixels?gaitClip.stridePixels*(actor.scale??1):fallbackSpeed*(gaitClip?.frames?.length??8)/(gaitClip?.fps??10));
-  let gaitPhase=phaseAfterTravel(sameGeneration?(previous.gaitPhase??0):0,delta,cycleDistance);
-  if(entity.dead)gaitPhase=0;
-  const attackFraction=action==='attack'?(state.elapsedMs-entity.lastAttackAtMs)/Math.max(1,entity.attackUntilMs-entity.lastAttackAtMs):0;
+    (Number.isFinite(gaitClip?.strideMeters)?gaitClip.strideMeters*(gaitClip.projectedPixelsPerMeter??100)*(actor.scale??1)*(gaitClip.projectedForwardFactor??diagonalFactor):
+      gaitClip?.stridePixels?gaitClip.stridePixels*(actor.scale??1):fallbackSpeed*(gaitClip?.frames?.length??8)/(gaitClip?.fps??10));
+  let basePhase=previous?.gaitPhase??0;
+  if(previous&&!previous.locomoting&&locomoting&&animMs-(previous.lastMotion??-Infinity)>150)basePhase=0;
+  let gaitPhase=entity.dead?0:phaseAfterTravel(basePhase,delta,cycleDistance);
+  const fraction=attacking?clamp((animMs-start)/Math.max(1,entity.attackUntilMs-start),0,1):0;
   const walking=action!=='attack'&&action!=='idle',sample=walking?sampleGaitPose(gaitPhase,clip.frames.length,cycleDistance):{index:0,offset:0};
-  const index=action==='attack'?Math.min(clip.frames.length-1,Math.max(0,Math.floor(attackFraction*clip.frames.length))):
-    action==='idle'?Math.floor((state.elapsedMs-start)*(clip.fps??8)/1000)%clip.frames.length:sample.index;
-  const frame=clip.frames[index],image=assets.images.get(frame.image??clip.image);
-  if(!image)return null;
-  return {frame,image,scale:actor.scale??1,flip:frame.flipX??clip.flipX??false,start,action,dir,gait,gaitPhase,
+  const index=entity.dead?0:action==='attack'?Math.round(fraction*(clip.frames.length-1)):
+    action==='idle'?Math.max(0,Math.floor((animMs-start)*(clip.fps??8)/1000))%clip.frames.length:sample.index;
+  const frame=clip.frames[index],image=assets.images.get(frame?.image??clip.image);
+  if(!frame||!image)return previous??null;
+  const vector=headingVector(dir),targetOffset={x:-vector.x*sample.offset,y:-vector.y*sample.offset};
+  const paintSeconds=previous?clamp((paintNow-previous.paintNow)/1000,0,.1):0;
+  const displayOffset=smoothPoseOffset(previous?.displayOffset,targetOffset,paintSeconds);
+  return {frame,image,scale:actor.scale??1,labelHeight:actor.displayHeight??64,flip:frame.flipX??clip.flipX??false,start,action,dir,gait,gaitPhase,
     visualDistance,cycleDistance,frameIndex:index,frameCount:clip.frames.length,generation:entity.generation,dead:entity.dead,visualSpeed:entity.visualSpeed,
-    projectionView:clip.projectionView??dir,sampleOffsetDistance:sample.offset,drawX:entity.x-(entity.facingX??0)*sample.offset,drawY:entity.y-(entity.facingY??0)*sample.offset};
+    projectionView:clip.projectionView??dir,sampleOffsetDistance:sample.offset,displayOffset,targetOffset,paintNow,
+    contactCorrectionError:Math.hypot(displayOffset.x-targetOffset.x,displayOffset.y-targetOffset.y),
+    drawX:entity.x+displayOffset.x,drawY:entity.y+displayOffset.y,locomoting,lastMotion,
+    gaitChangedAt:selected.changedAt,pendingGait:selected.pending,pendingGaitSince:selected.pendingSince,attackId:attacking?attackId:null};
 }
+
 export function createExploreRenderer(canvas,overlay,map,assets){
   const ctx=overlay.getContext('2d',{alpha:true,willReadFrequently:false});if(!ctx)throw Error('2D canvas unavailable');
-  let gpu=null,kind='canvas2d',disposed=false,quality,dpr=1,cssW=1,cssH=1,lastRender=-Infinity,gpuVerified=false,hardwareLimit=Infinity;
-  const frameStates=new Map(),visualPositions=new Map();let lastSample=null;const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  let gpu=null,kind='canvas2d',disposed=false,quality,dpr=1,cssW=1,cssH=1,lastRender=-Infinity,gpuVerified=false,hardwareLimit=Infinity,cameraInsets=null;
+  const frameStates=new Map(),visualPositions=new Map();let presentationClock=null;const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   try{
     const ua=navigator.userAgent??'',gpuQA=new URLSearchParams(location.search).get('gpuQA')==='1';
     const webkitMobile=/iPhone|iPad|iPod/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
@@ -208,40 +328,43 @@ export function createExploreRenderer(canvas,overlay,map,assets){
     if(gl&&(!isSoftwareWebGL(gl)||gpuQA)){
       gpu=glPainter(gl);kind='webgl';
       hardwareLimit=Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE),gl.getParameter(gl.MAX_RENDERBUFFER_SIZE),...gl.getParameter(gl.MAX_VIEWPORT_DIMS));
+      // Every atlas is already decoded by the loading gate. Allocate its
+      // hardware texture once here, not when turning to a new direction
+      // for the first time in the middle of combat. Canvas/iOS stores no
+      // duplicate GPU atlas here.
+      gpu.prime([assets.background,assets.shadow,...assets.images.values(),...assets.occluders.map(o=>o.image)]);
     }
-  }catch{gpu=null;kind='canvas2d';}
-  const lost=e=>{e.preventDefault();gpu=null;kind='canvas2d';canvas.style.opacity='0';};
+  }catch{gpu?.dispose();gpu=null;kind='canvas2d';}
+  const lost=e=>{e.preventDefault();gpu=null;kind='canvas2d';gpuVerified=false;lastRender=-Infinity;canvas.style.opacity='0';};
   canvas.addEventListener('webglcontextlost',lost);
   if(!gpu)canvas.style.opacity='0';
   function resize(w,h){
     if(w<1||h<1)return;
     cssW=w;cssH=h;quality=deviceRenderQuality(w,h,{maxTextureSize:hardwareLimit});dpr=quality.dpr;
     const bw=Math.ceil(w*dpr),bh=Math.ceil(h*dpr);
-    if(overlay.width!==bw||overlay.height!==bh){overlay.width=bw;overlay.height=bh;}
-    if(canvas.width!==bw||canvas.height!==bh){canvas.width=bw;canvas.height=bh;}
+    let cleared=false;
+    if(overlay.width!==bw||overlay.height!==bh){overlay.width=bw;overlay.height=bh;cleared=true;}
+    if(canvas.width!==bw||canvas.height!==bh){canvas.width=bw;canvas.height=bh;cleared=true;gpuVerified=false;}
+    // A backing-store resize clears pixels. Never skip that next redraw on
+    // a frame-cap boundary (Safari dynamic viewport/address-bar resize).
+    if(cleared)lastRender=-Infinity;
   }
   function render(state,zoom,effects,now){
     if(disposed)return null;
     if(!quality){resize(canvas.clientWidth||1,canvas.clientHeight||1);}
-    const seconds=lastSample===null?0:Math.min(.12,Math.max(0,(now-lastSample)/1000));lastSample=now;
+    const clock=advancePresentationClock(presentationClock,now,state.elapsedMs,50);
+    if(clock.reset&&presentationClock){frameStates.clear();visualPositions.clear();}
+    presentationClock=clock;
     const player=state.player,visuals=new Map();
-    // Render interpolation is independent of the combat fixed step. It
-    // removes visible 20 Hz position jumps while simulation remains exact.
+    // Interpolate collision-resolved snapshots on their shared presentation
+    // clock. Distance and world position are sampled with exactly the same t.
     for(const e of [...state.enemies,player]){
-      const id=e===player?'player':e.id,old=visualPositions.get(id),distance=old?Math.hypot(e.x-old.x,e.y-old.y):Infinity;
-      const a=1-Math.exp(-seconds*24),reset=!old||distance>220||old.generation!==e.generation||old.dead!==e.dead;
-      const snap=reset||distance<.35;
-      const rawDistance=e.distanceTravelled??((old?.rawDistance??0)+(reset?0:Math.hypot(e.x-(old?.rawX??e.x),e.y-(old?.rawY??e.y))));
-      const modelDt=old?(state.elapsedMs-old.elapsedMs)/1000:0;
-      const speed=reset?0:modelDt>0?Math.max(0,(rawDistance-old.rawDistance)/modelDt):old.speed;
-      const easedDistance=snap?rawDistance:old.distance+(rawDistance-old.distance)*a;
-      const moving=e.moving||(!reset&&rawDistance-easedDistance>.35&&old?.visualSpeed>0);
-      const visualSpeed=speed>0?speed:moving?(old?.visualSpeed??0):0;
-      const next={x:snap?e.x:old.x+(e.x-old.x)*a,y:snap?e.y:old.y+(e.y-old.y)*a,generation:e.generation,dead:e.dead,
-        rawX:e.x,rawY:e.y,rawDistance,distance:easedDistance,elapsedMs:state.elapsedMs,speed,visualSpeed};
-      visualPositions.set(id,next);visuals.set(id,{...e,x:next.x,y:next.y,moving,visualSpeed,visualDistance:easedDistance});
+      const id=e===player?'player':e.id,next=sampleVisualEntity(visualPositions.get(id),e,state.elapsedMs,clock);
+      visualPositions.set(id,next);
+      visuals.set(id,{...e,x:next.x,y:next.y,moving:next.moving,moveX:next.moveX,moveY:next.moveY,
+        visualSpeed:next.visualSpeed,visualDistance:next.distance});
     }
-    const visualPlayer=visuals.get('player'),camera=cameraFor({map,width:cssW,height:cssH,zoom,player:visualPlayer});
+    const visualPlayer=visuals.get('player'),camera=cameraFor({map,width:cssW,height:cssH,zoom,player:visualPlayer,insets:cameraInsets});
     // Cap drawing rather than changing the deterministic simulation. Avoid
     // painting an extra frame on high-refresh low-tier hardware.
     if(now-lastRender+.7<1000/quality.interactiveHz)return camera;
@@ -258,15 +381,15 @@ export function createExploreRenderer(canvas,overlay,map,assets){
       const entities=[...state.enemies.filter(e=>e.alive).map(e=>visuals.get(e.id)),visualPlayer];
       for(const entity of entities){
         const isPlayer=entity===visualPlayer, id=isPlayer?'player':entity.id;
-        const previous=frameStates.get(id),sprite=spriteFrame(assets,entity,isPlayer,state,previous);
-        frameStates.set(id,{...sprite,x:entity.x,y:entity.y});
+        const previous=frameStates.get(id),sprite=resolveSpriteFrame(assets,entity,isPlayer,state,previous,clock.time,now);
+        if(sprite)frameStates.set(id,{...sprite,x:entity.x,y:entity.y});
         if(!visible(entity.x,entity.y))continue;
         const shadowSize=isPlayer?60:58;
         quad(assets.shadow,0,0,64,32,entity.x-shadowSize/2,entity.y-12,shadowSize,24,false,entity.dead ? .25 : 1);
         queue.push({depthY:entity.y,type:'actor',entity,isPlayer,sprite});
       }
       for(const o of assets.occluders)if(visible(o.x+o.w/2,o.y+o.h/2,Math.max(o.w,o.h)+100))queue.push({...o,type:'occluder'});
-      queue.sort((a,b)=>a.depthY-b.depthY);
+      queue.sort((a,b)=>a.depthY-b.depthY||String(a.entity?.id??a.type).localeCompare(String(b.entity?.id??b.type)));
       for(const item of queue){
         if(item.type==='occluder'){quad(item.image,0,0,imageW(item.image),imageH(item.image),item.x,item.y,item.w,item.h);continue;}
         const {entity,isPlayer,sprite}=item;
@@ -274,7 +397,7 @@ export function createExploreRenderer(canvas,overlay,map,assets){
           const {frame,image,flip,scale:s}=sprite;
           const pivotX=flip?frame.w-frame.pivotX:frame.pivotX;
           quad(image,frame.x,frame.y,frame.w,frame.h,sprite.drawX-pivotX*s,sprite.drawY-frame.pivotY*s,frame.w*s,frame.h*s,flip,entity.dead ? .4 : 1);
-          labels.push({entity,isPlayer,height:frame.pivotY*s});
+          labels.push({entity,isPlayer,height:sprite.labelHeight});
         }else labels.push({entity,isPlayer,height:65});
       }
       painter.finish();
@@ -291,7 +414,7 @@ export function createExploreRenderer(canvas,overlay,map,assets){
         ctx.strokeStyle='#19301f';ctx.lineWidth=3;ctx.strokeText(label,ox,oy-9);ctx.fillStyle=isPlayer?'#e5f7c2':'#fff2ce';ctx.fillText(label,ox,oy-9);
       }
       for(const effect of effects){
-        const age=state.elapsedMs-effect.at;if(age<0||age>950)continue;
+        const age=clock.time-effect.at;if(age<0||age>950)continue;
         const [x,y]=screen(effect.x,effect.y);ctx.globalAlpha=clamp(1-age/850,0,1);
         if(effect.kind==='slash'||effect.kind==='claw'){
           // An actual tapered luminous crescent follows the paid melee strike,
@@ -323,9 +446,9 @@ export function createExploreRenderer(canvas,overlay,map,assets){
     }
     return camera;
   }
-  return {resize,render,get kind(){return kind},get quality(){return quality},get gait(){
+  return {resize,render,setCameraInsets(next){if(cameraInsets?.top!==next.top||cameraInsets?.bottom!==next.bottom){cameraInsets={...next};lastRender=-Infinity;}},get kind(){return kind},get quality(){return quality},get gait(){
     const v=frameStates.get('player');
     return v?{action:v.action,direction:v.dir,phase:v.gaitPhase,cycleDistance:v.cycleDistance,distance:v.visualDistance,
-      frameIndex:v.frameIndex,frameCount:v.frameCount,speed:v.visualSpeed,visualX:v.drawX,visualY:v.drawY,smoothX:v.x,smoothY:v.y,projectionView:v.projectionView,sampleOffsetDistance:v.sampleOffsetDistance,flipX:v.flip}:null;
+      frameIndex:v.frameIndex,frameCount:v.frameCount,speed:v.visualSpeed,visualX:v.drawX,visualY:v.drawY,smoothX:v.x,smoothY:v.y,projectionView:v.projectionView,sampleOffsetDistance:v.sampleOffsetDistance,flipX:v.flip,contactCorrectionError:v.contactCorrectionError,displayOffsetX:v.displayOffset?.x,displayOffsetY:v.displayOffset?.y,locomoting:v.locomoting,labelHeight:v.labelHeight,presentationMs:presentationClock?.time}:null;
   },dispose(){disposed=true;gpu?.dispose();gpu=null;canvas.removeEventListener('webglcontextlost',lost);canvas.style.opacity='';frameStates.clear();visualPositions.clear();ctx.clearRect(0,0,overlay.width,overlay.height);}};
 }

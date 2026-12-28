@@ -1,7 +1,7 @@
 import {MAP_1} from './map.mjs';
 import {createExploreModel,EXPLORE_RULES} from './model.mjs';
 import {EXPLORE_SPRITES} from './sprites.mjs';
-import {prepareExploreAssets,createExploreRenderer,cameraFor} from './render.mjs';
+import {prepareExploreAssets,createExploreRenderer,cameraFor,cameraZoomBounds} from './render.mjs';
 import {formatAmount,fullAmount} from '../number-format.mjs';
 
 const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
@@ -10,32 +10,53 @@ const coords=p=>Array.isArray(p)?{x:p[0],y:p[1]}:p;
 const map=MAP_1;
 
 export function mountExplore({engine,base,canOpen,setView}){
-  const $=id=>document.getElementById(id), selection=$('explore-select'),scene=$('explore-scene'),
+  const $=id=>document.getElementById(id), root=$('ark-app'),selection=$('explore-select'),scene=$('explore-scene'),
     start=$('explore-start'),backSelect=$('explore-select-back'),entry=$('explore-entry'),back=$('explore-back'),
     canvas=$('explore-canvas'),overlay=$('explore-overlay'),minimap=$('explore-map'),joystick=$('explore-joystick'),
     thumb=$('explore-joystick-thumb'),status=$('explore-status'),exitHint=$('explore-exit-hint'),
     hp=$('explore-hp'),zoomin=$('explore-zoom-in'),zoomout=$('explore-zoom-out'),loadStatus=$('explore-load-state');
   let assets=null,loadingPromise=null,renderer=null,model=null,mode='city',raf=0,last=0,lastHud=-Infinity,camera=null,
-    zoom=1,disposed=false,loadVersion=0,joy=null,joyTouch=null,joyMove={x:0,y:0},pinch=null,touchPinch=null,effects=[],unlistenModel=null,lastSizeKey='';
-  const listeners=[],keys=new Set(),touchPoints=new Map(),visited=new Set();
+    zoom=1,disposed=false,loadVersion=0,joy=null,joyTouch=null,joyMove={x:0,y:0},pinch=null,touchPinch=null,effects=[],unlistenModel=null,lastSizeKey='',cameraInsets={top:0,bottom:0};
+  const listeners=[],keys=new Set(),touchPoints=new Map(),visited=new Set(),locationCard=scene.querySelector('.explore-location'),zoomBar=scene.querySelector('.explore-zoom');
   const controls=['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'];
-  const coarse=matchMedia('(pointer:coarse)');
+  const coarse=matchMedia('(pointer:coarse)'),anyTouch=matchMedia('(any-pointer:coarse)');
+  const touchView=()=>coarse.matches||anyTouch.matches;
   const on=(node,event,fn,opts)=>{node.addEventListener(event,fn,opts);listeners.push(()=>node.removeEventListener(event,fn,opts));};
 
+  function syncViewportHeight(){
+    if(mode!=='play'||!touchView()){
+      root.style.removeProperty('--explore-viewport-height');return;
+    }
+    // iOS browser bars may resize the visual viewport independently of the
+    // layout viewport. Fill the actual available surface, not a stale 100vh.
+    // Avoid trying to resize the game when system accessibility zoom is active.
+    const viewport=window.visualViewport,height=viewport?.height??window.innerHeight;
+    if(viewport&&Math.abs((viewport.scale??1)-1)>.025){root.style.removeProperty('--explore-viewport-height');return;}
+    if(Number.isFinite(height)&&height>0){
+      const value=Math.round(height)+'px';
+      if(root.style.getPropertyValue('--explore-viewport-height')!==value)root.style.setProperty('--explore-viewport-height',value);
+    }
+  }
   function setMode(next){
     mode=next;selection.hidden=next!=='select';scene.hidden=next!=='play';
+    syncViewportHeight();
     setView(next==='select'?'explore-select':next==='play'?'explore':null);
   }
   function open(){if(disposed||mode!=='city'||!canOpen())return;selection.style.setProperty('--explore-map-art','url("'+new URL(map.art.background,base).href+'")');setMode('select');start.focus({preventScroll:true});}
   function clearMove(){
+    // Release actual captures as well as logical input on rotate, hidden,
+    // death, blur or exit. A late pointer event must never steer the player.
+    const oldJoy=joy,oldPinch=[...touchPoints.keys()];
     keys.clear();joyMove={x:0,y:0};joy=null;joyTouch=null;touchPoints.clear();pinch=null;touchPinch=null;
+    if(oldJoy!==null)try{if(joystick.hasPointerCapture(oldJoy))joystick.releasePointerCapture(oldJoy);}catch{}
+    for(const id of oldPinch)try{if(canvas.hasPointerCapture(id))canvas.releasePointerCapture(id);}catch{}
     thumb.style.transform='translate(-50%,-50%)';model?.clearInput();
   }
   function stop(){
     cancelAnimationFrame(raf);raf=0;last=0;lastHud=-Infinity;clearMove();
     unlistenModel?.();unlistenModel=null;model?.dispose();renderer?.dispose();renderer=null;
     model=null;camera=null;effects=[];visited.clear();lastSizeKey='';
-    scene.removeAttribute('data-combat');scene.removeAttribute('data-renderer');$('explore-death').hidden=true;
+    cameraInsets={top:0,bottom:0};scene.removeAttribute('data-combat');scene.removeAttribute('data-renderer');$('explore-death').hidden=true;
   }
   function city(){
     if(mode!=='select')return;
@@ -52,21 +73,48 @@ export function mountExplore({engine,base,canOpen,setView}){
       .then(value=>{assets=value;return value;}).finally(()=>{loadingPromise=null;});
     return loadingPromise;
   }
+  function measuredCameraInsets(bounds,safeBottom){
+    const titleBottom=locationCard.getBoundingClientRect().bottom;
+    const controlGap=bounds.bottom-zoomBar.getBoundingClientRect().bottom;
+    // The actual resolved control position also covers Safari env() safe-area
+    // values, even if a safe-inset-only change does not resize the canvas.
+    return {top:Math.max(0,Math.ceil(titleBottom-bounds.top+6)),
+      bottom:Math.max(0,Math.ceil(Math.max(safeBottom+6,controlGap)))};
+  }
+  const readSafeBottom=()=>Math.max(0,parseFloat(getComputedStyle(scene).getPropertyValue('--safe-b'))||0);
   function size(){
     if(mode!=='play'||!renderer)return;const bounds=scene.getBoundingClientRect();
-    const key=bounds.width+'x'+bounds.height;
-    // Orientation changes invalidate pointer geometry. Drop old keys/pinch/
-    // thumb captures and fractional time rather than carrying stuck input.
-    if(lastSizeKey&&lastSizeKey!==key){clearMove();model.resetClock();}
-    lastSizeKey=key;
-    renderer.resize(bounds.width,bounds.height);camera=cameraFor({map,width:bounds.width,height:bounds.height,zoom,player:model.state.player});
-    updateZoom(zoom);drawMinimap();
+    const width=Math.round(bounds.width),height=Math.round(bounds.height);
+    if(width<1||height<1)return;
+    const safeBottom=readSafeBottom();
+    const key=width+'x'+height+'|'+safeBottom;
+    const nextInsets=measuredCameraInsets(bounds,safeBottom);
+    const geometryChanged=lastSizeKey!==key,insetsChanged=nextInsets.top!==cameraInsets.top||nextInsets.bottom!==cameraInsets.bottom;
+    // Ignore subpixel resize noise. Actual orientation/viewport pixel changes
+    // invalidate pointer geometry. A zone title height change doesn't.
+    if(!geometryChanged&&!insetsChanged)return;
+    if(lastSizeKey&&geometryChanged){clearMove();model.resetClock();}
+    lastSizeKey=key;cameraInsets=nextInsets;renderer.setCameraInsets(cameraInsets);
+    if(geometryChanged)renderer.resize(width,height);
+    updateZoom(zoom);
+    // Canvas backing-store resize clears pixels. Paint the *same* current
+    // simulation immediately, without another simulation tick, rather than
+    // leave an empty frame while Safari's browser bars resize the viewport.
+    camera=cameraFor({map,width,height,zoom,player:model.state.player,insets:cameraInsets});
+    if(!document.hidden)camera=renderer.render(model.state,zoom,effects,performance.now())??camera;
+    drawMinimap();
   }
   function zoomLimits(){
-    const w=scene.clientWidth||1,h=scene.clientHeight||1;
-    return {min:Math.max(.52,w/map.width,h/map.height),max:Math.max(1.7,w/map.width,h/map.height)};
+    const width=scene.clientWidth||1,height=scene.clientHeight||1;
+    return cameraZoomBounds({map,width,height,insets:cameraInsets});
   }
   function updateZoom(value){
+    // Recheck resolved UI geometry on a deliberate zoom input. Safe area
+    // padding may move controls without a scene/ResizeObserver size change.
+    if(mode==='play'&&renderer){
+      const next=measuredCameraInsets(scene.getBoundingClientRect(),readSafeBottom());
+      if(next.top!==cameraInsets.top||next.bottom!==cameraInsets.bottom){cameraInsets=next;renderer.setCameraInsets(cameraInsets);}
+    }
     const {min,max}=zoomLimits();zoom=clamp(value,min,max);setText($('explore-zoom-level'),Math.round(zoom*100)+'%');
     zoomin.disabled=zoom>=max-.001;zoomout.disabled=zoom<=min+.001;
   }
@@ -106,7 +154,7 @@ export function mountExplore({engine,base,canOpen,setView}){
       // An interrupted expedition cannot create a zero-HP soft lock.
       if(state.player.hp!==view.currentHP)engine.setExploreHealth(state.player.hp);
       effects=[];visited.clear();setMode('play');
-      zoom=coarse.matches ? .82 : .98;
+      zoom=touchView() ? .82 : .98;
       renderer=createExploreRenderer(canvas,overlay,map,art);scene.dataset.renderer=renderer.kind;
       unlistenModel=engine.subscribe(v=>{
         // Only actual character changes are applied to the model; its own HP
@@ -136,10 +184,10 @@ export function mountExplore({engine,base,canOpen,setView}){
     if(hp.max!==p.maxHp)hp.max=p.maxHp;if(hp.value!==p.hp)hp.value=p.hp;
     const full=fullAmount(p.hp)+' / '+fullAmount(p.maxHp);hp.setAttribute('aria-valuetext',full+' HP');setText($('explore-hp-text'),formatAmount(p.hp)+' / '+formatAmount(p.maxHp));
     setText($('explore-attack'),formatAmount(p.attack));setText($('explore-defense'),formatAmount(p.defense));
-    setText($('explore-kills'),fullAmount(state.kills));setText($('explore-stones'),formatAmount(state.spiritStonesEarned));
-    const text=p.dead?'Defeated':combat?'In combat':p.hp<p.maxHp?'Recovering health':'Peaceful · Auto-attack ready';
+    const kills=$('explore-kills'),stones=$('explore-stones');setText(kills,formatAmount(state.kills));kills.title=fullAmount(state.kills)+' hunts';setText(stones,formatAmount(state.spiritStonesEarned));stones.title=fullAmount(state.spiritStonesEarned)+' Spirit Stones earned';
+    const text=p.dead?'Defeated':combat?'In combat':p.hp<p.maxHp?'Recovering health':'Auto-attack ready';
     setText(status,text);back.disabled=!canLeave;
-    setText(exitHint,p.dead?'Respawning at the entrance.':!canLeave?'Retreat from beasts to return.':'Safe to return.');
+    setText(exitHint,p.dead?'Respawning at entrance.':!canLeave?'Retreat to return.':'Safe to return.');
     scene.dataset.combat=String(combat);scene.dataset.renderer=renderer?.kind??'loading';
     scene.dataset.playerX=p.x.toFixed(3);scene.dataset.playerY=p.y.toFixed(3);
     scene.dataset.zoneCount=String(state.discoveredZoneIds.length);scene.dataset.dead=String(p.dead);
@@ -251,9 +299,12 @@ export function mountExplore({engine,base,canOpen,setView}){
   // overlay is a single pointer-transparent render surface.
   function visibility(){
     if(document.hidden){cancelAnimationFrame(raf);raf=0;last=0;clearMove();model?.resetClock();}
-    else if(mode==='play'&&!raf){last=0;raf=requestAnimationFrame(frame);}
+    else if(mode==='play'&&!raf){syncViewportHeight();size();last=0;raf=requestAnimationFrame(frame);}
   }
-  const ro=typeof ResizeObserver==='function'?new ResizeObserver(size):null;ro?.observe(scene);on(window,'resize',size);
+  const ro=typeof ResizeObserver==='function'?new ResizeObserver(size):null;ro?.observe(scene);ro?.observe(locationCard);
+  function viewportChanged(){if(mode==='play'){syncViewportHeight();size();}}
+  on(window,'resize',viewportChanged);on(coarse,'change',viewportChanged);on(anyTouch,'change',viewportChanged);
+  if(window.visualViewport)on(window.visualViewport,'resize',viewportChanged);
   on(entry,'click',open);on(backSelect,'click',city);on(start,'click',begin);on(back,'click',leave);
   on(window,'keydown',e=>{if(mode==='select'&&e.key==='Escape'){e.preventDefault();city();}else keyboard(e,true);});
   on(window,'keyup',e=>keyboard(e,false));on(window,'blur',clearMove);on(document,'visibilitychange',visibility);
@@ -273,5 +324,5 @@ export function mountExplore({engine,base,canOpen,setView}){
     return {state:structuredClone(model.state),camera:camera?{...camera}:null,zoom,renderer:renderer?.kind,
       quality:renderer?.quality,gait:renderer?.gait,rules:{...EXPLORE_RULES},map:structuredClone({id:map.id,width:map.width,height:map.height,entrance:map.entrance,zones:map.zones})};
   }});
-  return {dispose(){disposed=true;++loadVersion;stop();ro?.disconnect();listeners.splice(0).forEach(remove=>remove());delete scene.exploreSnapshot;}};
+  return {dispose(){disposed=true;++loadVersion;stop();root.style.removeProperty('--explore-viewport-height');ro?.disconnect();listeners.splice(0).forEach(remove=>remove());delete scene.exploreSnapshot;}};
 }

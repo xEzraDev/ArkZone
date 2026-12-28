@@ -1,0 +1,125 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {advancePresentationClock,sampleVisualEntity,stableDirectionFor,smoothPoseOffset,resolveSpriteFrame,cameraFor} from '../src/explore/render.mjs';
+import {EXPLORE_SPRITES} from '../src/explore/sprites.mjs';
+
+const atlasImages=new Map();
+for(const actor of Object.values(EXPLORE_SPRITES.actors))
+  for(const anim of Object.values(actor.animations))
+    for(const clip of Object.values(anim.directions)){
+      atlasImages.set(clip.image,{name:clip.image});
+      for(const frame of clip.frames)if(frame.image)atlasImages.set(frame.image,{name:frame.image});
+    }
+const assets={actors:EXPLORE_SPRITES.actors,images:atlasImages};
+const entity=(over={})=>({generation:1,dead:false,moving:true,x:100,y:100,visualDistance:0,visualSpeed:220,
+  facingX:1,facingY:0,moveX:1,moveY:0,lastAttackAtMs:null,attackUntilMs:0,...over});
+const simState=t=>({elapsedMs:Math.floor(t/50)*50});
+
+test('50ms model snapshots become a continuous collision-resolved world and distance track',()=>{
+  let c=null,v=null,last=null;
+  for(let i=0;i<=160;i++){
+    const now=i*1000/60,elapsed=Math.floor((now+1e-7)/50)*50;
+    c=advancePresentationClock(c,now,elapsed);
+    const raw=elapsed*0.22;
+    v=sampleVisualEntity(v,{...entity(),x:raw,y:0,distanceTravelled:raw},elapsed,c);
+    assert.ok(v.x<=raw+1e-8&&v.x>=Math.max(0,raw-11)-1e-8);
+    assert.ok(Math.abs(v.distance-v.x)<1e-8,'distance and x use same sample');
+    if(last&&i>4)assert.ok(Math.abs(v.x-last.x-220/60)<1e-6,'steady 20Hz model movement must not pulse at 60Hz');
+    last=v;
+  }
+  const frozenElapsed=Math.floor(160*1000/60/50)*50,raw=frozenElapsed*.22;
+  for(let j=1;j<=6;j++){
+    const now=(160+j)*1000/60;
+    c=advancePresentationClock(c,now,frozenElapsed+j*50);
+    v=sampleVisualEntity(v,{...entity({moving:false}),x:raw,y:0,distanceTravelled:raw},frozenElapsed+j*50,c);
+    assert.ok(v.distance<=raw+1e-8);
+  }
+  // Hidden tab gap resets visual state, rather than extrapolating or playing
+  // an invisible movement backlog.
+  c=advancePresentationClock(c,c.now+3000,frozenElapsed+300);
+  assert.equal(c.reset,true);
+  v=sampleVisualEntity(v,{...entity({moving:false}),x:raw,y:0,distanceTravelled:raw},frozenElapsed+300,c);
+  assert.equal(v.x,raw);assert.equal(v.distance,raw);
+});
+test('sticky eight-way direction does not flicker when joystick straddles a bin boundary',()=>{
+  let dir='E';
+  for(const degree of [18,21,24,21,24,19,25,20,24,20,25,22]){
+    const angle=degree*Math.PI/180;
+    dir=stableDirectionFor(Math.cos(angle),Math.sin(angle),dir);
+    assert.equal(dir,'E');
+  }
+  const radians=35*Math.PI/180;dir=stableDirectionFor(Math.cos(radians),Math.sin(radians),dir);assert.equal(dir,'SE');
+  const reverse=20*Math.PI/180;assert.equal(stableDirectionFor(Math.cos(reverse),Math.sin(reverse),dir),'SE');
+  assert.equal(stableDirectionFor(1,0,dir),'E');
+  assert.equal(stableDirectionFor(0,0,'NW'),'NW');
+});
+test('visual pose correction cannot jump by a full stride sample, even on wrap or turn',()=>{
+  let previous={x:0,y:0};
+  for(let i=0;i<90;i++){
+    const target=i%2?{x:5,y:0}:{x:-5,y:3};
+    const next=smoothPoseOffset(previous,target,1/60);
+    assert.ok(Math.hypot(next.x-previous.x,next.y-previous.y)<=.65+1e-9);
+    previous=next;
+  }
+  for(let i=0;i<60;i++)previous=smoothPoseOffset(previous,{x:0,y:0},1/60);
+  assert.ok(Math.hypot(previous.x,previous.y)<.01);
+});
+test('sprite frames retain stable labels, monotonic attack poses, and an attack heading lock',()=>{
+  let previous=null,visibleAttack=[];
+  for(let i=0;i<60;i++){
+    const t=i*1000/60;
+    const isAttack=t>=200&&t<450;
+    const e=entity({x:100+t*.22,y:100,visualDistance:t*.22,
+      facingX:isAttack&&i%2===0?-1:1,
+      facingY:isAttack&&i%2===0?0:1,
+      lastAttackAtMs:isAttack?200:null,attackUntilMs:isAttack?450:0});
+    const sprite=resolveSpriteFrame(assets,e,true,simState(t),previous,t,t);
+    assert.ok(sprite.frame&&sprite.image);
+    assert.equal(sprite.labelHeight,EXPLORE_SPRITES.actors.cultivator.displayHeight);
+    if(previous)assert.ok(Math.hypot(sprite.displayOffset.x-previous.displayOffset.x,sprite.displayOffset.y-previous.displayOffset.y)<=.65+1e-9);
+    if(isAttack)visibleAttack.push({dir:sprite.dir,index:sprite.frameIndex});
+    previous=sprite;
+  }
+  assert.ok(new Set(visibleAttack.map(f=>f.index)).size>=10,'fractional presentation clock should expose real attack poses, not only 20Hz model ticks');
+  assert.equal(new Set(visibleAttack.map(f=>f.dir)).size,1);
+  for(let i=1;i<visibleAttack.length;i++)assert.ok(visibleAttack[i].index>=visibleAttack[i-1].index);
+});
+test('brief collision/input gaps cannot flash idle; a sustained stop freezes gait and settles once',()=>{
+  let previous=null;
+  for(let i=0;i<25;i++){
+    const t=i*16;
+    previous=resolveSpriteFrame(assets,entity({visualDistance:t*.22,x:100+t*.22}),true,simState(t),previous,t,t);
+  }
+  const phase=previous.gaitPhase,dist=previous.visualDistance,action=previous.action;
+  for(let i=1;i<=4;i++){
+    const t=384+i*16;
+    previous=resolveSpriteFrame(assets,entity({moving:false,visualSpeed:0,visualDistance:dist,x:100+dist}),true,simState(t),previous,t,t);
+    assert.equal(previous.action,action);assert.ok(Math.abs(previous.gaitPhase-phase)<1e-12);
+  }
+  const t=480;
+  previous=resolveSpriteFrame(assets,entity({moving:false,visualSpeed:0,visualDistance:dist,x:100+dist}),true,simState(t),previous,t,t);
+  assert.equal(previous.action,'idle');assert.ok(Math.abs(previous.gaitPhase-phase)<1e-12);
+  const revived=resolveSpriteFrame(assets,entity({generation:2,moving:false,visualDistance:0}),true,simState(t+16),previous,t+16,t+16);
+  assert.equal(revived.gaitPhase,0);assert.deepEqual(revived.displayOffset,{x:0,y:0});
+});
+test('micro-variation near a projected gait speed boundary does not switch clips repeatedly',()=>{
+  let previous=null,dist=0,gaits=[];
+  for(let i=0;i<90;i++){
+    const t=i*16,speed=i<6?180:i%2?189:207;
+    dist+=speed*.016;
+    previous=resolveSpriteFrame(assets,entity({visualSpeed:speed,visualDistance:dist}),true,simState(t),previous,t,t);
+    gaits.push(previous.gait);
+  }
+  assert.equal(gaits[0],'jog');
+  assert.ok(new Set(gaits).size<=2);
+  assert.ok(gaits.slice(8).every(name=>name===gaits[8]),'threshold wiggle must not thrash jog/run');
+});
+test('short landscape max zoom deliberately leaves room for the player head and HUD',()=>{
+  const camera=cameraFor({map:{width:3072,height:2048},width:568,height:320,zoom:1.7,player:{x:1536,y:1024}});
+  const foot=(1024-camera.y)*camera.scale;
+  assert.ok(foot>=240&&foot<=300);
+  assert.ok(foot-96*camera.scale-16>=65-1e-6);
+  const normal=cameraFor({map:{width:3072,height:2048},width:1280,height:720,zoom:1.7,player:{x:1536,y:1024}});
+  assert.ok(Math.abs((1024-normal.y)*normal.scale-720*.52)<1e-6);
+});
+
