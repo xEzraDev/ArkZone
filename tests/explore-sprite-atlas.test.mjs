@@ -34,6 +34,21 @@ function atlasImages(actors=EXPLORE_SPRITES.actors){
     }
   return images;
 }
+// Alpha does not imply lossless color: VP8X + ALPH + VP8 was the original boar regression.
+test('every shipped actor and pose shadow uses genuine lossless RGBA payloads',()=>{
+  const paths=[...atlasImages().keys()];assert.equal(paths.length,14);
+  for(const path of paths){
+    const b=readFileSync(fileURLToPath(new URL(path,root)));
+    const tags=[];let i=12;assert.equal(b.readUInt32LE(4)+8,b.length);
+    while(i<b.length){
+      assert.ok(i+8<=b.length,path);
+      tags.push(b.toString('ascii',i,i+4));const n=b.readUInt32LE(i+4);
+      i+=8+n+(n%2);assert.ok(i<=b.length,path);
+    }
+    assert.equal(tags.filter(tag=>tag==='VP8L').length,1,path);
+    assert.ok(!tags.some(tag=>['VP8 ','ANIM','ANMF'].includes(tag)),path);
+  }
+});
 test('entry gate validates every real directional RGBA sprite and atlas rectangle',()=>{
   const images=atlasImages(),actors=EXPLORE_SPRITES.actors;
   assert.doesNotThrow(()=>validateSpriteAssets(actors,images));

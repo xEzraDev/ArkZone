@@ -188,7 +188,7 @@ def main():
     pages,placements=pack(cells)
     for f,key in links:f['shadow']=placements[key]
     atlas_report=[];import io
-    expected_files=set()
+    expected_files=set();content_paths={}
     for page in pages:
         path=f'art/explore/explore-shadow-v3-{page["index"]}.webp';image=page['image'].crop((0,0,page['usedX'],page['usedY']))
         output=io.BytesIO();image.save(output,format='WEBP',lossless=True,method=5,exact=True);payload=output.getvalue()
@@ -203,10 +203,17 @@ def main():
             crop=decoded.crop((x,y,x+w,y+h)).getchannel('A')
             assert ImageChops.difference(crop,cells[key][0].getchannel('A')).getbbox() is None,('wrong packed shadow pose',key)
         assert ImageChops.subtract(decoded.getchannel('A'),occupied).getbbox() is None,('shadow alpha outside crops',path)
+        # Content-address the finished atlas rather than a packing slot. A cached
+        # previous release must never be combined with the new tile geometry.
+        content_path=path[:-5]+'-'+sha(payload)[:10]+'.webp'
+        content_paths[path]=content_path
+        path=content_path
+        assert b'VP8L' in payload[:32] and decoded.tobytes()==image.tobytes(),('RGBA loss',path)
         file=repo/'public'/path;expected_files.add(file)
         if args.verify:assert file.read_bytes()==payload,path
         else:file.write_bytes(payload)
         atlas_report.append({'path':path,'width':image.width,'height':image.height,'bytes':len(payload),'sha256':sha(payload)})
+    for rect in placements.values():rect['image']=content_paths[rect['image']]
     present=set((repo/'public/art/explore').glob('explore-shadow-v3-*.webp'))
     if args.verify:assert present==expected_files
     else:

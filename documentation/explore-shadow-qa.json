@@ -195,9 +195,9 @@
     "wolf:walk:W": 8
   },
   "baselinePreviewOnly": false,
-  "contactInputsSha256": "d6af72eaadc9b811821e10ce5211d51b8b60d832889591e0bc18cc4316d99fed",
+  "contactInputsSha256": "caf955942c189051e728cbdca4e7aa7532e18e080acbfe2c96dffe3fbdd5f643",
   "decodedRgbaBytes": 10649600,
-  "encodedBytes": 637494,
+  "encodedBytes": 637270,
   "maxAlphaRange": [
     83,
     153
@@ -205,24 +205,24 @@
   "minDistinctActualPoseShadowsPerClip": 6,
   "pages": [
     {
-      "bytes": 242578,
+      "bytes": 242264,
       "height": 1009,
-      "path": "art/explore/explore-shadow-v3-0.webp",
-      "sha256": "25d9a975cfad9f121b6d945443118514c0f4185e2dfce4d7e9b2544980c75a37",
+      "path": "art/explore/explore-shadow-v3-0-2d5af51f54.webp",
+      "sha256": "2d5af51f54fe56a3f087a5d065192384c9ab973a0234be4e60383acf088e74b7",
       "width": 1024
     },
     {
-      "bytes": 254410,
+      "bytes": 254302,
       "height": 1021,
-      "path": "art/explore/explore-shadow-v3-1.webp",
-      "sha256": "696f742e352271700270798e6e7b682a900ad0c45897484ee9d2b87dab124b95",
+      "path": "art/explore/explore-shadow-v3-1-1d1cab57a2.webp",
+      "sha256": "1d1cab57a22506d1eab7dc3db3c52706f0ba7f0f45778eb339c9dfb6ad60809f",
       "width": 1024
     },
     {
-      "bytes": 140506,
+      "bytes": 140704,
       "height": 570,
-      "path": "art/explore/explore-shadow-v3-2.webp",
-      "sha256": "c8953204d73121b9b6c3895b82bc816a2badb47b27c9e92c0266bb1e046968a6",
+      "path": "art/explore/explore-shadow-v3-2-661aba886c.webp",
+      "sha256": "661aba886c33803c7f4b25ff583518a953750e977697d60fdeba01be17b70045",
       "width": 1024
     }
   ],
@@ -243,7 +243,7 @@
     "version": 3
   },
   "sourcePoseReferences": 1536,
-  "sourcePoseToShadowReceiptSha256": "9b4b4e0b6fa8a392d592cd1f09453f7cf1915efca53876b71040b40b87b7d3f5",
+  "sourcePoseToShadowReceiptSha256": "483f6568a5c84f8658d19a4f5b0e02088acf73b397f81e2aba764304b16105cc",
   "status": "PASS",
   "uniqueProjectedPoseShadows": 1536
 }

@@ -151,8 +151,8 @@ export async function prepareExploreAssets(map,manifest,base,retry=0){
   const groundShadow=makeGroundShadowMask(map.collisionMask);
   return {background,images,occluders,actors,groundShadow};
 }
-function canvasPainter(ctx,dpr,camera,shadowScratch,ground){
-  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,camera.width,camera.height);
+function canvasPainter(ctx,dpr,camera,shadowScratch,ground,clear=true){
+  ctx.setTransform(dpr,0,0,dpr,0,0);if(clear)ctx.clearRect(0,0,camera.width,camera.height);
   ctx.imageSmoothingEnabled=true;
   return {
     quad(image,sx,sy,sw,sh,x,y,w,h,flip=false,alpha=1,clipGround=false){
@@ -167,6 +167,9 @@ function canvasPainter(ctx,dpr,camera,shadowScratch,ground){
 // A single hardware WebGL texture pipeline. Quads use an orthographic
 // projection; consecutive actors sharing an atlas are batched into one draw.
 // No 3D mesh, shader toy, transparent full-screen effect, or GL readback.
+export function minificationHalfOffset(sourcePerPixel){
+  return sourcePerPixel>1.25?Math.min(.5,Math.round((sourcePerPixel-1)*16)/32):0;
+}
 function glPainter(gl,ground){
   const shader=(kind,source)=>{
     const s=gl.createShader(kind);gl.shaderSource(s,source);gl.compileShader(s);
@@ -183,11 +186,12 @@ function glPainter(gl,ground){
   // Match native Canvas's premultiplied-alpha filtering, including pale
   // fabric and fur AA edges. Sampling straight alpha in the atlas would
   // otherwise darken subpixel edges while sprite/camera movement changes.
-  const f=shader(gl.FRAGMENT_SHADER,`precision ${precision} float;uniform sampler2D image;uniform sampler2D groundMask;uniform float clipGround;varying ${precision} vec2 tex;varying ${precision} vec2 groundUV;varying ${precision} float opacity;void main(){float keep=1.;if(clipGround>.5){vec2 valid=step(vec2(0.),groundUV)*step(groundUV,vec2(1.));keep=valid.x*valid.y*texture2D(groundMask,groundUV).a;}gl_FragColor=texture2D(image,tex)*(opacity*keep);}`);
+  const f=shader(gl.FRAGMENT_SHADER,`precision ${precision} float;uniform sampler2D image;uniform sampler2D groundMask;uniform float clipGround;uniform vec2 footprint;varying ${precision} vec2 tex;varying ${precision} vec2 groundUV;varying ${precision} float opacity;void main(){float keep=1.;if(clipGround>.5){vec2 valid=step(vec2(0.),groundUV)*step(groundUV,vec2(1.));keep=valid.x*valid.y*texture2D(groundMask,groundUV).a;}vec4 color;if(footprint.x>0.||footprint.y>0.){vec2 d=footprint;vec2 e=vec2(d.x,-d.y);color=.25*(texture2D(image,tex-d)+texture2D(image,tex+d)+texture2D(image,tex-e)+texture2D(image,tex+e));}else{color=texture2D(image,tex);}gl_FragColor=color*(opacity*keep);}`);
   const program=gl.createProgram();gl.attachShader(program,v);gl.attachShader(program,f);gl.linkProgram(program);gl.deleteShader(v);gl.deleteShader(f);
   if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
   const buffer=gl.createBuffer(),textures=new Map(),data=new Float32Array(5*6*128),maxTexture=gl.getParameter(gl.MAX_TEXTURE_SIZE);
   const pos=gl.getAttribLocation(program,'pos'),uv=gl.getAttribLocation(program,'uv'),alphaLoc=gl.getAttribLocation(program,'alpha'),sampler=gl.getUniformLocation(program,'image');
+  const footprint=gl.getUniformLocation(program,'footprint');
   const groundSampler=gl.getUniformLocation(program,'groundMask'),groundOrigin=gl.getUniformLocation(program,'groundOrigin'),
     groundSpan=gl.getUniformLocation(program,'groundSpan'),groundClip=gl.getUniformLocation(program,'clipGround');
   const maskTexture=gl.createTexture();
@@ -197,7 +201,7 @@ function glPainter(gl,ground){
   gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);gl.texImage2D(gl.TEXTURE_2D,0,gl.ALPHA,ground.width,ground.height,0,gl.ALPHA,gl.UNSIGNED_BYTE,ground.alpha);
   gl.activeTexture(gl.TEXTURE0);
   if(gl.getError()!==gl.NO_ERROR){gl.deleteTexture(maskTexture);gl.deleteBuffer(buffer);gl.deleteProgram(program);throw Error('Ground shadow mask GPU upload failed');}
-  let length=0,lastTexture=null,w=1,h=1,lastGroundClip=false;
+  let length=0,lastTexture=null,w=1,h=1,lastGroundClip=false,offX=0,offY=0,bw=1,bh=1;
   function texture(image){
     if(textures.has(image))return textures.get(image);
     if(imageW(image)>maxTexture||imageH(image)>maxTexture)throw Error('Texture exceeds hardware limit');
@@ -208,12 +212,12 @@ function glPainter(gl,ground){
     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image);
     if(gl.getError()!==gl.NO_ERROR){gl.deleteTexture(t);throw Error('Texture upload failed');}textures.set(image,t);return t;
   }
-  function flush(){if(!length)return;gl.uniform1f(groundClip,lastGroundClip?1:0);gl.bindTexture(gl.TEXTURE_2D,lastTexture);gl.bufferData(gl.ARRAY_BUFFER,data.subarray(0,length),gl.STREAM_DRAW);gl.drawArrays(gl.TRIANGLES,0,length/5);length=0;}
+  function flush(){if(!length)return;gl.uniform2f(footprint,offX,offY);gl.uniform1f(groundClip,lastGroundClip?1:0);gl.bindTexture(gl.TEXTURE_2D,lastTexture);gl.bufferData(gl.ARRAY_BUFFER,data.subarray(0,length),gl.STREAM_DRAW);gl.drawArrays(gl.TRIANGLES,0,length/5);length=0;}
   function vertex(x,y,u,v,a){data[length++]=x;data[length++]=y;data[length++]=u;data[length++]=v;data[length++]=a;}
   return {
     prime(images){for(const image of images)texture(image);},
     begin(camera){
-      w=camera.width;h=camera.height;length=0;lastTexture=null;lastGroundClip=false;
+      w=camera.width;h=camera.height;bw=gl.drawingBufferWidth;bh=gl.drawingBufferHeight;length=0;lastTexture=null;lastGroundClip=false;offX=offY=0;
       gl.viewport(0,0,gl.drawingBufferWidth,gl.drawingBufferHeight);gl.clearColor(.14,.22,.16,1);gl.clear(gl.COLOR_BUFFER_BIT);
       gl.useProgram(program);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.enableVertexAttribArray(pos);gl.enableVertexAttribArray(uv);gl.enableVertexAttribArray(alphaLoc);
       gl.vertexAttribPointer(pos,2,gl.FLOAT,false,20,0);gl.vertexAttribPointer(uv,2,gl.FLOAT,false,20,8);gl.vertexAttribPointer(alphaLoc,1,gl.FLOAT,false,20,16);
@@ -222,11 +226,22 @@ function glPainter(gl,ground){
       gl.uniform2f(groundOrigin,camera.x/gw,camera.y/gh);gl.uniform2f(groundSpan,camera.visibleW/gw,camera.visibleH/gh);
       gl.activeTexture(gl.TEXTURE0);gl.uniform1i(sampler,0);gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.ONE,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
     },
-    quad(image,sx,sy,sw,sh,x,y,dw,dh,flip=false,a=1,clipGround=false){
+    quad(image,sx,sy,sw,sh,x,y,dw,dh,flip=false,a=1,clipGround=false,actor=false){
       if(x+dw<0||y+dh<0||x>w||y>h)return;
       if(!textures.has(image))flush();const t=texture(image);
-      if(lastTexture!==t||lastGroundClip!==clipGround||length+30>data.length){flush();lastTexture=t;lastGroundClip=clipGround;}
-      const iw=imageW(image),ih=imageH(image),u1=(flip?sx+sw:sx)/iw,u2=(flip?sx:sx+sw)/iw,v1=sy/ih,v2=(sy+sh)/ih;
+      const iw=imageW(image),ih=imageH(image);
+      // Only minified character art integrates four neighboring samples
+      // within its own paint. At 2:1 this matches an exact pixel-area
+      // average, avoiding high-frequency shimmer on narrow hair/fur/sword
+      // details. No texture is resized or mipmapped. Max tap radius is
+      // half a source texel, inside the verified transparent atlas gutter.
+      // Quantized offsets permit batching all same-scale actor quads.
+      const ox=actor?minificationHalfOffset(sw*w/(dw*bw))/iw:0;
+      const oy=actor?minificationHalfOffset(sh*h/(dh*bh))/ih:0;
+      if(lastTexture!==t||lastGroundClip!==clipGround||ox!==offX||oy!==offY||length+30>data.length){
+        flush();lastTexture=t;lastGroundClip=clipGround;offX=ox;offY=oy;
+      }
+      const u1=(flip?sx+sw:sx)/iw,u2=(flip?sx:sx+sw)/iw,v1=sy/ih,v2=(sy+sh)/ih;
       const l=x/w*2-1,r=(x+dw)/w*2-1,top=1-y/h*2,bottom=1-(y+dh)/h*2;
       vertex(l,top,u1,v1,a);vertex(l,bottom,u1,v2,a);vertex(r,top,u2,v1,a);
       vertex(r,top,u2,v1,a);vertex(l,bottom,u1,v2,a);vertex(r,bottom,u2,v2,a);
@@ -412,7 +427,10 @@ export function resolveSpriteFrame(assets,entity,isPlayer,state,previous,present
   const getClip=name=>{const directional=(actor.animations?.[name]??actor.animations?.idle)?.directions??{};return directional[dir]??directional.S??Object.values(directional)[0];};
   const clip=getClip(action),gaitClip=getClip(gait);
   if(!clip?.frames?.length)return previous??null;
-  const start=previous&&previous.action===action&&(action!=='attack'||previous.attackId===attackId)?previous.start:animMs;
+  // A late/first render of an in-progress strike must show the pose that
+  // belongs to that attack, not restart wind-up or squeeze ten poses into
+  // its remaining tail. Birth/respawn and new attacks have distinct IDs.
+  const start=attacking?attackId:previous&&previous.action===action?previous.start:animMs;
   const diagonalFactor=Math.sqrt(.5+.5*Math.sin(35*Math.PI/180)**2),fallbackSpeed=isPlayer?220:Math.max(60,entity.visualSpeed??100);
   const cycleDistance=gaitClip?.cycleGroundPixels??gaitClip?.projectedStrideWorldPixels??gaitClip?.strideWorldPixels??
     (Number.isFinite(gaitClip?.strideMeters)?gaitClip.strideMeters*(gaitClip.projectedPixelsPerMeter??100)*(actor.scale??1)*(gaitClip.projectedForwardFactor??diagonalFactor):
@@ -444,9 +462,21 @@ export function resolveSpriteFrame(assets,entity,isPlayer,state,previous,present
     gaitChangedAt:selected.changedAt,pendingGait:selected.pending,pendingGaitSince:selected.pendingSince,attackId:attacking?attackId:null};
 }
 
+// Carry the fractional frame budget across refreshes. Starting the budget
+// over at every paint drops a 60 Hz presentation budget to 37.5 Hz at
+// 75 Hz, 45 Hz at 90 Hz and 48 Hz at 144 Hz. A pause discards overdue
+// slots: never burst through missed paints or replay a frame.
+export function advancePaintDeadline(next, now, hz){
+  const interval=1000/hz, tolerance=Math.min(.7,interval*.05);
+  if(!Number.isFinite(next)||now-next>250)return now+interval;
+  if(now+tolerance<next)return null;
+  const slots=1+Math.floor((now+tolerance-next)/interval);
+  return next+slots*interval;
+}
+
 export function createExploreRenderer(canvas,overlay,map,assets){
   const ctx=overlay.getContext('2d',{alpha:true,willReadFrequently:false});if(!ctx)throw Error('2D canvas unavailable');
-  let gpu=null,kind='canvas2d',disposed=false,quality,dpr=1,cssW=1,cssH=1,lastRender=-Infinity,gpuVerified=false,hardwareLimit=Infinity,cameraInsets=null;
+  let gpu=null,kind='canvas2d',disposed=false,quality,dpr=1,cssW=1,cssH=1,nextPaint=-Infinity,gpuVerified=false,hardwareLimit=Infinity,cameraInsets=null;
   const frameStates=new Map(),visualPositions=new Map(),shadowScratch={canvas:null};let presentationClock=null;const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   try{
     const ua=navigator.userAgent??'',gpuQA=new URLSearchParams(location.search).get('gpuQA')==='1';
@@ -466,7 +496,26 @@ export function createExploreRenderer(canvas,overlay,map,assets){
       gpu.prime([assets.background,...assets.images.values(),...assets.occluders.map(o=>o.image)]);
     }
   }catch{gpu?.dispose();gpu=null;kind='canvas2d';}
-  const lost=e=>{e.preventDefault();gpu=null;kind='canvas2d';gpuVerified=false;lastRender=-Infinity;canvas.style.opacity='0';};
+  // Small reusable display list for hardware-context loss. Keep only
+  // the already-rendered geometry, never cloned pixels or game state.
+  // The game model may advance after the last paint; loss must replay
+  // those *same* poses, without resampling animation or reapplying time.
+  const presentedQuads=[];let presentedCount=0,presentedCamera=null;
+  const lost=e=>{
+    e.preventDefault();
+    const wasGPU=Boolean(gpu);gpu=null;kind='canvas2d';gpuVerified=false;nextPaint=-Infinity;
+    if(wasGPU&&!disposed&&presentedCamera){
+      // The overlay contains the old labels and effects. Paint from front
+      // to back behind them; this reconstructs the complete world without
+      // an extra full-screen texture, GPU readback, or one-frame flash.
+      ctx.save();ctx.globalCompositeOperation='destination-over';ctx.globalAlpha=1;
+      const fallback=canvasPainter(ctx,dpr,presentedCamera,shadowScratch,assets.groundShadow,false);
+      for(let i=presentedCount-1;i>=0;i--)fallback.quad(...presentedQuads[i]);
+      fallback.finish();ctx.restore();
+    }
+    canvas.style.opacity='0';
+    presentedCount=0;presentedCamera=null;presentedQuads.length=0;
+  };
   canvas.addEventListener('webglcontextlost',lost);
   if(!gpu)canvas.style.opacity='0';
   function resize(w,h){
@@ -478,7 +527,7 @@ export function createExploreRenderer(canvas,overlay,map,assets){
     if(canvas.width!==bw||canvas.height!==bh){canvas.width=bw;canvas.height=bh;cleared=true;gpuVerified=false;}
     // A backing-store resize clears pixels. Never skip that next redraw on
     // a frame-cap boundary (Safari dynamic viewport/address-bar resize).
-    if(cleared)lastRender=-Infinity;
+    if(cleared)nextPaint=-Infinity;
   }
   function render(state,effects,now){
     if(disposed)return null;
@@ -500,14 +549,24 @@ export function createExploreRenderer(canvas,overlay,map,assets){
     const visualPlayer=visuals.get('player'),camera=cameraFor({map,width:cssW,height:cssH,player:visualPlayer,insets:cameraInsets,touch:cameraInsets?.touch??false});
     // Cap drawing rather than changing the deterministic simulation. Avoid
     // painting an extra frame on high-refresh low-tier hardware.
-    if(now-lastRender+.7<1000/quality.interactiveHz)return camera;
-    lastRender=now;
+    const deadline=advancePaintDeadline(nextPaint,now,quality.interactiveHz);
+    if(deadline===null)return camera;
+    nextPaint=deadline;
     let painter;
     try{
       if(gpu){gpu.begin(camera);painter=gpu;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,cssW,cssH);}
       else painter=canvasPainter(ctx,dpr,camera,shadowScratch,assets.groundShadow);
       const scale=camera.scale,screen=(x,y)=>[(x-camera.x)*scale,(y-camera.y)*scale];
-      const quad=(image,sx,sy,sw,sh,x,y,w,h,flip,alpha,clipGround=false)=>{let [dx,dy]=screen(x,y);painter.quad(image,sx,sy,sw,sh,dx,dy,w*scale,h*scale,flip,alpha,clipGround);};
+      if(gpu)presentedCount=0;
+      const quad=(image,sx,sy,sw,sh,x,y,w,h,flip,alpha,clipGround=false,actor=false)=>{
+        const dx=(x-camera.x)*scale,dy=(y-camera.y)*scale,dw=w*scale,dh=h*scale;
+        if(gpu){
+          const q=presentedQuads[presentedCount]??(presentedQuads[presentedCount]=new Array(12));
+          q[0]=image;q[1]=sx;q[2]=sy;q[3]=sw;q[4]=sh;q[5]=dx;q[6]=dy;q[7]=dw;q[8]=dh;
+          q[9]=flip;q[10]=alpha;q[11]=clipGround;presentedCount++;
+        }
+        painter.quad(image,sx,sy,sw,sh,dx,dy,dw,dh,flip,alpha,clipGround,actor);
+      };
       quad(assets.background,0,0,imageW(assets.background),imageH(assets.background),0,0,map.width,map.height);
       const visible=(x,y,r=180)=>x>=camera.x-r&&y>=camera.y-r&&x<=camera.x+camera.visibleW+r&&y<=camera.y+camera.visibleH+r;
       const queue=[],labels=[];
@@ -537,7 +596,7 @@ export function createExploreRenderer(canvas,overlay,map,assets){
         if(sprite){
           const {frame,image,flip,scale:s}=sprite;
           const pivotX=flip?frame.w-frame.pivotX:frame.pivotX;
-          quad(image,frame.x,frame.y,frame.w,frame.h,sprite.drawX-pivotX*s,sprite.drawY-frame.pivotY*s,frame.w*s,frame.h*s,flip,entity.dead ? .4 : 1);
+          quad(image,frame.x,frame.y,frame.w,frame.h,sprite.drawX-pivotX*s,sprite.drawY-frame.pivotY*s,frame.w*s,frame.h*s,flip,entity.dead ? .4 : 1,false,true);
           labels.push({entity,isPlayer,height:sprite.labelHeight});
         }else labels.push({entity,isPlayer,height:65});
       }
@@ -581,15 +640,16 @@ export function createExploreRenderer(canvas,overlay,map,assets){
         }
       }
       ctx.globalAlpha=1;
+      if(gpu)presentedCamera=camera;
     }catch(error){
-      if(gpu){gpu.dispose();gpu=null;kind='canvas2d';canvas.style.opacity='0';lastRender=-Infinity;return render(state,effects,now);}
+      if(gpu){gpu.dispose();gpu=null;kind='canvas2d';canvas.style.opacity='0';nextPaint=-Infinity;return render(state,effects,now);}
       throw error;
     }
     return camera;
   }
-  return {resize,render,setCameraInsets(next){if(cameraInsets?.top!==next.top||cameraInsets?.bottom!==next.bottom||cameraInsets?.touch!==next.touch){cameraInsets={...next};lastRender=-Infinity;}},get kind(){return kind},get quality(){return quality},get gait(){
+  return {resize,render,setCameraInsets(next){if(cameraInsets?.top!==next.top||cameraInsets?.bottom!==next.bottom||cameraInsets?.touch!==next.touch){cameraInsets={...next};nextPaint=-Infinity;}},get kind(){return kind},get quality(){return quality},get gait(){
     const v=frameStates.get('player');
     return v?{action:v.action,direction:v.dir,phase:v.gaitPhase,cycleDistance:v.cycleDistance,distance:v.visualDistance,
       frameIndex:v.frameIndex,frameCount:v.frameCount,speed:v.visualSpeed,visualX:v.drawX,visualY:v.drawY,smoothX:v.x,smoothY:v.y,projectionView:v.projectionView,sampleOffsetDistance:v.sampleOffsetDistance,flipX:v.flip,contactCorrectionError:v.contactCorrectionError,displayOffsetX:v.displayOffset?.x,displayOffsetY:v.displayOffset?.y,locomoting:v.locomoting,labelHeight:v.labelHeight,presentationMs:presentationClock?.time}:null;
-  },dispose(){disposed=true;gpu?.dispose();gpu=null;canvas.removeEventListener('webglcontextlost',lost);canvas.style.opacity='';frameStates.clear();visualPositions.clear();ctx.clearRect(0,0,overlay.width,overlay.height);}};
+  },dispose(){disposed=true;presentedCamera=null;presentedQuads.length=0;gpu?.dispose();gpu=null;canvas.removeEventListener('webglcontextlost',lost);canvas.style.opacity='';frameStates.clear();visualPositions.clear();ctx.clearRect(0,0,overlay.width,overlay.height);}};
 }
