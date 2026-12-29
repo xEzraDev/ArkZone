@@ -179,14 +179,27 @@ def open_path_vector(pg):
 
 def trusted_touch_joystick(pg,ctx):
     cdp=ctx.new_cdp_session(pg);b=box(pg,'#explore-joystick');x=b['x']+b['width']/2;y=b['y']+b['height']/2;ux,uy=open_path_vector(pg)
+    # CDP command transport can itself take several ticks on a low-end
+    # machine; the query before Input.dispatchTouchEvent is not the release
+    # event. Capture its exact trusted browser delivery position instead.
+    # Keep the existing 11.5 pixel event-to-sample and 1.5px settled limits.
+    pg.evaluate("""()=>{window.__realJoyRelease=null;
+        const receive=e=>{if(!e.isTrusted||window.__realJoyRelease)return;
+          const p=document.querySelector('#explore-scene')?.exploreSnapshot?.state?.player;
+          if(p)window.__realJoyRelease={x:p.x,y:p.y,type:e.type};
+        };
+        document.addEventListener('pointerup',receive,{capture:true,passive:true,once:true});
+        document.addEventListener('touchend',receive,{capture:true,passive:true,once:true});
+    }""")
     p0=pos(snapshot(pg));touch_event(cdp,'touchStart',[(x,y)]);touch_event(cdp,'touchMove',[(x+ux*b['width']*.35,y+uy*b['width']*.35)])
-    pg.wait_for_timeout(350);p1=pos(snapshot(pg));touch_event(cdp,'touchEnd',[]);released=pos(snapshot(pg));pg.wait_for_timeout(350);p2=pos(snapshot(pg))
-    # A tick can occur between the pre-release diagnostic read and the real
-    # CDP release event. Confirm no physical travel after the actual event.
-    assert dist(p0,p1)>2 and dist(p1,released)<=11.5 and dist(released,p2)<1.5,('trusted touch movement or release failure',p0,p1,released,p2)
+    pg.wait_for_timeout(350);p1=pos(snapshot(pg));touch_event(cdp,'touchEnd',[])
+    pg.wait_for_function('()=>Boolean(window.__realJoyRelease)',timeout=10000)
+    received=pg.evaluate('window.__realJoyRelease');at_event=(received['x'],received['y'])
+    released=pos(snapshot(pg));pg.wait_for_timeout(350);p2=pos(snapshot(pg))
+    assert dist(p0,p1)>2 and dist(at_event,released)<=11.5 and dist(released,p2)<1.5,('trusted touch movement or release failure',p0,p1,at_event,released,p2)
     touch_event(cdp,'touchStart',[(x,y)]);touch_event(cdp,'touchMove',[(x-ux*b['width']*.35,y-uy*b['width']*.35)]);pg.wait_for_timeout(250);touch_event(cdp,'touchCancel',[])
     q=pos(snapshot(pg));pg.wait_for_timeout(350);r=pos(snapshot(pg));assert dist(q,r)<1.5,('touch cancellation stuck movement',q,r)
-    return {'positions':[p0,p1,released,p2,q,r],'trusted':True}
+    return {'transportBeforeReleasePixels':dist(p1,at_event),'eventToSamplePixels':dist(at_event,released),'positions':[p0,p1,released,p2,q,r],'trusted':True}
 def trusted_multitouch(pg,ctx):
     cdp=ctx.new_cdp_session(pg);c=box(pg,'#explore-canvas');x=c['x']+c['width']*.5;y=c['y']+c['height']*.35
     j=box(pg,'#explore-joystick');jx=j['x']+j['width']/2;jy=j['y']+j['height']/2;ux,uy=open_path_vector(pg);drag=(jx+ux*j['width']*.34,jy+uy*j['width']*.34)

@@ -320,7 +320,7 @@ export function mountExplore({engine,base,canOpen,setView}){
     // A read-only copy makes real browser playtest positions observable. No
     // clock advancement, teleport, input or reward mutation via this hook.
     return {state:structuredClone(model.state),camera:camera?{...camera}:null,renderer:renderer?.kind,
-      quality:renderer?.quality,gait:renderer?.gait,rules:{...EXPLORE_RULES},map:structuredClone({id:map.id,width:map.width,height:map.height,entrance:map.entrance,zones:map.zones,routes:map.routes,
+      quality:renderer?.quality,gait:renderer?.gait,animationActors:renderer?.poseViews,rules:{...EXPLORE_RULES},map:structuredClone({id:map.id,width:map.width,height:map.height,entrance:map.entrance,zones:map.zones,routes:map.routes,
         collisionMask:map.collisionMask?{width:map.collisionMask.width,height:map.collisionMask.height,scale:map.collisionMask.scale,encoding:map.collisionMask.encoding??'row-rle-u16le',sha256:map.collisionMask.sha256??null}:null})};
   }});
   return {dispose(){disposed=true;++loadVersion;clearViewportSync();stop();root.style.removeProperty('--explore-viewport-height');ro?.disconnect();listeners.splice(0).forEach(remove=>remove());delete scene.exploreSnapshot;}};

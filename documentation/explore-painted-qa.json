@@ -1,0 +1,659 @@
+{
+  "scope": "Verified private painted 2D candidate, not a published release. Exact native PNG and independently reconstructed lossless runtime pixel verification. No 3D or physical biomechanics certification.",
+  "baseCommit": "735df4cf998acf84fe7d906e011fc72ee0d6e57e",
+  "pages": {
+    "status": "PASS",
+    "pagesManifestSha256": "be0af0d921659b3f4724d6a371a121e43e50a3302525b86992498e3f36c7a63b",
+    "declaredGameAndLicenseFiles": 38,
+    "verifiedServedFilesIncludingManifest": 39,
+    "declaredGameAndLicenseBytes": 28010484
+  },
+  "tests": {
+    "nodePassed": 194,
+    "nodeFailed": 0,
+    "pythonContractTestsPassed": 12,
+    "pythonFailed": 0,
+    "viteBuild": "PASS",
+    "packagePages": "PASS",
+    "gitWhitespaceCheck": "PASS"
+  },
+  "source": {
+    "status": "PASS",
+    "nativeSourceVerification": true,
+    "bodyCells": 1613,
+    "directionalCastCells": 2318,
+    "weightedAlphaEdgePixels": 9359039,
+    "bodyPageDecodedBytes": 78411424,
+    "bodyPageEncodedBytes": 20489198,
+    "shadowPageDecodedBytes": 18137088,
+    "shadowPageEncodedBytes": 898222,
+    "actors": {
+      "cultivator": {
+        "sourceMethod": "mixed-painted-2d",
+        "nativeFrameSourceMethods": {
+          "direct-illustration": 296,
+          "articulated-painted-2d": 144
+        },
+        "sourceManifestSha256": "4ff757eeab1e3e684802544404e678ea918b440f6e59e2f275e888f7098c546d",
+        "runtimeDensity": 1.6
+      },
+      "boar": {
+        "sourceMethod": "articulated-painted-2d",
+        "nativeFrameSourceMethods": {
+          "articulated-painted-2d": 450
+        },
+        "sourceManifestSha256": "53ba75ceb7d0082342956c455305f1b11effce915c6874729c94e7463d7b0fca",
+        "runtimeDensity": 1.3
+      },
+      "wolf": {
+        "sourceMethod": "articulated-painted-2d",
+        "nativeFrameSourceMethods": {
+          "articulated-painted-2d": 460
+        },
+        "sourceManifestSha256": "986cd72d8e57ec73766559c18474342deaea8a51c0185b9e25026a4480def0ec",
+        "runtimeDensity": 1.3
+      },
+      "tiger": {
+        "sourceMethod": "mixed-painted-2d",
+        "nativeFrameSourceMethods": {
+          "articulated-painted-2d": 67,
+          "direct-illustration": 196
+        },
+        "sourceManifestSha256": "ec0c2fe69ddfcd3c6c51cb660fc8f7641942411c355fae3bbf4fe4b35db6ab25",
+        "runtimeDensity": 1.3
+      }
+    },
+    "activeAdjacentAuthoredMarkerPairs": 1981,
+    "worstAuthoredP95LogicalPx": 7.638238034013983,
+    "worstAuthoredMaxLogicalPx": 7.638238034013983,
+    "nativeComponentReview": {
+      "cultivator": {
+        "framesWithSecondaryMaterialIsland": 1,
+        "maxSecondaryIslandPixels": 10,
+        "maxDistantAlpha16plusPixels": 0,
+        "maxDistantAlpha4to15Pixels": 2,
+        "framesWithAttachedFaintContours": 1,
+        "maxAttachedFaintContourPixels": 10,
+        "framesWithConnectivityReview": 0
+      },
+      "boar": {
+        "framesWithSecondaryMaterialIsland": 0,
+        "maxSecondaryIslandPixels": 0,
+        "maxDistantAlpha16plusPixels": 0,
+        "maxDistantAlpha4to15Pixels": 1,
+        "framesWithAttachedFaintContours": 0,
+        "maxAttachedFaintContourPixels": 0,
+        "framesWithConnectivityReview": 0
+      },
+      "wolf": {
+        "framesWithSecondaryMaterialIsland": 0,
+        "maxSecondaryIslandPixels": 0,
+        "maxDistantAlpha16plusPixels": 0,
+        "maxDistantAlpha4to15Pixels": 103,
+        "framesWithAttachedFaintContours": 0,
+        "maxAttachedFaintContourPixels": 0,
+        "framesWithConnectivityReview": 0
+      },
+      "tiger": {
+        "framesWithSecondaryMaterialIsland": 23,
+        "maxSecondaryIslandPixels": 15,
+        "maxDistantAlpha16plusPixels": 0,
+        "maxDistantAlpha4to15Pixels": 1215,
+        "framesWithAttachedFaintContours": 22,
+        "maxAttachedFaintContourPixels": 15,
+        "framesWithConnectivityReview": 1
+      }
+    },
+    "nativeFix": "One genuinely detached painted boar far-hoof contour repaired at source; affected body and both directional shadows repacked, all unaffected body/cast crops exact. Other audited attached faint antialias contours retained."
+  },
+  "actualGaitControl": {
+    "status": "PASS",
+    "gaitsByDirections": 32,
+    "observedActualPresentations": 1354,
+    "actualAdjacentPhaseChecks": 1187,
+    "intermediateCollisionResolvedGaitHeadingTransitions": 2,
+    "worstActualTravelPhaseError": 1.1102230246251565e-16,
+    "stopDriftLogicalPx": 0.0,
+    "maxSampledSameMarkerDisplacementLogicalPx": 25.27441874746096,
+    "maxTemporalVisualCorrectionResidualLogicalPx": 14.692521067812304,
+    "minObservedRemoteSampleCelChangeRate": 4.03877221324718,
+    "maxObservedRemoteSampleCelChangeRate": 14.992503748126046,
+    "controlIntensityMedianSpeedTargets": {
+      "walk": 50.6,
+      "jog": 101.2,
+      "run": 160.6,
+      "sprint": 220
+    },
+    "actualDemoSeconds": 8.704707200005942,
+    "gaitDirectionStats": [
+      {
+        "gait": "walk",
+        "direction": "N",
+        "nativeCells": 16,
+        "sourceNominalCelsPerSecond": 15.0,
+        "sourceProjectedCycleLogicalPx": 34.8,
+        "medianMeasuredVisualSpeedLogicalPxPerSec": 50.600171290184335,
+        "actualNativeCelsSeen": 15
+      },
+      {
+        "gait": "walk",
+        "direction": "NE",
+        "nativeCells": 16,
+        "sourceNominalCelsPerSecond": 15.0,
+        "sourceProjectedCycleLogicalPx": 47.2,
+        "medianMeasuredVisualSpeedLogicalPxPerSec": 50.59985716114852,
+        "actualNativeCelsSeen": 11
+      },
+      {
+        "gait": "walk",
+        "direction": "E",
+        "nativeCells": 8,
+        "sourceNominalCelsPerSecond": 7.5,
+        "sourceProjectedCycleLogicalPx": 76.0,
+        "medianMeasuredVisualSpeedLogicalPxPerSec": 50.60000223958241,
+        "actualNativeCelsSeen": 8
+      },
+      {
+        "gait": "walk",
+        "direction": "SE",
+        "nativeCells": 8,
+        "sourceNominalCelsPerSecond": 7.5,
+        "sourceProjectedCycleLogicalPx": 69.62,
+        "medianMeasuredVisualSpeedLogicalPxPerSec": 50.599857161150794,
+        "actualNativeCelsSeen": 8
+      },
+      {
+        "gait": "walk",
+        "direction": "S",
+        "nativeCells": 16,
+        "sourceNominalCelsPerSecond": 15.0,
+        "sourceProjectedCycleLogicalPx": 34.8,
+        "medianMeasuredVisualSpeedLogicalPxPerSec": 50.600171290184335,
+        "actualNativeCelsSeen": 16
+      },
+      {
+        "gait": "walk",
+        "direction": "SW",
+        "nativeCells": 16,
+        "sourceNominalCelsPerSecond": 15.0,
+        "sourceProjectedCycleLogicalPx": 47.2,
+        "medianMeasuredVisualSpeedLogicalPxPerSec": 50.599857161150794,
+        "actualNativeCelsSeen": 12
+      },
+      {
+        "gait": "walk",
+        "direction": "W",
+        "nativeCells": 8,
+        "sourceNominalCelsPerSecond": 7.5,
+        "sourceProjectedCycleLogicalPx": 106.0,
+        "medianMeasuredVisualSpeedLogicalPxPerSec": 50.60000223958014,
+        "actualNativeCelsSeen": 8
+      },
+      {
+        "gait": "walk",
+        "direction": "NW",
+        "nativeCells": 16,
+        "sourceNominalCelsPerSecond": 15.0,
+        "sourceProjectedCycleLogicalPx": 47.2,
+        "medianMeasuredVisualSpeedLogicalPxPerSec": 50.599857161150794,
+        "actualNativeCelsSeen": 13
+      },
+      {
+        "gait": "jog",
+        "direction": "N",
+        "nativeCells": 8,
+        "sourceNominalCelsPerSecond": 10.909090909090908,
+        "sourceProjectedCycleLogicalPx": 45.0,
+        "medianMeasuredVisualSpeedLogicalPxPerSec": 101.19994659623899,
+        "actualNativeCelsSeen": 5
+      },
+      {
+        "gait": "jog",
+        "direction": "NE",
+        "nativeCells": 8,
+        "sourceNominalCelsPerSecond": 10.909090909090908,
+        "sourceProjectedCycleLogicalPx": 96.0,
+        "medianMeasuredVisualSpeedLogicalPxPerSec": 101.19991550001942,
+        "actualNativeCelsSeen": 8
+      },
+      {
+        "gait": "jog",
+        "direction": "E",
+        "nativeCells": 8,
+        "sourceNominalCelsPerSecond": 10.909090909090908,
+        "sourceProjectedCycleLogicalPx": 116.0,
+        "medianMeasuredVisualSpeedLogicalPxPerSec": 101.20000294643887,
+        "actualNativeCelsSeen": 7
+      },
+      {
+        "gait": "jog",
+        "direction": "SE",
+        "nativeCells": 8,
+        "sourceNominalCelsPerSecond": 10.909090909090908,
+        "sourceProjectedCycleLogicalPx": 99.46,
+        "medianMeasuredVisualSpeedLogicalPxPerSec": 101.19991550001942,
+        "actualNativeCelsSeen": 8
+      },
+      {
+        "gait": "jog",
+        "direction": "S",
+        "nativeCells": 8,
+        "sourceNominalCelsPerSecond": 10.909090909090908,
+        "sourceProjectedCycleLogicalPx": 45.0,
+        "medianMeasuredVisualSpeedLogicalPxPerSec": 101.19994659624354,
+        "actualNativeCelsSeen": 8
+      },
+      {
+        "gait": "jog",
+        "direction": "SW",
+        "nativeCells": 8,
+        "sourceNominalCelsPerSecond": 10.909090909090908,
+        "sourceProjectedCycleLogicalPx": 84.0,
+        "medianMeasuredVisualSpeedLogicalPxPerSec": 101.19989557720146,
+        "actualNativeCelsSeen": 6
+      },
+      {
+        "gait": "jog",
+        "direction": "W",
+        "nativeCells": 8,
+        "sourceNominalCelsPerSecond": 10.909090909090908,
+        "sourceProjectedCycleLogicalPx": 120.0,
+        "medianMeasuredVisualSpeedLogicalPxPerSec": 101.20000294644342,
+        "actualNativeCelsSeen": 7
+      },
+      {
+        "gait": "jog",
+        "direction": "NW",
+        "nativeCells": 8,
+        "sourceNominalCelsPerSecond": 10.909090909090908,
+        "sourceProjectedCycleLogicalPx": 88.0,
+        "medianMeasuredVisualSpeedLogicalPxPerSec": 101.19989557720146,
+        "actualNativeCelsSeen": 7
+      },
+      {
+        "gait": "run",
+        "direction": "N",
+        "nativeCells": 8,
+        "sourceNominalCelsPerSecond": 12.0,
+        "sourceProjectedCycleLogicalPx": 77.38225058004639,
+        "medianMeasuredVisualSpeedLogicalPxPerSec": 160.59982002557263,
+        "actualNativeCelsSeen": 7
+      },
+      {
+        "gait": "run",
+        "direction": "NE",
+        "nativeCells": 8,
+        "sourceNominalCelsPerSecond": 12.0,
+        "sourceProjectedCycleLogicalPx": 74.7299381521244,
+        "medianMeasuredVisualSpeedLogicalPxPerSec": 160.59987657501551,
+        "actualNativeCelsSeen": 6
+      },
+      {
+        "gait": "run",
+        "direction": "E",
+        "nativeCells": 8,
+        "sourceNominalCelsPerSecond": 12.0,
+        "sourceProjectedCycleLogicalPx": 129.3,
+        "medianMeasuredVisualSpeedLogicalPxPerSec": 160.59998907617228,
+        "actualNativeCelsSeen": 8
+      },
+      {
+        "gait": "run",
+        "direction": "SE",
+        "nativeCells": 8,
+        "sourceNominalCelsPerSecond": 12.0,
+        "sourceProjectedCycleLogicalPx": 129.3,
+        "medianMeasuredVisualSpeedLogicalPxPerSec": 160.59987657501551,
+        "actualNativeCelsSeen": 7
+      },
+      {
+        "gait": "run",
+        "direction": "S",
+        "nativeCells": 8,
+        "sourceNominalCelsPerSecond": 12.0,
+        "sourceProjectedCycleLogicalPx": 47.64740429234338,
+        "medianMeasuredVisualSpeedLogicalPxPerSec": 160.59982002557263,
+        "actualNativeCelsSeen": 8
+      },
+      {
+        "gait": "run",
+        "direction": "SW",
+        "nativeCells": 8,
+        "sourceNominalCelsPerSecond": 12.0,
+        "sourceProjectedCycleLogicalPx": 101.85541499602556,
+        "medianMeasuredVisualSpeedLogicalPxPerSec": 160.59985665219756,
+        "actualNativeCelsSeen": 8
+      },
+      {
+        "gait": "run",
+        "direction": "W",
+        "nativeCells": 8,
+        "sourceNominalCelsPerSecond": 12.0,
+        "sourceProjectedCycleLogicalPx": 161.0,
+        "medianMeasuredVisualSpeedLogicalPxPerSec": 160.59998907618137,
+        "actualNativeCelsSeen": 8
+      },
+      {
+        "gait": "run",
+        "direction": "NW",
+        "nativeCells": 8,
+        "sourceNominalCelsPerSecond": 12.0,
+        "sourceProjectedCycleLogicalPx": 65.10370883083382,
+        "medianMeasuredVisualSpeedLogicalPxPerSec": 160.59985665218846,
+        "actualNativeCelsSeen": 5
+      },
+      {
+        "gait": "sprint",
+        "direction": "N",
+        "nativeCells": 8,
+        "sourceNominalCelsPerSecond": 17.142857142857142,
+        "sourceProjectedCycleLogicalPx": 84.06722462545993,
+        "medianMeasuredVisualSpeedLogicalPxPerSec": 220.0,
+        "actualNativeCelsSeen": 6
+      },
+      {
+        "gait": "sprint",
+        "direction": "NE",
+        "nativeCells": 8,
+        "sourceNominalCelsPerSecond": 17.142857142857142,
+        "sourceProjectedCycleLogicalPx": 252.996015,
+        "medianMeasuredVisualSpeedLogicalPxPerSec": 220,
+        "actualNativeCelsSeen": 5
+      },
+      {
+        "gait": "sprint",
+        "direction": "E",
+        "nativeCells": 8,
+        "sourceNominalCelsPerSecond": 17.142857142857142,
+        "sourceProjectedCycleLogicalPx": 221.562598,
+        "medianMeasuredVisualSpeedLogicalPxPerSec": 219.99997520591933,
+        "actualNativeCelsSeen": 6
+      },
+      {
+        "gait": "sprint",
+        "direction": "SE",
+        "nativeCells": 8,
+        "sourceNominalCelsPerSecond": 17.142857142857142,
+        "sourceProjectedCycleLogicalPx": 198.92,
+        "medianMeasuredVisualSpeedLogicalPxPerSec": 220,
+        "actualNativeCelsSeen": 6
+      },
+      {
+        "gait": "sprint",
+        "direction": "S",
+        "nativeCells": 8,
+        "sourceNominalCelsPerSecond": 17.142857142857142,
+        "sourceProjectedCycleLogicalPx": 84.06722462545993,
+        "medianMeasuredVisualSpeedLogicalPxPerSec": 220.0,
+        "actualNativeCelsSeen": 7
+      },
+      {
+        "gait": "sprint",
+        "direction": "SW",
+        "nativeCells": 8,
+        "sourceNominalCelsPerSecond": 17.142857142857142,
+        "sourceProjectedCycleLogicalPx": 116.177364,
+        "medianMeasuredVisualSpeedLogicalPxPerSec": 220.0,
+        "actualNativeCelsSeen": 8
+      },
+      {
+        "gait": "sprint",
+        "direction": "W",
+        "nativeCells": 8,
+        "sourceNominalCelsPerSecond": 17.142857142857142,
+        "sourceProjectedCycleLogicalPx": 232.956237,
+        "medianMeasuredVisualSpeedLogicalPxPerSec": 220.0,
+        "actualNativeCelsSeen": 5
+      },
+      {
+        "gait": "sprint",
+        "direction": "NW",
+        "nativeCells": 8,
+        "sourceNominalCelsPerSecond": 17.142857142857142,
+        "sourceProjectedCycleLogicalPx": 121.034013,
+        "medianMeasuredVisualSpeedLogicalPxPerSec": 220.0,
+        "actualNativeCelsSeen": 8
+      }
+    ]
+  },
+  "actualDesktop": {
+    "platform": "desktop",
+    "viewport": [
+      1152,
+      700
+    ],
+    "actualRecordedDurationSeconds": 45.56,
+    "bytes": 3665371,
+    "landmarkRoutes": {
+      "boar": {
+        "waypoints": [
+          true,
+          true,
+          true
+        ],
+        "discovered": true,
+        "at": "boar-meadow"
+      },
+      "wolf": {
+        "waypoints": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "discovered": true,
+        "at": "wolf-riverbank"
+      },
+      "tiger": {
+        "waypoints": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "discovered": true,
+        "at": "tiger-terrace"
+      }
+    },
+    "beastAttackObservations": {
+      "boar": 7,
+      "wolf": 7,
+      "tiger": 15
+    },
+    "playerStrikeVisuals": {
+      "travel-preserving-hit": 45,
+      "stationary": 20
+    },
+    "bladeSamples": 9,
+    "honestHiltGlintSamples": 33,
+    "maxBladeAttachmentErrorLogicalPx": 0.0,
+    "lowestBladeRibbonPointRelativeToFootLogicalPx": -16.333256559024733,
+    "stopDriftLogicalPx": 0.0,
+    "diagonalObservations": 112,
+    "pageErrors": [],
+    "requestFailures": [],
+    "finalAlive": true,
+    "timedEntranceRespawn": null
+  },
+  "actualIPhoneProfile": {
+    "platform": "iphone-profile",
+    "viewport": [
+      390,
+      664
+    ],
+    "actualRecordedDurationSeconds": 39.28,
+    "bytes": 2866646,
+    "landmarkRoutes": {
+      "boar": {
+        "waypoints": [
+          true,
+          true,
+          true
+        ],
+        "discovered": true,
+        "at": "boar-meadow"
+      },
+      "wolf": {
+        "waypoints": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "discovered": true,
+        "at": "wolf-riverbank"
+      },
+      "tiger": {
+        "waypoints": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "discovered": true,
+        "at": "tiger-terrace"
+      }
+    },
+    "beastAttackObservations": {
+      "boar": 4,
+      "wolf": 9,
+      "tiger": 25
+    },
+    "playerStrikeVisuals": {
+      "travel-preserving-hit": 39,
+      "stationary": 33
+    },
+    "bladeSamples": 16,
+    "honestHiltGlintSamples": 35,
+    "maxBladeAttachmentErrorLogicalPx": 0.0,
+    "lowestBladeRibbonPointRelativeToFootLogicalPx": -18.961328515355262,
+    "stopDriftLogicalPx": 0.0,
+    "diagonalObservations": 50,
+    "pageErrors": [],
+    "requestFailures": [],
+    "finalAlive": true,
+    "timedEntranceRespawn": null
+  },
+  "inheritedBrowserRegressions": {
+    "desktop": {
+      "status": "PASS",
+      "runtimeFrameSample": {
+        "samples": 66,
+        "medianMs": 16.700000000000728,
+        "p95Ms": 233.29999999999927,
+        "maxMs": 316.7000000000007,
+        "fps": 30.001363698349955,
+        "longTasks": 0
+      },
+      "dockRestored": true,
+      "selectionDockHidden": true
+    },
+    "iphoneProfile": {
+      "status": "PASS",
+      "runtimeFrameSample": {
+        "samples": 132,
+        "medianMs": 16.69999999999709,
+        "p95Ms": 16.700000000000728,
+        "maxMs": 16.799999999999272,
+        "fps": 60.00272739669981,
+        "longTasks": 0
+      },
+      "dockRestored": true,
+      "selectionDockHidden": true
+    }
+  },
+  "forcedWebGL": {
+    "status": "PASS",
+    "scope": "Actual private built-game forced WebGL context functional test; software renderer, not physical GPU/FPS certification",
+    "gl": {
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "maxTexture": 8192,
+      "canLose": true
+    },
+    "beforeLossMovementLogicalPx": 88.0,
+    "afterLossMovementLogicalPx": 69.4834173549535,
+    "initial": "webgl",
+    "afterLoss": "canvas2d",
+    "errors": [],
+    "failedRequests": []
+  },
+  "rendererFixtures": {
+    "canvasPacing": {
+      "probe": {
+        "live": "canvas2d",
+        "quality": "balanced",
+        "branch": "canvas2d",
+        "stats": {
+          "60": {
+            "paints": 120,
+            "bodies": 120,
+            "medianGap": 16.666666666666686,
+            "maxGap": 16.666666666666742
+          },
+          "75": {
+            "paints": 120,
+            "bodies": 120,
+            "medianGap": 13.333333333333485,
+            "maxGap": 26.66666666666697
+          },
+          "90": {
+            "paints": 120,
+            "bodies": 120,
+            "medianGap": 22.222222222221717,
+            "maxGap": 22.222222222222626
+          },
+          "120": {
+            "paints": 120,
+            "bodies": 120,
+            "medianGap": 16.66666666666606,
+            "maxGap": 16.66666666666788
+          },
+          "144": {
+            "paints": 120,
+            "bodies": 120,
+            "medianGap": 13.888888888888687,
+            "maxGap": 20.83333333333394
+          }
+        }
+      },
+      "errors": []
+    },
+    "GLContextLossPacing": {
+      "probe": {
+        "live": "webgl",
+        "quality": "balanced",
+        "branch": "webgl",
+        "stats": {
+          "loss": {
+            "event": {
+              "kind": "canvas2d",
+              "bodies": 1,
+              "opacity": "0"
+            },
+            "afterNextDraw": 2,
+            "final": "canvas2d"
+          }
+        }
+      },
+      "errors": []
+    },
+    "actualSamplingDraws": 288,
+    "emptyDraws": 0,
+    "maxMeanAbsoluteChannelDifference": 1.688879659769197
+  },
+  "limitations": [
+    "Manually annotated 2D projected source sole/paw contacts are not physical joint/range/10 mm lock measurements. Adjacent authored pairs pass project visual gates; actual sampled matching markers may still shift, especially independently painted or foreshortened cels, while smooth temporal offset deliberately avoids an artificial full-body snap.",
+    "Normal locomotion retains a painted waist-sheathed sword (occlusion explicitly indicated). Real stationary paid hit presents an authored drawn strike, with the arc attached to actual visible blade coordinates. Moving paid hit retains actual travel gait; no nonexistent upper-body moving slash is invented. A visible painted hilt may glint, otherwise honest damage feedback only.",
+    "No controls/speed/damage/targeting/realm stats/map collision/respawn mechanics changed. Only visual gait intensity maps the unchanged 220 logical px/s movement cap to all four available states.",
+    "Actual Chromium iPhone profile is emulation, not physical iPhone Safari. Headless test frame samples and forced SwiftShader GL do not prove Radeon HD6570 performance or sustained 60/120 FPS. These test samples include instrumentation overhead; deterministic pacing checks validate scheduling only.",
+    "Two main normal-speed actual playtests survived all three arenas in the selected genuine UI cultivation state; no actual death occurred in these two runs. Existing unit tests cover respawn and all other mechanics."
+  ]
+}

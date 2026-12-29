@@ -21,61 +21,49 @@
       "bytes": 774818,
       "sha256": "7d75b06555d37944c045b751d184250102b23754e4a64427cecefbe6a4a9a1bb"
     },
-    "art/explore/explore-boar-v3-lossless-0.webp": {
-      "bytes": 1878642,
-      "sha256": "d974cfe9e01be2cbf34ca1ab11f221aa4756bf08a03311e49e757cbd03415d10"
+    "art/explore/explore-boar-v4paint-0-78383d4071b3.webp": {
+      "bytes": 4103600,
+      "sha256": "78383d4071b3f768cfa19260433d765142ab7e4df8d180596d5b66d7e3882ebc"
     },
-    "art/explore/explore-cultivator-v3-024a6230bc-north-0.webp": {
-      "bytes": 743992,
-      "sha256": "024a6230bcb33a99f6c8a9f305a37e39ad30e065ec8ad52d506544906f2ac0a8"
+    "art/explore/explore-cultivator-v4paint-0-a5f0dadca3f5.webp": {
+      "bytes": 4210352,
+      "sha256": "a5f0dadca3f521beb7400ff84612ada85d45c126021b8a4081e0c1ef9222e52b"
     },
-    "art/explore/explore-cultivator-v3-525c2ae8eb-back-0.webp": {
-      "bytes": 771222,
-      "sha256": "525c2ae8eb8914add826dea8c05d87d73366f90610a0ab36a51339068cb5d18e"
+    "art/explore/explore-cultivator-v4paint-1-1418687bf5a1.webp": {
+      "bytes": 2718556,
+      "sha256": "1418687bf5a1edbbb1f8ac4cc9d31ef3c028c16d9b4ac45d25af1309967702cf"
     },
-    "art/explore/explore-cultivator-v3-821570af42-south-0.webp": {
-      "bytes": 766514,
-      "sha256": "821570af429f19ee119a044ac4b816a2708a4763096a0ed6130dd1b32ad66907"
+    "art/explore/explore-shadow-v3-painted-0-c3d217d0ed1e.webp": {
+      "bytes": 204868,
+      "sha256": "c3d217d0ed1ef4f42da4398e0b52229f4c2ed276bf2b8ee93f06498681c32e0f"
     },
-    "art/explore/explore-cultivator-v3-8c88bbda95-east-0.webp": {
-      "bytes": 683982,
-      "sha256": "8c88bbda9559e9c29ba2b5e59d2307ccaca1e8911f1f71d81d06346d8712ae3e"
+    "art/explore/explore-shadow-v3-painted-1-01552cfeed00.webp": {
+      "bytes": 201198,
+      "sha256": "01552cfeed00e0e5901c2d0464921f26b7a8b095250c257480923075ae60c5e8"
     },
-    "art/explore/explore-cultivator-v3-ab721138ab-front-0.webp": {
-      "bytes": 794132,
-      "sha256": "ab721138ab8a524d3e984581841b94b2444b4a1a21682ca10a23d4ea04c10ddf"
+    "art/explore/explore-shadow-v3-painted-2-79a139a1defe.webp": {
+      "bytes": 204898,
+      "sha256": "79a139a1defefa7859a10cc31807b6f44f359a036c159d2a607c28523acb2964"
     },
-    "art/explore/explore-shadow-v3-0-2d5af51f54.webp": {
-      "bytes": 242264,
-      "sha256": "2d5af51f54fe56a3f087a5d065192384c9ab973a0234be4e60383acf088e74b7"
+    "art/explore/explore-shadow-v3-painted-3-6bbf261a23ff.webp": {
+      "bytes": 206944,
+      "sha256": "6bbf261a23ffed07ba8b90b1367fc842f6817a337487a0b7ce2343a3a52cd9d2"
     },
-    "art/explore/explore-shadow-v3-1-1d1cab57a2.webp": {
-      "bytes": 254302,
-      "sha256": "1d1cab57a22506d1eab7dc3db3c52706f0ba7f0f45778eb339c9dfb6ad60809f"
+    "art/explore/explore-shadow-v3-painted-4-6e66779798ca.webp": {
+      "bytes": 80314,
+      "sha256": "6e66779798cab4a741d6df75ad5783a133346296fb36e8ff8dc2d58be6332baf"
     },
-    "art/explore/explore-shadow-v3-2-661aba886c.webp": {
-      "bytes": 140704,
-      "sha256": "661aba886c33803c7f4b25ff583518a953750e977697d60fdeba01be17b70045"
+    "art/explore/explore-tiger-v4paint-0-5632111d596c.webp": {
+      "bytes": 4655480,
+      "sha256": "5632111d596c799f82682eaf94ad1b3960075bea97380d791c4d667b49aaac2a"
     },
-    "art/explore/explore-tiger-v3-0.webp": {
-      "bytes": 2090364,
-      "sha256": "7aa53dae4e64ff174d66fdb8e73a13512483f2240efd6a6261f85869701f7d77"
+    "art/explore/explore-wolf-v4paint-0-670dcd7f4518.webp": {
+      "bytes": 4063460,
+      "sha256": "670dcd7f451813184b3861519a0e09cac603e6bb113986e40c341aed843f9a69"
     },
-    "art/explore/explore-tiger-v3-1.webp": {
-      "bytes": 906468,
-      "sha256": "fb3f6793f26870ecd18d4802184ca7bdc8a4f20e6e27e8b95fe1c6867c6c0c92"
-    },
-    "art/explore/explore-wolf-v3-0.webp": {
-      "bytes": 1126576,
-      "sha256": "6c13111516643f3cd881d02fbb40532ebb26bf426998f03b99d0e7bca839c71e"
-    },
-    "art/explore/explore-wolf-v3-1.webp": {
-      "bytes": 1010612,
-      "sha256": "50f22f3fdd1724e13b2930f133053f12d36b41077bf3524912d5f04cf6b4b866"
-    },
-    "art/explore/explore-wolf-v3-2.webp": {
-      "bytes": 174748,
-      "sha256": "fd93390e10c50238b25e81928297525f3419f174ef5a08fa117ad44e5ed38e3b"
+    "art/explore/explore-wolf-v4paint-1-e0eaa849beba.webp": {
+      "bytes": 737750,
+      "sha256": "e0eaa849bebabbaa9ae7b64fa3ad90b71be91acaa7756da3cb063b1be5863fed"
     },
     "art/hud/bottom-rail.webp": {
       "bytes": 337078,
@@ -133,13 +121,13 @@
       "bytes": 4164,
       "sha256": "c8867d07996622f4989a945fa7ef4076f883062def92b2e90032d165c2b45611"
     },
-    "assets/index-CZMPKZCf.js": {
-      "bytes": 547079,
-      "sha256": "e4a520d65ae866c8ba914bb03a5f36a122b04c92647f7ed5660ffe46d0a162cb"
-    },
     "assets/index-DPJhxSL6.css": {
       "bytes": 50349,
       "sha256": "8970b978884e4c6cf8afb485f7a1a4418887624dad8509c91cc83378e1229af2"
+    },
+    "assets/index-Dz_bXdi9.js": {
+      "bytes": 999370,
+      "sha256": "83240c424220e21dc2801de5b94b2a280ef17ab32530a6a20bb61d854b6c2d1c"
     },
     "assets/three.module-Dcbj-bkz.js": {
       "bytes": 704691,
@@ -159,7 +147,7 @@
     },
     "index.html": {
       "bytes": 9910,
-      "sha256": "b63ac89635d13972aa3dc332697e9a5628d67a24bfc8551c99369390b8c7fb3d"
+      "sha256": "fd78ceb3bf6ed5adc0ae05ea1c29dfab8cfc2fdbbd9cb99c7e39081d37e9d35a"
     },
     "third-party/three-LICENSE.txt": {
       "bytes": 1081,

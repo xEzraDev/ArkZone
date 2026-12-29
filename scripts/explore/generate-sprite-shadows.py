@@ -147,6 +147,15 @@ def pack(cells):
 def main():
     ap=argparse.ArgumentParser(description=__doc__);ap.add_argument('--repo',type=pathlib.Path,default=SCRIPT_ROOT);ap.add_argument('--player-contacts',type=pathlib.Path);ap.add_argument('--allow-baseline-preview',action='store_true');ap.add_argument('--verify',action='store_true');args=ap.parse_args()
     repo=args.repo.resolve();m=load_manifest(repo);preview=args.allow_baseline_preview
+    if m.get('provenance',{}).get('paintedVersion')==4:
+        # New directional casts are projected from the full painted source
+        # PNGs, not the lower-density published body tier. Do not overwrite
+        # those source-derived exact tiles with a legacy runtime approximation.
+        if args.verify:
+            import subprocess,sys
+            subprocess.run([sys.executable,str(repo/'scripts/explore/verify-painted-actors.py'),'--repo',str(repo)],check=True)
+            return
+        raise SystemExit('Rebuild painted shadows through import-painted-actors.py with the actual private full-resolution painted sources.')
     assert m['version']>=3 or preview,'final generation requires actual directly illustrated v3 sprites'
     contact_path=args.player_contacts or repo/'documentation/explore-player-stance-contacts.json'
     player_doc=json.loads(contact_path.read_text()) if contact_path.is_file() else None

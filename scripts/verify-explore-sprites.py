@@ -11,6 +11,9 @@ import hashlib,json,math,itertools,statistics
 import numpy as np
 ROOT=Path(__file__).resolve().parents[1]
 manifest=json.loads((ROOT/'src/explore/sprites.mjs').read_text().split('Object.freeze(',1)[1].rsplit(');',1)[0])
+if manifest.get('provenance',{}).get('paintedVersion')==4:
+    import subprocess,sys
+    raise SystemExit(subprocess.call([sys.executable,str(ROOT/'scripts/explore/verify-painted-actors.py'),'--repo',str(ROOT)]))
 assert manifest['version']==3,'Expected directly illustrated v3 assets'
 DIRECTIONS={'N':(0,-1),'NE':(math.sqrt(.5),-math.sqrt(.5)),'E':(1,0),'SE':(math.sqrt(.5),math.sqrt(.5)),
             'S':(0,1),'SW':(-math.sqrt(.5),math.sqrt(.5)),'W':(-1,0),'NW':(-math.sqrt(.5),-math.sqrt(.5))}

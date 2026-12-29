@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {advancePresentationClock,sampleVisualEntity,stableDirectionFor,smoothPoseOffset,resolveSpriteFrame,cameraFor} from '../src/explore/render.mjs';
+import {advancePresentationClock,sampleVisualEntity,stableDirectionFor,smoothPoseOffset,resolveSpriteFrame,cameraFor,paintedPlayerGaitSpeed,discardMotionHistoryOnClockReset} from '../src/explore/render.mjs';
 import {EXPLORE_SPRITES} from '../src/explore/sprites.mjs';
 
 const atlasImages=new Map();
@@ -69,7 +69,9 @@ test('sprite frames retain stable labels, monotonic attack poses, and an attack 
   for(let i=0;i<60;i++){
     const t=i*1000/60;
     const isAttack=t>=200&&t<450;
-    const e=entity({x:100+t*.22,y:100,visualDistance:t*.22,
+    const grounded=Boolean(EXPLORE_SPRITES.actors.cultivator.paintedMotionVersion);
+    const e=entity({x:grounded?100:100+t*.22,y:100,visualDistance:grounded?0:t*.22,
+      ...(grounded?{moving:false,visualSpeed:0,moveX:0,moveY:0}:{}),
       facingX:isAttack&&i%2===0?-1:1,
       facingY:isAttack&&i%2===0?0:1,
       lastAttackAtMs:isAttack?200:null,attackUntilMs:isAttack?450:0});
@@ -114,7 +116,11 @@ test('micro-variation near a projected gait speed boundary does not switch clips
     previous=resolveSpriteFrame(assets,entity({visualSpeed:speed,visualDistance:dist}),true,simState(t),previous,t,t);
     gaits.push(previous.gait);
   }
-  assert.equal(gaits[0],'jog');
+  if(!EXPLORE_SPRITES.actors.cultivator.paintedVersion)assert.equal(gaits[0],'jog');
+  else{
+    const scored=['walk','jog','run','sprint'].map(g=>[g,Math.abs(Math.log(180/paintedPlayerGaitSpeed(g)))]);
+    scored.sort((a,b)=>a[1]-b[1]);assert.equal(gaits[0],scored[0][0]);
+  }
   assert.ok(new Set(gaits).size<=2);
   assert.ok(gaits.slice(8).every(name=>name===gaits[8]),'threshold wiggle must not thrash jog/run');
 });
@@ -140,4 +146,30 @@ test('skipped model ticks never visually interpolate a shortcut through a blocke
   assert.equal(withoutStep.x,10);assert.equal(withoutStep.y,10);assert.equal(withoutStep.distance,20);
   const allClear=sampleVisualEntity(first,final,100,{reset:false,sampleMs:75},()=>true);
   assert.equal(allClear.x,7.5);assert.equal(allClear.y,7.5);assert.equal(allClear.distance,15);
+});
+
+test('long render stall snaps actual position but preserves same actor distance phase, heading and latest real movement speed',()=>{
+  const actor=EXPLORE_SPRITES.actors.cultivator;
+  const speed=actor.paintedVersion===4?paintedPlayerGaitSpeed('walk'):80;
+  let c=advancePresentationClock(null,100,100),v=sampleVisualEntity(null,entity({x:100,y:100,distanceTravelled:0}),100,c);
+  c=advancePresentationClock(c,150,150);
+  const e1=entity({x:100,y:100+speed*.05,distanceTravelled:speed*.05,facingX:0,facingY:1});
+  v=sampleVisualEntity(v,e1,150,c);
+  const make=(e,x)=>({...e,x:x.x,y:x.y,moving:x.moving,visualSpeed:x.visualSpeed,visualDistance:x.distance,moveX:x.moveX,moveY:x.moveY});
+  let pose=resolveSpriteFrame(assets,make(e1,v),true,{elapsedMs:150},null,150,150);
+  const prior=pose,priorClock=c;
+  // An actual active movement goes on during a compositor/readback stall;
+  // its final model tick is already collision-resolved and authoritative.
+  const e2=entity({x:100,y:100+speed*.20,distanceTravelled:speed*.20,facingX:1,facingY:0,
+    previousStep:{x:100,y:100+speed*.15,distance:speed*.15,ms:250,generation:1,dead:false}});
+  c=advancePresentationClock(c,550,300);
+  assert.ok(c.reset);assert.equal(discardMotionHistoryOnClockReset(priorClock,c),false);
+  v=sampleVisualEntity(v,e2,300,c);
+  assert.equal(v.x,e2.x);assert.equal(v.y,e2.y);assert.ok(Math.abs(v.visualSpeed-speed)<1e-8);
+  assert.equal(v.moveX,0);assert.ok(Math.abs(v.moveY-1)<1e-8);
+  pose=resolveSpriteFrame(assets,make(e2,v),true,{elapsedMs:300},prior,300,550);
+  assert.equal(pose.dir,'S');assert.equal(pose.gait,prior.gait);
+  const expected=(prior.gaitPhase+(v.distance-prior.visualDistance)/pose.cycleDistance)%1;
+  assert.ok(Math.abs(pose.gaitPhase-expected)<1e-8,'same actor phase must continue by exact actual distance across presentation-only stall');
+  const rewind=advancePresentationClock(c,560,0);assert.equal(discardMotionHistoryOnClockReset(c,rewind),true);
 });

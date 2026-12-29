@@ -1,5 +1,5 @@
 import {deviceRenderQuality, preferHardwareContext, isSoftwareWebGL} from '../render-quality.mjs';
-import {canTraverseExploreSegment} from './model.mjs';
+import {canTraverseExploreSegment,EXPLORE_RULES} from './model.mjs';
 import {EXPLORE_SPRITES} from './sprites.mjs';
 import {makeGroundShadowMask,paintClippedShadow,shadowWorldRect} from './shadow.mjs';
 
@@ -85,7 +85,19 @@ export function validateSpriteAssets(actors,images){
     const actor=actors[name];
     if(!actor||!Number.isFinite(actor.scale)||actor.scale<=0||!Number.isFinite(actor.displayHeight)||actor.displayHeight<=0)
       throw Error('Invalid exploration actor '+name);
-    for(const motion of motions)for(const direction of directions){
+    const extra=actor.movingStrikeVersion?['runstrike','sprintstrike'].filter(m=>Boolean(actor.animations?.[m])):[];
+    if(extra.length){
+      if(name!=='cultivator')throw Error('Moving sword clips belong to the player');
+      for(const motion of extra)for(const direction of directions){
+        const clip=actor.animations?.[motion]?.directions?.[direction];
+        const base=actor.animations?.[motion.replace('strike','')]?.directions?.[direction];
+        if(!clip||!base||clip.baseGait!==motion.replace('strike','')||
+          clip.fps!==base.fps||clip.cycleGroundPixels!==base.cycleGroundPixels||clip.frames.length!==base.frames.length||
+          clip.frames.some((f,i)=>f.phase!==base.frames[i].phase))
+          throw Error('Invalid phase-locked moving strike '+motion+' '+direction);
+      }
+    }
+    for(const motion of [...motions,...extra])for(const direction of directions){
       const clip=actor.animations?.[motion]?.directions?.[direction];
       const label=name+' '+motion+' '+direction;
       if(!clip?.frames?.length||!Number.isFinite(clip.fps)||clip.fps<=0||clip.loop!==(motion!=='attack'))
@@ -114,6 +126,18 @@ export function validateSpriteAssets(actors,images){
           // finite vertical air gap instead of faking planted feet/padding.
           pivotX<0||pivotX>=w||pivotY<0||Math.max(0,pivotY-h)*actor.scale>16)
           throw Error('Invalid exploration sprite crop '+label+' in '+path);
+        if(actor.movingStrikeVersion||actor.paintedMotionVersion){
+          // Occluded means source artwork actually hides the blade. It never
+          // grants a guessed location or draws a slash through the robe.
+          const visibility=frame.weaponVisibility??'drawn';
+          const actualPoint=point=>Array.isArray(point)&&point.length===2&&point.every(Number.isFinite)&&
+            point[0]+pivotX>=-4&&point[0]+pivotX<=w+4&&point[1]+pivotY>=-4&&point[1]+pivotY<=h+4;
+          if(visibility==='occluded'){
+            if(frame.weapon!=null)throw Error('Invented visible endpoints on occluded sword '+label);
+            if(frame.visibleGrip!=null&&!actualPoint(frame.visibleGrip))throw Error('Invalid visible grip projection '+label);
+          }else if(!['visible','drawn','sheathed'].includes(visibility)||!frame.weapon||
+            !['grip','tip'].every(k=>actualPoint(frame.weapon[k])))throw Error('Invalid native weapon projection '+label);
+        }
         const shadow=frame.shadow;
         if(shadow){
           const sh=images.get(shadow.image);
@@ -306,8 +330,15 @@ export function advancePresentationClock(previous,now,elapsedMs,tickMs=50){
   // just before a RAF timestamp from the same visual tick. Keep the epoch
   // monotonic; a harmless sub-frame clock overlap must not restart a gait.
   const stamp=reset?now:Math.max(now,previous.now);
-  const time=reset?elapsedMs:clamp(previous.time+Math.max(0,stamp-previous.now),elapsedMs,elapsedMs+step);
+  const monotonic=previous&&elapsedMs>=previous.elapsedMs;
+  const time=reset?(monotonic?clamp(Math.max(elapsedMs,previous.time),elapsedMs,elapsedMs+step):elapsedMs):clamp(previous.time+Math.max(0,stamp-previous.now),elapsedMs,elapsedMs+step);
   return {now:stamp,elapsedMs,time,sampleMs:Math.max(0,time-step),reset};
+}
+// Long presentation stalls snap the interpolated position, not the gait
+// history of a still-living actor on monotonic actual simulation time.
+// Only a true simulation rewind retires all identity/distance histories.
+export function discardMotionHistoryOnClockReset(previous,clock){
+  return Boolean(clock.reset&&previous&&(!Number.isFinite(clock.elapsedMs)||clock.elapsedMs<previous.elapsedMs));
 }
 const headings=['E','SE','S','SW','W','NW','N','NE'];
 export function stableDirectionFor(x,y,last,marginDegrees=8){
@@ -335,6 +366,19 @@ export function sampleVisualEntity(previous,e,elapsedMs,clock,safeChord=null){
     Math.hypot(e.x-retired.x,e.y-retired.y)>220;
   let from=reset?raw:previous.from,current=reset?raw:retired;
   let speed=reset?0:(previous.speed??0),moveX=reset?(e.facingX??0):(previous.moveX??0),moveY=reset?(e.facingY??1):(previous.moveY??1);
+  // A skipped paint does not erase the actual latest collision-resolved
+  // movement vector. Use the model's final real tick (not its attack aim)
+  // to recover local speed/heading when the next paint must snap position.
+  const sameMovingIdentity=reset&&retired&&retired.generation===e.generation&&retired.dead===e.dead&&
+    !e.dead&&e.moving&&measured>=retired.distance-1e-6&&elapsedMs>=retired.ms;
+  if(sameMovingIdentity){
+    const step=e.previousStep;
+    if(step&&step.generation===raw.generation&&step.dead===raw.dead&&step.ms===elapsedMs-50&&step.distance<=raw.distance){
+      const dx=raw.x-step.x,dy=raw.y-step.y,mag=Math.hypot(dx,dy),travel=Math.max(0,raw.distance-step.distance);
+      if(mag>1e-5&&travel>0){speed=travel/.05;moveX=dx/mag;moveY=dy/mag;}
+    }
+    if(speed<=0&&previous?.speed>0){speed=previous.speed;moveX=previous.moveX;moveY=previous.moveY;}
+  }
   if(!reset&&(raw.ms!==retired.ms||raw.x!==retired.x||raw.y!==retired.y||raw.distance!==retired.distance)){
     from=retired;current=raw;
     // A tick's chord is certified by the collision solver. When rendering
@@ -359,7 +403,7 @@ export function sampleVisualEntity(previous,e,elapsedMs,clock,safeChord=null){
   const inFlight=span>0&&t<1&&current.distance>from.distance+1e-6;
   const distanceDelta=reset?0:Math.max(0,distance-(previous.distance??distance));
   const moving=!e.dead&&(Boolean(e.moving)||inFlight||distanceDelta>.025);
-  return {from,current,x,y,distance,speed,visualSpeed:moving?Math.max(speed,previous?.speed??0):0,moveX,moveY,moving,generation:e.generation,dead:e.dead};
+  return {from,current,x,y,distance,speed,visualSpeed:moving?Math.max(speed,reset?0:(previous?.speed??0)):0,moveX,moveY,moving,generation:e.generation,dead:e.dead};
 }
 // 30 Hz painted pose changes are real animation frames, not interpolated
 // double exposures. The exact nearest-pose residual is discontinuous by one
@@ -375,6 +419,12 @@ export function smoothPoseOffset(previous,target,dtSeconds){
   const f=length>limit&&length>0?limit/length:1;
   return {x:prior.x+dx*f,y:prior.y+dy*f};
 }
+// Visual intensity only. Native projected stride and authored sampling
+// still drive phase from real collision-resolved distance; never modify
+// movement speed or the model. All four painted gaits are reachable within
+// the existing analog/WASD speed range, independent of the viewing angle.
+export const PAINTED_PLAYER_GAIT_INTENSITY=Object.freeze({walk:.23,jog:.46,run:.73,sprint:1});
+export function paintedPlayerGaitSpeed(name){return EXPLORE_RULES.moveSpeed*PAINTED_PLAYER_GAIT_INTENSITY[name];}
 function candidateGait(actor,entity,isPlayer,dir,previous,now,delta){
   const old=previous?.gait,speed=Math.max(0,entity.visualSpeed??0);
   if(!entity.moving&&old)return {name:old,changedAt:previous.gaitChangedAt??now,pending:null,pendingSince:now};
@@ -386,7 +436,13 @@ function candidateGait(actor,entity,isPlayer,dir,previous,now,delta){
   for(const name of ['walk','jog','run','sprint']){
     const directions=actor.animations?.[name]?.directions,clip=directions?.[dir]??directions?.S;if(!clip)continue;
     const distance=clip.cycleGroundPixels??(clip.strideMeters??1)*(clip.projectedPixelsPerMeter??100)*(actor.scale??1)*(clip.projectedForwardFactor??.815215);
-    const nominal=distance*(clip.fps??30)/(clip.frames?.length??1);
+    // A genuine painted heading has its own projected ground stride.
+    // The screen-space stride can shorten toward north and south. Distance still controls the actual sampled phase per view,
+    // but a turn at unchanged input speed must not change the gait itself.
+    // Use one common speed scale across all eight genuine projections.
+    const reference=actor.paintedVersion===4?
+      Object.values(directions).reduce((sum,c)=>sum+c.cycleGroundPixels,0)/Object.keys(directions).length:distance;
+    const nominal=actor.paintedVersion===4?paintedPlayerGaitSpeed(name):reference*(clip.fps??30)/(clip.frames?.length??1);
     if(nominal>0)candidates.push({name,score:Math.abs(Math.log(Math.max(1,speed)/nominal))});
   }
   candidates.sort((a,b)=>a.score-b.score);
@@ -407,23 +463,52 @@ export function resolveSpriteFrame(assets,entity,isPlayer,state,previous,present
   const actors=assets.actors,key=isPlayer?'cultivator':entity.species;
   const actor=actors[key]??actors[isPlayer?'player':String(key).toLowerCase()]??Object.values(actors)[isPlayer?0:1];
   if(!actor)return null;
-  const sameGeneration=Boolean(previous&&previous.generation===entity.generation&&previous.dead===entity.dead);
-  if(!sameGeneration)previous=null;
   const visualDistance=entity.visualDistance??entity.distanceTravelled??0;
+  const sameGeneration=Boolean(previous&&previous.generation===entity.generation&&previous.dead===entity.dead&&
+    visualDistance>=(previous.visualDistance??visualDistance)-1e-6);
+  if(!sameGeneration)previous=null;
   const delta=previous?Math.max(0,visualDistance-(previous.visualDistance??visualDistance)):0;
   const animMs=Number.isFinite(presentationMs)?presentationMs:state.elapsedMs;
   const lastMotion=entity.moving||delta>.025?animMs:(previous?.lastMotion??-Infinity);
   // A brief 50 ms collision/input boundary cannot flash an idle frame. Once
   // stopped the held gait phase freezes; no artificial idle-foot skating.
-  const locomoting=!entity.dead&&(entity.moving||delta>.025||(previous?.locomoting&&animMs-lastMotion<65));
+  const nativeMoving=Boolean(actor.paintedVersion===4||isPlayer&&actor.movingStrikeVersion);
   const attackId=entity.lastAttackAtMs;
-  const attacking=!entity.dead&&attackId!=null&&animMs<(entity.attackUntilMs??0);
-  const dir=entity.dead?(previous?.dir??'S'):attacking?
-    (previous?.action==='attack'&&previous.attackId===attackId?previous.dir:stableDirectionFor(entity.facingX,entity.facingY,previous?.dir,3)):
-    locomoting?stableDirectionFor(entity.moveX??entity.facingX,entity.moveY??entity.facingY,previous?.dir,8):
-    (previous?.dir??stableDirectionFor(entity.facingX,entity.facingY));
-  const selected=candidateGait(actor,{...entity,moving:locomoting},isPlayer,dir,previous,animMs,delta);
-  const gait=selected.name,action=attacking?'attack':locomoting?gait:'idle';
+  const attacking=!entity.dead&&attackId!=null&&animMs<(entity.attackUntilMs??0)&&(!nativeMoving||animMs>=attackId);
+  // A beast's real attack is issued only after its simulation stops chasing.
+  // Do not hide the entire charge-following strike behind the player's
+  // recent-motion grace. An interpolated, actually travelling beast still
+  // uses locomotion until its collision-resolved distance truly settles.
+  const locomoting=!entity.dead&&(entity.moving||delta>.025||
+    ((!nativeMoving||isPlayer||!attacking)&&previous?.locomoting&&animMs-lastMotion<65));
+  const sameAttack=attacking&&previous?.attackId===attackId;
+  const travelDir=locomoting?stableDirectionFor(entity.moveX??entity.facingX,entity.moveY??entity.facingY,previous?.travelDir??previous?.dir,8):
+    (previous?.travelDir??previous?.dir??stableDirectionFor(entity.facingX,entity.facingY));
+  // Remember the paid hit's target direction. Movement can change the model's
+  // facing on the following simulation tick, but this does not rotate a hit.
+  const attackAimX=attacking?(sameAttack&&Number.isFinite(previous.attackAimX)?previous.attackAimX:entity.attackAimX??entity.facingX):0;
+  const attackAimY=attacking?(sameAttack&&Number.isFinite(previous.attackAimY)?previous.attackAimY:entity.attackAimY??entity.facingY):0;
+  const attackDir=attacking?(sameAttack&&previous.attackDir?previous.attackDir:
+    stableDirectionFor(attackAimX,attackAimY,previous?.dir,3)):null;
+  const attackTravelled=attacking&&(locomoting||(isPlayer&&sameAttack&&previous.attackTravelled));
+  let dir=entity.dead?(previous?.dir??'S'):nativeMoving?
+    (locomoting?travelDir:attacking&&!attackTravelled?attackDir:previous?.dir??travelDir):
+    attacking?(sameAttack&&previous?.action==='attack'?previous.dir:attackDir):
+    locomoting?travelDir:(previous?.dir??stableDirectionFor(entity.facingX,entity.facingY));
+  const selected=candidateGait(actor,{...entity,moving:locomoting},isPlayer,nativeMoving&&locomoting?travelDir:dir,previous,animMs,delta);
+  const gait=selected.name;
+  // If supplied, the actual run/sprint strike cels are whole-body periodic samples at the
+  // exact existing gait phase. They must never restart on an attack trigger
+  // or face away from the real travel path. No invented backwards strike:
+  // slower, side-on and retreating hits retain the matched travel locomotion.
+  const matched=gait+'strike';
+  const mx=entity.moveX??entity.facingX,my=entity.moveY??entity.facingY;
+  const norm=Math.hypot(mx,my)*Math.hypot(attackAimX,attackAimY);
+  const aligned=norm>1e-8&&(mx*attackAimX+my*attackAimY)/norm>=Math.cos(Math.PI/8);
+  const nativeStrike=isPlayer&&nativeMoving&&attacking&&locomoting&&travelDir===attackDir&&aligned&&Boolean(actor.animations[matched]);
+  const action=nativeMoving?(attacking&&!locomoting&&!attackTravelled?'attack':locomoting?(nativeStrike?matched:gait):'idle'):
+    attacking?'attack':locomoting?gait:'idle';
+  const attackVisual=attacking?(action==='attack'?'stationary':nativeStrike?'travel-aligned-strike':'travel-preserving-hit'):null;
   const getClip=name=>{const directional=(actor.animations?.[name]??actor.animations?.idle)?.directions??{};return directional[dir]??directional.S??Object.values(directional)[0];};
   const clip=getClip(action),gaitClip=getClip(gait);
   if(!clip?.frames?.length)return previous??null;
@@ -454,12 +539,87 @@ export function resolveSpriteFrame(assets,entity,isPlayer,state,previous,present
   const vector=headingVector(dir),targetOffset={x:-vector.x*sample.offset,y:-vector.y*sample.offset};
   const paintSeconds=previous?clamp((paintNow-previous.paintNow)/1000,0,.1):0;
   const displayOffset=smoothPoseOffset(previous?.displayOffset,targetOffset,paintSeconds);
-  return {frame,image,scale:actor.scale??1,labelHeight:actor.displayHeight??64,flip:frame.flipX??clip.flipX??false,start,action,dir,gait,gaitPhase,
+  const drawX=entity.x+displayOffset.x,drawY=entity.y+displayOffset.y,renderScale=actor.scale??1,flip=frame.flipX??clip.flipX??false;
+  const toPoint=point=>point?[drawX+(flip?-1:1)*point[0]*renderScale,drawY+point[1]*renderScale]:null;
+  const toWorld=weapon=>weapon?Object.fromEntries(['grip','tip'].map(k=>[k,toPoint(weapon[k])])):null;
+  const before=clip.frames[index===0?(clip.loop?clip.frames.length-1:0):index-1];
+  const weaponVisibility=frame.weaponVisibility??(frame.weapon?'drawn':'occluded');
+  const previousDrawn=!['sheathed','occluded'].includes(before.weaponVisibility);
+  return {frame,image,scale:renderScale,labelHeight:actor.displayHeight??64,flip,start,action,dir,gait,gaitPhase,
     visualDistance,cycleDistance,frameIndex:index,frameCount:clip.frames.length,generation:entity.generation,dead:entity.dead,visualSpeed:entity.visualSpeed,
     projectionView:clip.projectionView??dir,sampleOffsetDistance:sample.offset,displayOffset,targetOffset,paintNow,
     contactCorrectionError:Math.hypot(displayOffset.x-targetOffset.x,displayOffset.y-targetOffset.y),
-    drawX:entity.x+displayOffset.x,drawY:entity.y+displayOffset.y,locomoting,lastMotion,
+    drawX,drawY,locomoting,lastMotion,travelDir,attackDir,attackAimX,attackAimY,attackTravelled,attackVisual,
+    weapon:toWorld(frame.weapon),weaponVisibility,weaponGrip:toPoint(frame.visibleGrip??frame.weapon?.grip),previousWeapon:previousDrawn?toWorld(before.weapon):null,
     gaitChangedAt:selected.changedAt,pendingGait:selected.pending,pendingGaitSince:selected.pendingSince,attackId:attacking?attackId:null};
+}
+
+// Pure rendered-world sword geometry. grip/tip come from the very same
+// decoded complete painted body cel and pivot, including its visual draw correction.
+// The narrow crescent follows the blade's current projected angle/preceding
+// real pose; its leading end touches the blade. Parent/source-root clipping
+// keeps every trail point above the boots instead of a foot-centred flash.
+export function weaponSlashGeometry(sprite,aimAngle=0){
+  const weapon=sprite?.weapon;
+  if(!weapon||sprite.dead||['sheathed','occluded'].includes(sprite.weaponVisibility))return null;
+  const [gx,gy]=weapon.grip,[tx,ty]=weapon.tip,dx=tx-gx,dy=ty-gy;
+  const length=Math.hypot(dx,dy),groundY=sprite.drawY-9;
+  if(!Number.isFinite(length)||length<1e-6||gy>=groundY)return null;
+  const bladeAngle=Math.atan2(dy,dx);
+  const safeRadius=(theta,r)=>Math.max(0,Math.min(r,Math.sin(theta)>1e-8?(groundY-gy)/Math.sin(theta):r));
+  const radius=safeRadius(bladeAngle,length);
+  if(radius<1e-6)return null;
+  const prior=sprite.previousWeapon;
+  const priorAngle=prior?Math.atan2(prior.tip[1]-prior.grip[1],prior.tip[0]-prior.grip[0]):bladeAngle;
+  const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
+  let arc=clamp(wrap(bladeAngle-priorAngle)*2.0,-1.14,1.14);
+  // In held travel-only hits or sub-pixel sweep, a small paid-hit flare is
+  // attached to the actual sword. Aim only selects the narrow trailing
+  // side; it does not pretend the posed body or blade faces the target.
+  if(Math.abs(arc)<.16)arc=(Math.sin(aimAngle-bladeAngle)<0?-1:1)*.38;
+  const outer=[],inner=[],segments=10;
+  for(let i=0;i<=segments;i++){
+    const t=i/segments,theta=bladeAngle-arc*(1-t);
+    const r=safeRadius(theta,radius),thickness=Math.min(5.2,Math.max(.3,r*.22))*Math.sin(Math.PI*t);
+    outer.push([gx+Math.cos(theta)*r,gy+Math.sin(theta)*r]);
+    inner.push([gx+Math.cos(theta)*Math.max(0,r-thickness),gy+Math.sin(theta)*Math.max(0,r-thickness)]);
+  }
+  return {grip:[gx,gy],tip:[tx,ty],anchor:outer.at(-1),outer,inner,groundY,bladeAngle};
+}
+// A sheathed or genuinely partially occluded weapon may produce only a
+// tiny paid-hit glint at its actually visible hilt, never an invented blade.
+export function hiltHitGlintGeometry(sprite){
+  if(!sprite||sprite.dead||!['sheathed','occluded'].includes(sprite.weaponVisibility))return null;
+  const anchor=sprite.weaponGrip??sprite.weapon?.grip;
+  if(!Array.isArray(anchor)||anchor.length!==2||!anchor.every(Number.isFinite))return null;
+  const groundY=sprite.drawY-9,radius=Math.min(4.5,groundY-anchor[1]);
+  if(!Number.isFinite(radius)||radius<.3)return null;
+  return {anchor:[...anchor],groundY,radius};
+}
+function paintHiltHitGlint(ctx,g,screen,scale,phase){
+  if(!g||phase>=1)return;
+  const [x,y]=screen(...g.anchor),r=g.radius*scale;
+  const intensity=Math.sin(Math.PI*Math.min(1,Math.max(0,phase)))*.58;
+  ctx.save();ctx.globalAlpha=intensity;
+  const glow=ctx.createRadialGradient(x,y,0,x,y,r);
+  glow.addColorStop(0,'#fff9d5e8');glow.addColorStop(.33,'#d5ffe8aa');glow.addColorStop(1,'#9adbbb00');
+  ctx.fillStyle=glow;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
+  const q=r*.57;ctx.fillStyle='#fff9df';ctx.beginPath();
+  ctx.moveTo(x,y-q);ctx.lineTo(x+q*.22,y-q*.22);ctx.lineTo(x+q,y);
+  ctx.lineTo(x+q*.22,y+q*.22);ctx.lineTo(x,y+q);ctx.lineTo(x-q*.22,y+q*.22);
+  ctx.lineTo(x-q,y);ctx.lineTo(x-q*.22,y-q*.22);ctx.closePath();ctx.fill();ctx.restore();
+}
+function paintWeaponSlash(ctx,geometry,screen,scale,phase){
+  if(!geometry||phase>=1)return;
+  const o=geometry.outer.map(p=>screen(...p)),inn=geometry.inner.map(p=>screen(...p));
+  const first=o[0],last=o.at(-1);ctx.save();ctx.globalAlpha=(1-phase)**1.45;
+  const fill=ctx.createLinearGradient(...first,...last);
+  fill.addColorStop(0,'#62bca600');fill.addColorStop(.42,'#9ce3cda8');fill.addColorStop(.85,'#efffe8f0');fill.addColorStop(1,'#fff9dacc');
+  const stroke=ctx.createLinearGradient(...first,...last);
+  stroke.addColorStop(0,'#ffffdb00');stroke.addColorStop(.70,'#ebffdbad');stroke.addColorStop(1,'#fffbc9ff');
+  ctx.fillStyle=fill;ctx.beginPath();ctx.moveTo(...first);o.slice(1).forEach(p=>ctx.lineTo(...p));
+  inn.slice().reverse().forEach(p=>ctx.lineTo(...p));ctx.closePath();ctx.fill();
+  ctx.strokeStyle=stroke;ctx.lineWidth=Math.max(.7,1.25*scale);ctx.beginPath();ctx.moveTo(...first);o.slice(1).forEach(p=>ctx.lineTo(...p));ctx.stroke();ctx.restore();
 }
 
 // Carry the fractional frame budget across refreshes. Starting the budget
@@ -478,6 +638,7 @@ export function createExploreRenderer(canvas,overlay,map,assets){
   const ctx=overlay.getContext('2d',{alpha:true,willReadFrequently:false});if(!ctx)throw Error('2D canvas unavailable');
   let gpu=null,kind='canvas2d',disposed=false,quality,dpr=1,cssW=1,cssH=1,nextPaint=-Infinity,gpuVerified=false,hardwareLimit=Infinity,cameraInsets=null;
   const frameStates=new Map(),visualPositions=new Map(),shadowScratch={canvas:null};let presentationClock=null;const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  let lastSlashGeometry=null,lastHiltGlint=null;
   try{
     const ua=navigator.userAgent??'',gpuQA=new URLSearchParams(location.search).get('gpuQA')==='1';
     const webkitMobile=/iPhone|iPad|iPod/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
@@ -533,9 +694,11 @@ export function createExploreRenderer(canvas,overlay,map,assets){
     if(disposed)return null;
     if(!quality){resize(canvas.clientWidth||1,canvas.clientHeight||1);}
     const clock=advancePresentationClock(presentationClock,now,state.elapsedMs,50);
-    if(clock.reset&&presentationClock){frameStates.clear();visualPositions.clear();}
+    if(discardMotionHistoryOnClockReset(presentationClock,clock)){frameStates.clear();visualPositions.clear();}
     presentationClock=clock;
     const player=state.player,visuals=new Map();
+    const paid=effects.find(e=>e.kind==='slash'&&e.at===player.lastAttackAtMs);
+    const paidAim=paid?{attackAimX:Math.cos(paid.angle??0),attackAimY:Math.sin(paid.angle??0)}:{};
     // Interpolate collision-resolved snapshots on their shared presentation
     // clock. Distance and world position are sampled with exactly the same t.
     for(const e of [...state.enemies,player]){
@@ -543,7 +706,7 @@ export function createExploreRenderer(canvas,overlay,map,assets){
       const safeChord=map.collisionMask?(a,b)=>canTraverseExploreSegment(map,a.x,a.y,b.x,b.y,e.radius,e===player?null:map.zones.find(z=>z.id===e.zoneId)):null;
       const next=sampleVisualEntity(visualPositions.get(id),e,state.elapsedMs,clock,safeChord);
       visualPositions.set(id,next);
-      visuals.set(id,{...e,x:next.x,y:next.y,moving:next.moving,moveX:next.moveX,moveY:next.moveY,
+      visuals.set(id,{...e,...(e===player?paidAim:{}),x:next.x,y:next.y,moving:next.moving,moveX:next.moveX,moveY:next.moveY,
         visualSpeed:next.visualSpeed,visualDistance:next.distance});
     }
     const visualPlayer=visuals.get('player'),camera=cameraFor({map,width:cssW,height:cssH,player:visualPlayer,insets:cameraInsets,touch:cameraInsets?.touch??false});
@@ -613,8 +776,29 @@ export function createExploreRenderer(canvas,overlay,map,assets){
         ctx.fillStyle='#152b21df';ctx.fillRect(ox-22,oy-2,44,5);ctx.fillStyle=isPlayer?'#a5d99a':'#c98667';ctx.fillRect(ox-21,oy-1,42*clamp(entity.hp/entity.maxHp,0,1),3);
         ctx.strokeStyle='#19301f';ctx.lineWidth=3;ctx.strokeText(label,ox,oy-9);ctx.fillStyle=isPlayer?'#e5f7c2':'#fff2ce';ctx.fillText(label,ox,oy-9);
       }
+      lastSlashGeometry=null;lastHiltGlint=null;
       for(const effect of effects){
         const age=clock.time-effect.at;if(age<0||age>950)continue;
+        const playerPose=frameStates.get('player');
+        if(effect.kind==='slash'&&(assets.actors.cultivator?.movingStrikeVersion||assets.actors.cultivator?.paintedMotionVersion)){
+          // Match the original damage event. It fades during the unchanged
+          // 250ms visual strike window; never re-anchor an expired hit to a
+          // subsequent idle pose. The event, cooldown and damage are intact.
+          if(age<250&&playerPose?.attackId===effect.at){
+            const geometry=weaponSlashGeometry(playerPose,effect.angle??0);
+            if(geometry){
+              paintWeaponSlash(ctx,geometry,screen,scale,age/250);
+              lastSlashGeometry={...geometry,at:effect.at,age,action:playerPose.action,dir:playerPose.dir,frameIndex:playerPose.frameIndex};
+            }else{
+              const glint=hiltHitGlintGeometry(playerPose);
+              if(glint){
+                paintHiltHitGlint(ctx,glint,screen,scale,age/250);
+                lastHiltGlint={...glint,at:effect.at,age,action:playerPose.action,dir:playerPose.dir,frameIndex:playerPose.frameIndex,weaponVisibility:playerPose.weaponVisibility};
+              }
+            }
+          }
+          continue;
+        }
         const [x,y]=screen(effect.x,effect.y);ctx.globalAlpha=clamp(1-age/850,0,1);
         if(effect.kind==='slash'||effect.kind==='claw'){
           // An actual tapered luminous crescent follows the paid melee strike,
@@ -647,9 +831,12 @@ export function createExploreRenderer(canvas,overlay,map,assets){
     }
     return camera;
   }
-  return {resize,render,setCameraInsets(next){if(cameraInsets?.top!==next.top||cameraInsets?.bottom!==next.bottom||cameraInsets?.touch!==next.touch){cameraInsets={...next};nextPaint=-Infinity;}},get kind(){return kind},get quality(){return quality},get gait(){
+  return {resize,render,setCameraInsets(next){if(cameraInsets?.top!==next.top||cameraInsets?.bottom!==next.bottom||cameraInsets?.touch!==next.touch){cameraInsets={...next};nextPaint=-Infinity;}},get kind(){return kind},get quality(){return quality},get poseViews(){
+    // Read-only real presentation diagnostics, not a way to alter game state.
+    return Object.fromEntries([...frameStates.entries()].map(([id,v])=>[id,{action:v.action,direction:v.dir,phase:v.gaitPhase,frameIndex:v.frameIndex,frameCount:v.frameCount,locomoting:v.locomoting,image:v.frame?.image??v.image?.src??null,visualX:v.drawX,visualY:v.drawY,attackVisual:v.attackVisual}]));
+  },get gait(){
     const v=frameStates.get('player');
-    return v?{action:v.action,direction:v.dir,phase:v.gaitPhase,cycleDistance:v.cycleDistance,distance:v.visualDistance,
+    return v?{action:v.action,direction:v.dir,gait:v.gait,attackVisual:v.attackVisual,attackDirection:v.attackDir,travelDirection:v.travelDir,attackId:v.attackId,weapon:v.weapon,weaponVisibility:v.weaponVisibility,weaponGrip:v.weaponGrip,slash:lastSlashGeometry,hiltGlint:lastHiltGlint,phase:v.gaitPhase,cycleDistance:v.cycleDistance,distance:v.visualDistance,
       frameIndex:v.frameIndex,frameCount:v.frameCount,speed:v.visualSpeed,visualX:v.drawX,visualY:v.drawY,smoothX:v.x,smoothY:v.y,projectionView:v.projectionView,sampleOffsetDistance:v.sampleOffsetDistance,flipX:v.flip,contactCorrectionError:v.contactCorrectionError,displayOffsetX:v.displayOffset?.x,displayOffsetY:v.displayOffset?.y,locomoting:v.locomoting,labelHeight:v.labelHeight,presentationMs:presentationClock?.time}:null;
   },dispose(){disposed=true;presentedCamera=null;presentedQuads.length=0;gpu?.dispose();gpu=null;canvas.removeEventListener('webglcontextlost',lost);canvas.style.opacity='';frameStates.clear();visualPositions.clear();ctx.clearRect(0,0,overlay.width,overlay.height);}};
 }

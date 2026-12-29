@@ -36,7 +36,11 @@ function atlasImages(actors=EXPLORE_SPRITES.actors){
 }
 // Alpha does not imply lossless color: VP8X + ALPH + VP8 was the original boar regression.
 test('every shipped actor and pose shadow uses genuine lossless RGBA payloads',()=>{
-  const paths=[...atlasImages().keys()];assert.equal(paths.length,14);
+  const paths=[...atlasImages().keys()];
+  if(EXPLORE_SPRITES.provenance?.paintedVersion===4){
+    const r=JSON.parse(readFileSync(new URL('../documentation/explore-painted-source-receipts.json',import.meta.url)));
+    assert.deepEqual(paths.slice().sort(),[...r.bodyPages,...r.shadowPages].map(p=>p.path).sort());
+  }else assert.equal(paths.length,14);
   for(const path of paths){
     const b=readFileSync(fileURLToPath(new URL(path,root)));
     const tags=[];let i=12;assert.equal(b.readUInt32LE(4)+8,b.length);
@@ -95,6 +99,23 @@ test('v3 illustrated sprites use genuine five-facing animation assets and exactl
   for(const [name,actor] of Object.entries(EXPLORE_SPRITES.actors))for(const [motion,animation] of Object.entries(actor.animations)){
     const clips=animation.directions,receipt=clip=>JSON.stringify(clip.frames.map(f=>[f.image??clip.image,f.x,f.y,f.w,f.h,f.pivotX,f.pivotY]));
     const distinct=new Set();
+    if(actor.paintedVersion===4){
+      const required=motion==='idle'?6:motion==='attack'?10:8;
+      assert.deepEqual(Object.keys(clips).sort(),Object.keys(views).sort());
+      for(const [d,c] of Object.entries(clips)){
+        assert.ok(c.frames.length>=required);assert.equal(c.projectionView,c.mirrorOf??d);assert.equal(c.flipX,Boolean(c.mirrorOf));
+        assert.equal(c.frames[0].phase,0);assert.ok(c.frames.slice(1).every((f,i)=>f.phase>c.frames[i].phase));
+        if(c.loop)assert.ok(c.frames.at(-1).phase<1);else assert.equal(c.frames.at(-1).phase,1);
+        for(const f of c.frames){
+          assert.ok((f.image??c.image).startsWith('art/explore/explore-'+name+'-v4paint-'));
+          assert.ok(f.shadow.image.startsWith('art/explore/explore-shadow-v3-painted-'));
+        }
+        if(c.mirrorOf){assert.equal(c.mirrorOf,mirrors[d]);assert.equal(receipt(c),receipt(clips[c.mirrorOf]));}
+        else distinct.add(receipt(c));
+      }
+      assert.ok(['direct-illustration','articulated-painted-2d','mixed-painted-2d'].includes(actor.sourceMethod));assert.ok(distinct.size>=5,name+' '+motion+' genuine painted views');
+      continue;
+    }
     for(const [direction,clip] of Object.entries(clips)){
       assert.equal(actor.sourceMethod,'direct-illustration');
       assert.ok(clip.frames.length>=(motion==='idle'?6:8));

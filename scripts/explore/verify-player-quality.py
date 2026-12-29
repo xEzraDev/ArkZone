@@ -9,6 +9,9 @@ import argparse, hashlib, json, numpy as np
 p=argparse.ArgumentParser();p.add_argument('--repo',type=Path,default=Path.cwd());root=p.parse_args().repo
 j=lambda p:json.loads(p.read_text());sha=lambda a:hashlib.sha256(a).hexdigest()
 manifest=json.loads((root/'src/explore/sprites.mjs').read_text().split('Object.freeze(',1)[1].rsplit(');',1)[0]);actor=manifest['actors']['cultivator']
+if actor.get('paintedVersion')==4:
+    import subprocess,sys
+    raise SystemExit(subprocess.call([sys.executable,str(root/'scripts/explore/verify-painted-actors.py'),'--repo',str(root)]))
 info=j(root/'documentation/explore-illustrated-source-receipts.json')['actors']['cultivator']
 records=info['sourceReceipts'];assert len(records)==240
 side=j(root/'documentation/explore-shadow-contact-inputs.json')['poses'];views={'north':('N',),'back':('NE','NW'),'east':('E','W'),'front':('SE','SW'),'south':('S',)}

@@ -6,7 +6,11 @@ import numpy as np
 from PIL import Image
 from scipy.ndimage import distance_transform_edt
 ap=argparse.ArgumentParser();ap.add_argument('--repo',type=Path,default=Path(__file__).resolve().parents[1]);args=ap.parse_args();repo=args.repo
-m=json.loads((repo/'src/explore/sprites.mjs').read_text().split('Object.freeze(',1)[1].rsplit(');',1)[0]);receipt=json.loads((repo/'documentation/explore-illustrated-source-receipts.json').read_text())['actors']
+m=json.loads((repo/'src/explore/sprites.mjs').read_text().split('Object.freeze(',1)[1].rsplit(');',1)[0])
+if m.get('provenance',{}).get('paintedVersion')==4:
+    import subprocess,sys
+    raise SystemExit(subprocess.call([sys.executable,str(repo/'scripts/explore/verify-painted-actors.py'),'--repo',str(repo)]))
+receipt=json.loads((repo/'documentation/explore-illustrated-source-receipts.json').read_text())['actors']
 side=json.loads((repo/'documentation/explore-shadow-contact-inputs.json').read_text())['poses']
 def h(b):return hashlib.sha256(b).hexdigest()
 def vp8l(b):
