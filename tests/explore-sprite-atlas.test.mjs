@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {EXPLORE_SPRITES} from '../src/explore/sprites.mjs';
-import {playerViewEnvelope,PLAYER_VIEW_ENVELOPE,validateSpriteAssets} from '../src/explore/render.mjs';
+import {EXPLORE_ART} from '../src/explore/art.mjs';
+import {REQUIRED_ART} from '../src/asset-loading.mjs';
+import {playerViewEnvelope,PLAYER_VIEW_ENVELOPE,validateSpriteAssets,validatePaperRetina} from '../src/explore/render.mjs';
 import {readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 
@@ -36,10 +38,12 @@ function atlasImages(actors=EXPLORE_SPRITES.actors){
 }
 // Alpha does not imply lossless color: VP8X + ALPH + VP8 was the original boar regression.
 test('every shipped actor and pose shadow uses genuine lossless RGBA payloads',()=>{
-  const paths=[...atlasImages().keys()];
+  const basePaths=[...atlasImages().keys()];
+  const paper=EXPLORE_SPRITES.retina,paths=paper?[...basePaths,...Object.keys(paper.pages),...Object.keys(paper.fallbackPages)]:basePaths;
   if(EXPLORE_SPRITES.provenance?.paintedVersion===4){
     const r=JSON.parse(readFileSync(new URL('../documentation/explore-painted-source-receipts.json',import.meta.url)));
-    assert.deepEqual(paths.slice().sort(),[...r.bodyPages,...r.shadowPages].map(p=>p.path).sort());
+    assert.deepEqual(basePaths.slice().sort(),[...r.bodyPages,...r.shadowPages].map(p=>p.path).sort());
+    if(paper)assert.deepEqual(paths.slice().sort(),[...r.bodyPages,...r.shadowPages,...r.paperRetinaPages,...r.paperFallbackPages].map(p=>p.path).sort());
   }else assert.equal(paths.length,14);
   for(const path of paths){
     const b=readFileSync(fileURLToPath(new URL(path,root)));
@@ -59,7 +63,7 @@ test('entry gate validates every real directional RGBA sprite and atlas rectangl
   let decoded=0,encoded=0,shadowDecoded=0,shadowEncoded=0;
   for(const [path,im] of images){
     assert.ok(im.width<=2048&&im.height<=2048);
-    if(path.includes('explore-shadow-v3-')){
+    if(path.includes('explore-shadow-')){
       assert.ok(im.width<=1024&&im.height<=1024);
       shadowDecoded+=4*im.width*im.height;shadowEncoded+=im.bytes;
     }else{decoded+=4*im.width*im.height;encoded+=im.bytes;}
@@ -67,7 +71,16 @@ test('entry gate validates every real directional RGBA sprite and atlas rectangl
   // Reserve room for browser/GL surfaces and forest textures on a 496 MiB
   // low-end GPU. Check combined memory, including each mirror alias once.
   assert.ok(decoded<=80*1024*1024,'sprite decoded memory budget '+decoded);
-  assert.ok(encoded<=20*1024*1024,'sprite transfer budget '+encoded);
+  const paper=EXPLORE_SPRITES.retina;
+  if(paper?.baseEncodedResidentCapBytes!=null){
+    const actual=Object.fromEntries(Object.entries(paper.basePagesByActor).map(([n,paths])=>[n,paths.reduce((s,k)=>s+webpSize(k).bytes,0)]));
+    const high=Math.max(...Object.keys(paper.pages).map(k=>webpSize(k).bytes));
+    assert.equal(actual.cultivator+actual.boar,paper.baseStartupEncodedBytes);
+    assert.equal(actual.cultivator+Math.max(actual.boar,actual.wolf,actual.tiger),paper.maxSingleArenaBaseEncodedBytes);
+    assert.equal(high,paper.maxOptionalPageEncodedBytes);assert.equal(paper.baseEncodedResidentCapBytes+high,20*1024**2);
+    assert.ok(paper.maxSingleArenaBaseEncodedBytes<=paper.baseEncodedResidentCapBytes);
+    assert.equal(encoded,Object.values(actual).reduce((a,b)=>a+b,0));
+  }else assert.ok(encoded<=20*1024*1024,'sprite transfer budget '+encoded);
   assert.ok(shadowDecoded<=20*1024*1024,'pose shadow decoded budget '+shadowDecoded);
   assert.ok(shadowEncoded<=3*1024*1024,'pose shadow transfer budget '+shadowEncoded);
 });
@@ -107,8 +120,8 @@ test('v3 illustrated sprites use genuine five-facing animation assets and exactl
         assert.equal(c.frames[0].phase,0);assert.ok(c.frames.slice(1).every((f,i)=>f.phase>c.frames[i].phase));
         if(c.loop)assert.ok(c.frames.at(-1).phase<1);else assert.equal(c.frames.at(-1).phase,1);
         for(const f of c.frames){
-          assert.ok((f.image??c.image).startsWith('art/explore/explore-'+name+'-v4paint-'));
-          assert.ok(f.shadow.image.startsWith('art/explore/explore-shadow-v3-painted-'));
+          assert.ok((f.image??c.image).startsWith('art/explore/explore-'+name+(actor.paperRigVersion?'-v5paper-':'-v4paint-')));
+          assert.ok(f.shadow.image.startsWith(actor.paperRigVersion?'art/explore/explore-shadow-v5-paper-':'art/explore/explore-shadow-v3-painted-'));
         }
         if(c.mirrorOf){assert.equal(c.mirrorOf,mirrors[d]);assert.equal(receipt(c),receipt(clips[c.mirrorOf]));}
         else distinct.add(receipt(c));
@@ -150,4 +163,46 @@ test('individually illustrated timing selects real nearest annotated poses, wrap
   assert.equal(sampleIllustratedPose(1,strike).index,7);
   const legacy={loop:true,frames:Array.from({length:8},()=>({}))};
   const old=sampleIllustratedPose(.99,legacy,100);assert.equal(old.index,0);assert.ok(Math.abs(old.offset+1)<1e-10);
+});
+
+test('paper-native base and optional Retina catalog reference exact corresponding poses without all-page GPU residency',()=>{
+  const r=EXPLORE_SPRITES.retina;if(!r)return;
+  const a=EXPLORE_SPRITES.actors;assert.doesNotThrow(()=>validatePaperRetina(a,r));
+  assert.equal(r.poolDecodedBytes+r.fallbackDecodedBytes,80*1024**2);
+  const metadata={...r.basePages,...r.pages,...r.fallbackPages};
+  for(const [path,m] of Object.entries(metadata)){
+    const d=webpSize(path);assert.equal(d.width,m.w);assert.equal(d.height,m.h);assert.equal(d.bytes,m.encoded);
+  }
+  const staticImages=atlasImages();
+  for(const p of Object.keys(r.basePages))staticImages.delete(p);
+  assert.doesNotThrow(()=>validateSpriteAssets(a,staticImages,r.basePages));
+  const bad=structuredClone(r);bad.poolDecodedBytes++;
+  assert.throws(()=>validatePaperRetina(a,bad),/Invalid paper Retina tier memory/);
+});
+
+test('all exact optional Retina pages are packaged but never part of city startup',()=>{
+ const paper=EXPLORE_SPRITES.retina;if(!paper)return;
+ const names=[...Object.keys(paper.pages),...Object.keys(paper.fallbackPages)];
+ assert.ok(names.length>0);
+ for(const name of names){assert.ok(EXPLORE_ART.includes(name),name);assert.ok(!REQUIRED_ART.includes(name),name);}
+});
+
+test('paper manifest admission independently rejects missing clip/pose/page proof before any decode',()=>{
+  const suffix='a'.repeat(12),hash='a'.repeat(64);
+  const base='art/explore/explore-test-v5paper-0-'+suffix+'.webp',hi='art/explore/explore-test-paper-retina-idle-S-0-'+suffix+'.webp',fallback='art/explore/explore-paper-fallback-0-'+suffix+'.webp';
+  const page={w:100,h:100,encoded:512,sha256:hash};
+  const posed={x:2,y:2,w:15,h:20,pivotX:7,pivotY:18};
+  const high={...posed,image:hi,scale:1/2.6},foot={...posed,image:fallback,scale:1,shadow:{image:'shadow'}};
+  const dirs=['S','SE','E','NE','N','NW','W','SW'];
+  const actor={scale:1,paperRigVersion:1,paperFallback:Object.fromEntries(dirs.map(d=>[d,foot])),
+      animations:{idle:{directions:Object.fromEntries(dirs.map(d=>[d,{retinaPages:[hi],frames:[{...posed,image:base,retina:high}]}]))}}};
+  const a={test:actor},q={density:2.6,basePages:{[base]:page},basePagesByActor:{test:[base]},pages:{[hi]:page},fallbackPages:{[fallback]:page},
+      baseDecodedBytes:40000,fallbackDecodedBytes:40000,poolDecodedBytes:80*1024**2-40000};
+  assert.equal(validatePaperRetina(a,q),q);
+  const bad=structuredClone(a);bad.test.animations.idle.directions.S.retinaPages=[];
+  assert.throws(()=>validatePaperRetina(bad,q),/Incomplete paper Retina clip/);
+  const warped=structuredClone(a);warped.test.animations.idle.directions.N.frames[0].retina.pivotY=21;
+  assert.throws(()=>validatePaperRetina(warped,q),/Invalid corresponding/);
+  const orphan=structuredClone(q);orphan.pages['art/explore/explore-test-paper-retina-idle-E-1-'+suffix+'.webp']=page;
+  assert.throws(()=>validatePaperRetina(a,orphan),/Unexpected orphaned/);
 });

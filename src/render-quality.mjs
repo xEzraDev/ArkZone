@@ -24,6 +24,47 @@ export function deviceRenderQuality(width,height,{slow=false,maxTextureSize}={})
   const n=globalThis.navigator;
   return renderQuality({width,height,dpr:globalThis.devicePixelRatio,deviceMemory:n?.deviceMemory,hardwareConcurrency:n?.hardwareConcurrency,slow,maxTextureSize});
 }
+// Exploration has a compact, continuous painted world. On a Retina touch
+// phone, the old global DPR ceiling needlessly enlarged a 1x backing into
+// 2x/3x device pixels even when it was far below the same pixel budget.
+// Keep the exact quality tier, cadence, memory and hardware limits; only
+// spend the available backing pixel budget on this compact phone scene.
+export function exploreRenderQuality(options={}){
+  const base=renderQuality(options);
+  const w=positive(options.width,1),h=positive(options.height,1),native=positive(options.dpr,1);
+  if(!options.touch||native<1.5||Math.min(w,h)>600||Math.max(w,h)>1100)return base;
+  const raw=Math.min(native,3,Math.sqrt(base.pixelBudget/(w*h)),positive(options.maxTextureSize,Infinity)/Math.max(w,h));
+  let dpr=raw<.125?raw:Math.max(.125,Math.floor(raw*8+1e-9)/8);
+  while(dpr>.125&&Math.ceil(w*dpr)*Math.ceil(h*dpr)>base.pixelBudget)dpr-=.125;
+  return Object.freeze({...base,dpr,retinaCompact:true,nativeDpr:native});
+}
+// Compact Retina starts at the same measured pixel budget, then only steps
+// DOWN after two sustained presentation windows miss the actual target.
+// No rapid quality oscillation, no pose/clock changes, and no reduction from
+// a single hidden-tab/long stall/initial decoded page. Physical DPR and the
+// original high-density authored source remain independent of backing scale.
+export function observeExploreRetinaHeadroom(previous,now,quality){
+  const current=quality?.dpr??1;
+  if(!quality?.retinaCompact||current<=1.5||!Number.isFinite(now))return {state:null,cap:null};
+  const target=Math.min(quality.interactiveHz,60);
+  if(!previous||!Number.isFinite(previous.last)||now<=previous.last||now-previous.last>500)
+    return {state:{start:now,last:now,intervals:0,poorWindows:0,measuredHz:null},cap:null};
+  const span=now-previous.start,intervals=previous.intervals+1;
+  if(span<1200)return {state:{...previous,last:now,intervals},cap:null};
+  const measuredHz=intervals*1000/span,poorWindows=measuredHz<target*.90?previous.poorWindows+1:0;
+  let cap=null;
+  if(poorWindows>=2){
+    // One discrete half/quarter-step, followed by a fresh observation
+    // window. Never raise the cap again during this expedition.
+    const step=measuredHz<target*.85?.5:.25;
+    cap=Math.max(1.5,Math.floor((current-step)*8+1e-9)/8);
+  }
+  return {state:{start:now,last:now,intervals:0,poorWindows:cap==null?poorWindows:0,measuredHz},cap};
+}
+export function deviceExploreRenderQuality(width,height,{touch=false,slow=false,maxTextureSize}={}){
+  const n=globalThis.navigator;
+  return exploreRenderQuality({width,height,touch,dpr:globalThis.devicePixelRatio,deviceMemory:n?.deviceMemory,hardwareConcurrency:n?.hardwareConcurrency,slow,maxTextureSize});
+}
 export function allowSoftwareRendering(params=new URLSearchParams(globalThis.location?.search??'')){
   return params.get('gpuQA')==='1'||params.get('sceneRenderer')==='three'||params.get('qiRenderer')==='webgl';
 }

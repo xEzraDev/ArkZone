@@ -126,11 +126,11 @@ export function mountExplore({engine,base,canOpen,setView}){
     if(type==='damage'){
       const target=event.targetId==='player'||event.target==='player'?p:state.enemies.find(e=>e.id===event.targetId)??p;
       const damage=event.amount??event.damage??event.value;
-      if(Number.isFinite(damage)&&effects.length<24)effects.push({kind:'damage',x:target.x,y:target.y-15,text:'−'+formatAmount(damage),at});
+      if(Number.isFinite(damage)&&effects.length<24)effects.push({kind:'damage',entityId:target===p?'player':target.id,x:target.x,y:target.y-15,text:'−'+formatAmount(damage),at});
     }
     if(type==='reward'&&effects.length<24){
       const amount=event.amount??event.spiritStones??event.reward;
-      if(Number.isFinite(amount))effects.push({kind:'reward',x:p.x,y:p.y-65,text:'+'+formatAmount(amount)+' stones',at});
+      if(Number.isFinite(amount))effects.push({kind:'reward',entityId:'player',x:p.x,y:p.y-65,text:'+'+formatAmount(amount)+' stones',at});
     }
     if(type==='death'||type==='respawn')clearMove();
   }
@@ -148,8 +148,15 @@ export function mountExplore({engine,base,canOpen,setView}){
       const state=model.state;
       // An interrupted expedition cannot create a zero-HP soft lock.
       if(state.player.hp!==view.currentHP)engine.setExploreHealth(state.player.hp);
-      effects=[];visited.clear();setText(loadStatus,'');setMode('play');
-      renderer=createExploreRenderer(canvas,overlay,map,art);scene.dataset.renderer=renderer.kind;
+      effects=[];visited.clear();
+      // Warm the exact first paper idle on eligible compact Retina devices.
+      // A bounded network wait never blocks the complete base art fallback.
+      const nextRenderer=createExploreRenderer(canvas,overlay,map,art);renderer=nextRenderer;
+      if(art.paper){setText(loadStatus,'Preparing detailed paper textures.');await nextRenderer.warmRetina();}
+      if(disposed||generation!==loadVersion||mode!=='select'){
+        if(renderer===nextRenderer){nextRenderer.dispose();renderer=null;}return;
+      }
+      setText(loadStatus,'');setMode('play');scene.dataset.renderer=renderer.kind;
       unlistenModel=engine.subscribe(v=>{
         // Only actual character changes are applied to the model; its own HP
         // mutation is already authoritative and does not recursively re-emit.
@@ -315,13 +322,14 @@ export function mountExplore({engine,base,canOpen,setView}){
   on(scene,'touchstart',guardTouchGesture,{capture:true,passive:false});
   on(scene,'touchmove',guardTouchGesture,{capture:true,passive:false});
   on(window,'touchend',releaseTouchGesture,true);on(window,'touchcancel',releaseTouchGesture,true);
+  Object.defineProperty(scene,'explorePresentation',{configurable:true,get:()=>renderer?.gait??null});
   Object.defineProperty(scene,'exploreSnapshot',{configurable:true,get(){
     if(!model)return null;
     // A read-only copy makes real browser playtest positions observable. No
     // clock advancement, teleport, input or reward mutation via this hook.
     return {state:structuredClone(model.state),camera:camera?{...camera}:null,renderer:renderer?.kind,
-      quality:renderer?.quality,gait:renderer?.gait,animationActors:renderer?.poseViews,rules:{...EXPLORE_RULES},map:structuredClone({id:map.id,width:map.width,height:map.height,entrance:map.entrance,zones:map.zones,routes:map.routes,
+      quality:renderer?.quality,paperTier:renderer?.paperTier,readability:renderer?.readability,gait:renderer?.gait,animationActors:renderer?.poseViews,rules:{...EXPLORE_RULES},map:structuredClone({id:map.id,width:map.width,height:map.height,entrance:map.entrance,zones:map.zones,routes:map.routes,
         collisionMask:map.collisionMask?{width:map.collisionMask.width,height:map.collisionMask.height,scale:map.collisionMask.scale,encoding:map.collisionMask.encoding??'row-rle-u16le',sha256:map.collisionMask.sha256??null}:null})};
   }});
-  return {dispose(){disposed=true;++loadVersion;clearViewportSync();stop();root.style.removeProperty('--explore-viewport-height');ro?.disconnect();listeners.splice(0).forEach(remove=>remove());delete scene.exploreSnapshot;}};
+  return {dispose(){disposed=true;++loadVersion;clearViewportSync();stop();root.style.removeProperty('--explore-viewport-height');ro?.disconnect();listeners.splice(0).forEach(remove=>remove());delete scene.exploreSnapshot;delete scene.explorePresentation;}};
 }

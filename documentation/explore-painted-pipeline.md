@@ -1,9 +1,15 @@
-# Original painted 2.5D exploration sprite pipeline
+# Original illustrated rice-paper 2.5D exploration pipeline
 
 This candidate starts at ArkZone's approved live web revision
-`735df4cf998acf84fe7d906e011fc72ee0d6e57e`. It retains the HTML/Canvas/WebGL
+`10bb412970a04d1ac7b5e1bb4f10be782c73ac0b`. It retains the HTML/Canvas/WebGL
 game, fixed camera, collision art and gameplay model. No 3D character
 renderer, Blender avatar, new game engine, or private source art is published.
+The authoring contract applies the official pinned RAEA skill guidance
+([revision c8de25e6](https://github.com/shinyobjectz/raea-skills/tree/c8de25e68a00c9efe6855ec771b42228ddf86077/directory/skills/raea)):
+frame-pure deterministic animation, named reusable 2D paper layers and
+explicit pivots/phase tracks, actual rendered evidence, and bounded measured
+runtime costs. ArkZone retains its existing browser renderer; RAEA is
+instructional guidance here, not an installed native render engine.
 
 ## Author handoff
 
@@ -21,8 +27,8 @@ Schema `arkzone.painted-poses/1`:
 {
   "schema": "arkzone.painted-poses/1",
   "actor": "cultivator",
-  "sourceMethod": "direct-illustration",
-  "referenceHeightPx": 431,
+  "sourceMethod": "articulated-painted-2d",
+  "referenceHeightPx": 727,
   "motions": {
     "walk": {
       "directions": {
@@ -95,33 +101,59 @@ Install the pinned web dependencies plus Pillow, NumPy and OpenCV for the native
 
 ```powershell
 python tests/explore-painted-import.py
-python scripts/explore/import-painted-actors.py --sources <private-final-sources>
+python scripts/explore/import-painted-actors.py --sources <private-final-sources> --paper --paper-cache <private-exact-cache>
 python scripts/explore/verify-painted-actors.py --sources <private-final-sources>
+python scripts/explore/verify-paper-retina.py --sources <private-final-sources>
 npm test
 npm run pages
 ```
 
-Input is not edited. Unsupported alpha1–3 haze more than three native pixels
-from material support is transparently removed only in the runtime tier,
-with exact removed-pixel counts and native hashes retained. Any actual
-alpha>=4 material touching the canvas edge is rejected pending an artist
-revision with source padding; never shrink/erase original contours to fake
-margin. Every native source material connectivity and distant-alpha report
-is retained; visible disconnected beast parts or gross matte contamination
-must be fixed before release. Raw alpha-threshold component labels are always reported. A faint label separated at alpha16 but connected by retained nonzero antialiasing, with maximum alpha below32 and every labeled texel local to strong support, is a real attached contour, not a detached material island. Genuine disconnected/opaque/remote labels retain the same rejection gate. A genuine tight below-canvas airborne ground root receives only transparent support rows within the original 16-logical-pixel ground-gap bound; original native canvas bytes are never altered. A complete body cel is uniformly filtered once
-on the fixed actor world grid with premultiplied linear-light footprints,
-not individually stretched. Atlas payloads are VP8L lossless RGBA and
-verified byte-for-byte, including separate two-pixel transparent gutters.
-The largest common runtime density fitting the unchanged 80MiB decoded
-body / 20MiB shadow caps is selected with no native upscaling. Encoded limits
-20MiB body / 3MiB cast are also mandatory. If the actual lossless body encoding exceeds either cap, retry a strictly smaller common uniform runtime grid directly from the original native masters (never from a previously filtered tier). Record every exact memory/transfer attempt. No quality/alpha/ground threshold is loosened, no native file changed, and an explicit density override cannot silently bypass the cap. Failures abort intake before final assets are installed.
+Input is not edited. The new paper source is evaluated from actual original
+2D authored cut layers, meshes and rigid transforms, physical support
+annotations, and stable original painted material. Native cel PNGs are
+exact outputs of those frame-pure rigs, not independently generated new
+illustrations or 3D renders. Complete private original layer masters and
+rig JSONs remain recoverable. Every original native file, canonical root
+and source SHA must match the author's ledger. Unsupported isolated
+alpha1-3 haze can be conservatively removed only in the runtime tier under
+the existing explicitly counted rule. This paper release requires zero
+secondary native alpha>=16 threshold components. Any source correction
+is authored, verified and explicitly receipted, not hidden runtime erosion.
+Material touching the native canvas edge is rejected.
+
+Each body cel is filtered directly from its original native artwork on
+a fixed world-aligned premultiplied linear-light pixel-area grid. No
+per-pose stretching, upscaling, pose blending or second lossy encode is
+used. The near-native base tier covers every source pose. The optional
+2.6-texel/world Retina tier is derived from the same native source and
+remains lossless VP8L RGBA with two-pixel transparent atlas gutters.
+Every high clip retains its complete identical source phases/roots.
+Both display profiles start with player and entrance-boar base pages,
+retain bounded encoded source bytes and decode visible/anticipated species,
+plus active complete high clips on Retina within a shared 80 MiB decoded body pool
+including a tiny genuine idle fail-safe. A sharp clip is selected when
+every required page is resident; cold high clips continue their exact
+original same-phase base pose without a blank or false intermediate.
+The ordinary gameplay audit requires zero fail-safe presentations.
+Mandatory entry bytes and active retained/reserved encoded base plus one optional high request remain within 20 MiB; the complete optional base catalog may exceed that active cap rather than degrading the art. Optional high pages are not
+a city-loading dependency; the complete high catalog is never held
+simultaneously decoded.
+
+Compact touch Explore now spends the original framebuffer pixel budget
+up to native DPR3 instead of needlessly enlarging a 1x backing. It keeps
+the same quality-tier cadence, fixed camera, hardware selection and
+memory caps; other scenes' quality policies remain unchanged.
 
 Directional ground cast is based on the cleaned full native painted alpha
 silhouette under the fixed upper-left light, with active painted foot/paw
 markers for contact darkening. Real paint is not a calibrated 3D mesh, so
 this is a pose-matched projected 2D cast, **not** physically reconstructed
-3D illumination. Existing exact per-texel walkable-ground clipping remains
-unchanged.
+3D illumination. Every native pose and direction has an independently
+computed exact source-derived cast receipt. Only identical quantized RGBA
+and ground roots may share atlas storage, retaining all source references.
+One measured global soft-cast sampling density and final exact packing gate
+preserve the 20 MiB decoded and 3 MiB encoded cast cap. The existing exact
+per-texel walkable-ground clipping remains unchanged.
 
 Animation is indexed by distance actually traveled after collision resolution
 and uses author-declared phases. The runtime selects a direction-independent
@@ -150,7 +182,9 @@ Serve the exact `docs/` build over a private loopback. Run both platforms:
 
 ```powershell
 python tests/explore-painted-playtest.py --url http://127.0.0.1:PORT/ --platform desktop --out <private-test-desktop>
-python tests/explore-painted-playtest.py --url http://127.0.0.1:PORT/ --platform iphone-profile --out <private-test-ios>
+python tests/explore-painted-playtest.py --url http://127.0.0.1:PORT/ --platform iphone-profile --native-dpr --out <private-test-ios>
+python tests/explore-painted-gait-controls.py --url http://127.0.0.1:PORT/ --native-dpr --out <private-gait-test>
+python tests/explore-paper-mobile-entry.py --url http://127.0.0.1:PORT/ --out <private-image-fallback-test>
 ```
 
 These use genuine user-facing cultivation buttons in an isolated anonymous
@@ -173,3 +207,28 @@ publish. Keep the previous live release and all superseded art candidates
 recoverable.
 
 The exact final verification results, actual sampled contact limitations, and build manifest digest are in [explore-painted-qa.json](explore-painted-qa.json). The native original source archive and gameplay recordings are retained privately, not published with the repository.
+
+
+### A1 Silver Wash visual refinement
+
+The original A paper native master remains byte-identical, all 2,940 unique
+poses and 3,936 direction-specific casts remain in their original positions.
+The optional approved A1 Silver Wash is a wolf-only, deterministic RGB
+post-filter presentation grade (`scripts/explore/regrade-paper-wolf.py`). It
+is applied after original exact area sampling, to wolf body and Retina cells
+and only the wolf rectangles of the shared emergency page. No alpha, pivot,
+resolution, garment/geometry, animation, cast or other actor pixel changes.
+The original page SHA and ungraded per-cell hashes remain in the receipts.
+The standalone independent `verify-paper-wolf-grade.py` checks the actual
+native→original sampled→graded bytes using separate RGB math, plus exact
+other-actor pixels and unchanged decoded/active-memory limits. A fresh
+native import clears grade provenance; reapply A1 explicitly if desired.
+
+Foreground UI uses RAEA-inspired restrained ink hierarchy: player plus
+actual target (or nearby passive focus when no target), each other visible
+individual's compact exact health strip, stable placement with priority
+collision resolution, smaller paid damage/reward typography. A bounded
+small source-alpha compositing scratch outlines only the true inner player
+edge covered by later-drawn beast material. Solid scenery retains its natural
+depth. No outline through an empty crop rectangle; no readback, blur, new
+collision/attack mechanics or runtime tint/filter.

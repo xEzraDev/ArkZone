@@ -1,7 +1,9 @@
-import {deviceRenderQuality, preferHardwareContext, isSoftwareWebGL} from '../render-quality.mjs';
+import {deviceExploreRenderQuality, observeExploreRetinaHeadroom, preferHardwareContext, isSoftwareWebGL} from '../render-quality.mjs';
 import {canTraverseExploreSegment,EXPLORE_RULES} from './model.mjs';
 import {EXPLORE_SPRITES} from './sprites.mjs';
 import {makeGroundShadowMask,paintClippedShadow,shadowWorldRect} from './shadow.mjs';
+import {createPaperTierCache,createPaperEncodedBaseCache,paperBodyVariant,PAPER_BODY_CAP_BYTES} from './paper-tier-cache.mjs';
+import {screenBodyRect,planInkMarks,paintInkMarks,paintOccludedPlayerInk,inkNumberPosition} from './readability.mjs';
 
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 // Reserve the full approved atlas crop envelope, including sword extensions,
@@ -78,7 +80,7 @@ function cutoutFor(image,occluder,map){
 // renderer. A missing or stale versioned atlas never turns into a blank
 // actor or an out-of-bounds read mid-attack; the existing loading screen
 // stays recoverable and can retry the whole asset set.
-export function validateSpriteAssets(actors,images){
+export function validateSpriteAssets(actors,images,basePageCatalog=null){
   const motions=['idle','walk','jog','run','sprint','attack'];
   const directions=['N','NE','E','SE','S','SW','W','NW'];
   for(const name of ['cultivator','boar','wolf','tiger']){
@@ -115,7 +117,7 @@ export function validateSpriteAssets(actors,images){
           throw Error('Invalid illustrated pose endpoints '+label);
       }
       for(const frame of clip.frames){
-        const path=frame.image??clip.image,image=images.get(path);
+        const path=frame.image??clip.image,meta=basePageCatalog?.[path],image=images.get(path)??(meta?{width:meta.w,height:meta.h}:null);
         if(!image||imageW(image)<1||imageH(image)<1)
           throw Error('Missing decoded exploration atlas '+path);
         const {x,y,w,h,pivotX,pivotY}=frame;
@@ -151,6 +153,79 @@ export function validateSpriteAssets(actors,images){
     }
   }
 }
+export function validatePaperRetina(actors,retina){
+  if(!retina)return null;
+  const {pages,basePages,basePagesByActor,fallbackPages,baseDecodedBytes,fallbackDecodedBytes,poolDecodedBytes,density}=retina;
+  const bytes=table=>Object.values(table??{}).reduce((n,p)=>n+p.w*p.h*4,0);
+  if(!pages||!basePages||!basePagesByActor||!fallbackPages||!Number.isFinite(density)||density<2.4||
+     !Number.isSafeInteger(baseDecodedBytes)||baseDecodedBytes!==bytes(basePages)||baseDecodedBytes>PAPER_BODY_CAP_BYTES||
+     !Number.isSafeInteger(fallbackDecodedBytes)||fallbackDecodedBytes!==bytes(fallbackPages)||fallbackDecodedBytes>3*1024**2||
+     !Number.isSafeInteger(poolDecodedBytes)||poolDecodedBytes<=0||poolDecodedBytes+fallbackDecodedBytes!==PAPER_BODY_CAP_BYTES||
+     (retina.baseEncodedResidentCapBytes==null&&Object.values(basePages).reduce((n,p)=>n+p.encoded,0)>20*1024**2))
+    throw Error('Invalid paper Retina tier memory contract');
+  const validPage=(path,p,max)=>/^art\/explore\/explore-[\w-]+\.webp$/.test(path)&&
+    [p.w,p.h,p.encoded].every(Number.isInteger)&&p.w>0&&p.h>0&&p.w<=max&&p.h<=max&&p.encoded>0&&
+    typeof p.sha256==='string'&&/^[a-f0-9]{64}$/.test(p.sha256)&&path.endsWith('-'+p.sha256.slice(0,12)+'.webp');
+  for(const [path,p] of Object.entries(basePages))if(!validPage(path,p,2048))throw Error('Invalid paper base page '+path);
+  for(const [path,p] of Object.entries(fallbackPages))if(!validPage(path,p,1024))throw Error('Invalid paper fail-safe page '+path);
+  for(const [path,p] of Object.entries(pages))if(!validPage(path,p,1024)||!path.includes('-paper-retina-'))throw Error('Invalid paper Retina page '+path);
+  if(retina.baseEncodedResidentCapBytes!=null){
+    const cap=retina.baseEncodedResidentCapBytes,high=Math.max(...Object.values(pages).map(p=>p.encoded));
+    const by=Object.fromEntries(Object.entries(basePagesByActor).map(([n,paths])=>[n,paths.reduce((sum,k)=>sum+(basePages[k]?.encoded??Infinity),0)]));
+    const startup=by.cultivator+by.boar,maxActive=by.cultivator+Math.max(by.boar,by.wolf,by.tiger);
+    if(!Number.isSafeInteger(cap)||cap<=0||high!==retina.maxOptionalPageEncodedBytes||cap+high!==20*1024**2||startup!==retina.baseStartupEncodedBytes||maxActive!==retina.maxSingleArenaBaseEncodedBytes||maxActive>cap)
+      throw Error('Invalid paper active compressed working set');
+  }
+  const rect=(f,p)=>p&&[f.x,f.y,f.w,f.h].every(Number.isInteger)&&f.x>=0&&f.y>=0&&f.w>0&&f.h>0&&f.x+f.w<=p.w&&f.y+f.h<=p.h&&
+    Number.isFinite(f.scale)&&f.scale>0&&Number.isFinite(f.pivotX)&&Number.isFinite(f.pivotY)&&f.pivotX>=0&&f.pivotX<f.w&&f.pivotY>=0&&f.pivotY<f.h;
+  const coveredBase=new Set(),coveredHigh=new Set(),coveredFallback=new Set();
+  for(const [name,actor] of Object.entries(actors)){
+    const actorPaths=new Set();
+    if(!actor.paperRigVersion||!actor.paperFallback)throw Error('Missing genuine paper provenance/fail-safe '+name);
+    for(const animation of Object.values(actor.animations??{}))
+      for(const clip of Object.values(animation.directions??{})){
+        const paths=new Set();
+        for(const f of clip.frames){
+          const base=f.image??clip.image;
+          if(!basePages[base])throw Error('Unknown native base page '+base);
+          actorPaths.add(base);coveredBase.add(base);
+          const h=f.retina,p=h&&pages[h.image];
+          if(!h||!rect(h,p)||h.scale>actor.scale||Math.max(0,h.pivotY-h.h)*h.scale>16)
+            throw Error('Invalid corresponding paper Retina pose '+base);
+          paths.add(h.image);coveredHigh.add(h.image);
+        }
+        if(!Array.isArray(clip.retinaPages)||clip.retinaPages.length!==paths.size||clip.retinaPages.some(p=>!paths.has(p)))
+          throw Error('Incomplete paper Retina clip page set');
+      }
+    if(!Array.isArray(basePagesByActor[name])||basePagesByActor[name].length!==actorPaths.size||basePagesByActor[name].some(p=>!actorPaths.has(p)))
+      throw Error('Incomplete paper base actor page set '+name);
+    for(const dir of ['S','SE','E','NE','N','NW','W','SW']){
+      const f=actor.paperFallback[dir];if(!f||!rect(f,fallbackPages[f.image])||!f.shadow)
+        throw Error('Invalid genuine paper fail-safe '+name+' '+dir);
+      coveredFallback.add(f.image);
+    }
+  }
+  if(coveredBase.size!==Object.keys(basePages).length||coveredHigh.size!==Object.keys(pages).length||coveredFallback.size!==Object.keys(fallbackPages).length||Object.keys(basePagesByActor).length!==Object.keys(actors).length||
+     [...coveredBase].some(p=>coveredHigh.has(p)||coveredFallback.has(p))||[...coveredHigh].some(p=>coveredFallback.has(p)))
+    throw Error('Unexpected orphaned or overlapping paper page catalog');
+  return retina;
+}
+async function fetchPaperBlob(url,expectedBytes=null){
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),20000);
+  try{
+    const response=await fetch(url,{signal:controller.signal});
+    if(!response.ok)throw Error('Paper image HTTP '+response.status);
+    const blob=await response.blob();if(expectedBytes!==null&&blob.size!==expectedBytes)throw Error('Paper image size mismatch');
+    return blob;
+  }finally{clearTimeout(timer);}
+}
+async function decodePaperBlob(blob){
+  if(typeof createImageBitmap==='function'){
+    try{return await createImageBitmap(blob,{premultiplyAlpha:'premultiply'});}catch{}
+  }
+  const objectURL=URL.createObjectURL(blob);
+  try{return await loadImage(objectURL);}finally{URL.revokeObjectURL(objectURL);}
+}
 export async function prepareExploreAssets(map,manifest,base,retry=0){
   // HTTP/mobile image caches can retain a bad partial or mismatched response.
   // The first load always uses the normal versioned art URL; only a failed
@@ -158,7 +233,8 @@ export async function prepareExploreAssets(map,manifest,base,retry=0){
   const load=path=>{const url=new URL(path,base);if(retry>0)url.searchParams.set('exploreRetry',String(retry));return loadImage(url.href);};
   const background=await load(map.art.background);
   const paths=new Set();
-  const actors=manifest.actors??manifest;
+  const actors=manifest.actors??manifest;const paper=validatePaperRetina(actors,manifest.retina);
+  const dynamicPaper=Boolean(paper),paperHigh=dynamicPaper&&(globalThis.devicePixelRatio??1)>=1.5;
   for(const actor of Object.values(actors)){
     for(const animation of Object.values(actor.animations??{})){
       for(const direction of Object.values(animation.directions??{})){
@@ -167,13 +243,31 @@ export async function prepareExploreAssets(map,manifest,base,retry=0){
       }
     }
   }
-  const pending=[...paths],entries=[];let cursor=0;
-  await Promise.all(Array.from({length:Math.min(4,pending.length)},async()=>{while(cursor<pending.length){const path=pending[cursor++];entries.push([path,await load(path)]);}}));
+  // Fetch only mandatory player + entrance-boar base pages at startup.
+  // The remaining species catalog is genuinely optional and uses the same
+  // bounded encoded + decoded lookahead on both desktop and Retina.
+  const bodies=dynamicPaper?paper.basePages:{},initialBase=dynamicPaper?[...paper.basePagesByActor.cultivator,...paper.basePagesByActor.boar]:[];
+  const initialSet=new Set(initialBase);
+  const pending=[...paths].filter(p=>!bodies[p]||initialSet.has(p)).concat(dynamicPaper?Object.keys(paper.fallbackPages):[]),entries=[];let cursor=0;
+  const urlFor=path=>{const u=new URL(path,base);if(retry>0)u.searchParams.set('exploreRetry',String(retry));return u.href;};
+  const encodedBase=dynamicPaper?createPaperEncodedBaseCache(bodies,(path,meta)=>fetchPaperBlob(urlFor(path),meta.encoded),{budget:paper.baseEncodedResidentCapBytes??20*1024**2}):null;
+  encodedBase?.prefer(initialBase);
+  await Promise.all(Array.from({length:Math.min(4,pending.length)},async()=>{while(cursor<pending.length){
+    const path=pending[cursor++];
+    if(bodies[path])await encodedBase.prefetch(path);
+    else entries.push([path,await load(path)]);
+  }}));
   const images=new Map(entries);
-  validateSpriteAssets(actors,images);
+  validateSpriteAssets(actors,images,dynamicPaper?bodies:null);
+  if(dynamicPaper)for(const [path,meta] of Object.entries(paper.fallbackPages)){
+    const im=images.get(path);if(!im||imageW(im)!==meta.w||imageH(im)!==meta.h)throw Error('Invalid decoded paper fail-safe');
+  }
   const occluders=(map.art.occluders??[]).map(o=>cutoutFor(background,o,map)).filter(Boolean);
   const groundShadow=makeGroundShadowMask(map.collisionMask);
-  return {background,images,occluders,actors,groundShadow};
+  const paperBaseEncodedBytes=encodedBase?.stats().totalFetchedEncodedBytes??0;
+  return {background,images,occluders,actors,groundShadow,paper:dynamicPaper?paper:null,paperHigh,paperBaseEncodedBytes,
+    paperEncodedStats:encodedBase?()=>encodedBase.stats():null,preferPaperBase:encodedBase?keys=>encodedBase.prefer(keys):null,
+    loadPaperRetina:dynamicPaper?async(path,meta)=>bodies[path]?encodedBase.use(path,decodePaperBlob):decodePaperBlob(await fetchPaperBlob(urlFor(path),meta.encoded)):null};
 }
 function canvasPainter(ctx,dpr,camera,shadowScratch,ground,clear=true){
   ctx.setTransform(dpr,0,0,dpr,0,0);if(clear)ctx.clearRect(0,0,camera.width,camera.height);
@@ -240,6 +334,7 @@ function glPainter(gl,ground){
   function vertex(x,y,u,v,a){data[length++]=x;data[length++]=y;data[length++]=u;data[length++]=v;data[length++]=a;}
   return {
     prime(images){for(const image of images)texture(image);},
+    release(image){const t=textures.get(image);if(t){flush();gl.deleteTexture(t);textures.delete(image);if(lastTexture===t)lastTexture=null;}},
     begin(camera){
       w=camera.width;h=camera.height;bw=gl.drawingBufferWidth;bh=gl.drawingBufferHeight;length=0;lastTexture=null;lastGroundClip=false;offX=offY=0;
       gl.viewport(0,0,gl.drawingBufferWidth,gl.drawingBufferHeight);gl.clearColor(.14,.22,.16,1);gl.clear(gl.COLOR_BUFFER_BIT);
@@ -530,12 +625,17 @@ export function resolveSpriteFrame(assets,entity,isPlayer,state,previous,present
   // that real terminal pose a final display slot within the unchanged
   // 250ms combat visual window instead of dropping the last painting just
   // as the model changes to idle. No attack/cooldown timing is changed.
-  const authoredStrikePhase=clip.frames[0].phase===undefined?fraction:clamp(fraction/(1-1/Math.max(2,clip.frames.length)),0,1);
+  const attackSpan=Math.max(1,(entity.attackUntilMs??start)-start);
+  // Reserve a full minimum-tier presentation interval (or one quarter of a
+  // genuinely shorter visual window) for the native recovery pose. Dense
+  // 24/30-cel paper strips otherwise lost the last pose at actual 30/60Hz.
+  const recoveryHold=Math.min(attackSpan*.25,Math.max(attackSpan/Math.max(2,clip.frames.length),1000/30));
+  const authoredStrikePhase=clip.frames[0].phase===undefined?fraction:clamp(fraction*attackSpan/Math.max(1,attackSpan-recoveryHold),0,1);
   const index=entity.dead?0:action==='attack'?sampleIllustratedPose(authoredStrikePhase,clip).index:
     action==='idle'?(clip.frames[0].phase===undefined?Math.floor(idlePhase*clip.frames.length)%clip.frames.length:
       sampleIllustratedPose(idlePhase,clip).index):sample.index;
-  const frame=clip.frames[index],image=assets.images.get(frame?.image??clip.image);
-  if(!frame||!image)return previous??null;
+  const frame=clip.frames[index],path=frame?.image??clip.image,image=assets.images.get(path)??assets.paperImage?.(path)??null;
+  if(!frame||(!image&&!assets.paper?.basePages[path]))return previous??null;
   const vector=headingVector(dir),targetOffset={x:-vector.x*sample.offset,y:-vector.y*sample.offset};
   const paintSeconds=previous?clamp((paintNow-previous.paintNow)/1000,0,.1):0;
   const displayOffset=smoothPoseOffset(previous?.displayOffset,targetOffset,paintSeconds);
@@ -545,7 +645,7 @@ export function resolveSpriteFrame(assets,entity,isPlayer,state,previous,present
   const before=clip.frames[index===0?(clip.loop?clip.frames.length-1:0):index-1];
   const weaponVisibility=frame.weaponVisibility??(frame.weapon?'drawn':'occluded');
   const previousDrawn=!['sheathed','occluded'].includes(before.weaponVisibility);
-  return {frame,image,scale:renderScale,labelHeight:actor.displayHeight??64,flip,start,action,dir,gait,gaitPhase,
+  return {frame,image,poseClip:clip,actorKey:key,scale:renderScale,labelHeight:actor.displayHeight??64,flip,start,action,dir,gait,gaitPhase,
     visualDistance,cycleDistance,frameIndex:index,frameCount:clip.frames.length,generation:entity.generation,dead:entity.dead,visualSpeed:entity.visualSpeed,
     projectionView:clip.projectionView??dir,sampleOffsetDistance:sample.offset,displayOffset,targetOffset,paintNow,
     contactCorrectionError:Math.hypot(displayOffset.x-targetOffset.x,displayOffset.y-targetOffset.y),
@@ -638,7 +738,12 @@ export function createExploreRenderer(canvas,overlay,map,assets){
   const ctx=overlay.getContext('2d',{alpha:true,willReadFrequently:false});if(!ctx)throw Error('2D canvas unavailable');
   let gpu=null,kind='canvas2d',disposed=false,quality,dpr=1,cssW=1,cssH=1,nextPaint=-Infinity,gpuVerified=false,hardwareLimit=Infinity,cameraInsets=null;
   const frameStates=new Map(),visualPositions=new Map(),shadowScratch={canvas:null};let presentationClock=null;const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-  let lastSlashGeometry=null,lastHiltGlint=null;
+  let lastSlashGeometry=null,lastHiltGlint=null,lastReadability=null;
+  const inkScratch={},inkNameWidths=new Map();let playerInkLeft=0,playerInkRight=0;
+  for(const a of Object.values(assets.actors.cultivator.animations??{}))for(const clip of Object.values(a.directions??{}))for(const f of clip.frames??[]){
+    const k=assets.actors.cultivator.scale;playerInkLeft=Math.max(playerInkLeft,f.pivotX*k,(f.w-f.pivotX)*k);playerInkRight=Math.max(playerInkRight,f.pivotX*k,(f.w-f.pivotX)*k);
+  }
+  let retinaHeadroom=null,retinaBackingCap=Infinity,retinaBackingChanges=0;
   try{
     const ua=navigator.userAgent??'',gpuQA=new URLSearchParams(location.search).get('gpuQA')==='1';
     const webkitMobile=/iPhone|iPad|iPod/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
@@ -657,6 +762,22 @@ export function createExploreRenderer(canvas,overlay,map,assets){
       gpu.prime([assets.background,...assets.images.values(),...assets.occluders.map(o=>o.image)]);
     }
   }catch{gpu?.dispose();gpu=null;kind='canvas2d';}
+  // Keep a decoded optional high-density paper pool separate from the
+  // immutable fallback atlases. Desktop 1x and old assets never request it.
+  const paperCatalog=assets.paper?{...assets.paper.basePages,...(assets.paperHigh===false?{}:assets.paper.pages)}:null;
+  const paperCache=paperCatalog&&assets.loadPaperRetina?
+    createPaperTierCache(paperCatalog,assets.loadPaperRetina,{budget:assets.paper.poolDecodedBytes,critical:path=>Object.hasOwn(assets.paper.basePages,path),evict:image=>gpu?.release(image)}):null;
+  const renderAssets=paperCache?{...assets,paperImage:path=>paperCache.get(path)}:assets;
+  let paperEmergencyDraws=0;
+  async function warmRetina(){
+    if(!paperCache)return false;
+    const base=[...assets.paper.basePagesByActor.cultivator,...assets.paper.basePagesByActor.boar];
+    if(!await paperCache.warm(base,{timeout:18000}))throw Error('Complete initial paper poses could not decode');
+    if(gpu)try{gpu.prime(base.map(k=>paperCache.get(k)));}catch{gpu.dispose();gpu=null;kind='canvas2d';canvas.style.opacity='0';}
+    if(assets.paperHigh===false)return true;
+    const clip=assets.actors.cultivator.animations.idle.directions.S;
+    return paperCache.warm([...base,...clip.retinaPages],{timeout:4500});
+  }
   // Small reusable display list for hardware-context loss. Keep only
   // the already-rendered geometry, never cloned pixels or game state.
   // The game model may advance after the last paint; loss must replay
@@ -681,7 +802,9 @@ export function createExploreRenderer(canvas,overlay,map,assets){
   if(!gpu)canvas.style.opacity='0';
   function resize(w,h){
     if(w<1||h<1)return;
-    cssW=w;cssH=h;quality=deviceRenderQuality(w,h,{maxTextureSize:hardwareLimit});dpr=quality.dpr;
+    cssW=w;cssH=h;const maxQuality=deviceExploreRenderQuality(w,h,{touch:cameraInsets?.touch??false,maxTextureSize:hardwareLimit});
+    quality=maxQuality.retinaCompact?Object.freeze({...maxQuality,dpr:Math.min(maxQuality.dpr,retinaBackingCap),maximumDpr:maxQuality.dpr,adaptiveBackingChanges:retinaBackingChanges}):maxQuality;
+    dpr=quality.dpr;
     const bw=Math.ceil(w*dpr),bh=Math.ceil(h*dpr);
     let cleared=false;
     if(overlay.width!==bw||overlay.height!==bh){overlay.width=bw;overlay.height=bh;cleared=true;}
@@ -714,6 +837,13 @@ export function createExploreRenderer(canvas,overlay,map,assets){
     // painting an extra frame on high-refresh low-tier hardware.
     const deadline=advancePaintDeadline(nextPaint,now,quality.interactiveHz);
     if(deadline===null)return camera;
+    const headroom=observeExploreRetinaHeadroom(retinaHeadroom,now,quality);retinaHeadroom=headroom.state;
+    if(headroom.cap!==null&&headroom.cap<quality.dpr){
+      retinaBackingCap=Math.min(retinaBackingCap,headroom.cap);retinaBackingChanges++;
+      // Resize and fully redraw the SAME existing world/pose in this call;
+      // no blank intermediate presentation or altered logical camera.
+      resize(cssW,cssH);
+    }
     nextPaint=deadline;
     let painter;
     try{
@@ -736,7 +866,7 @@ export function createExploreRenderer(canvas,overlay,map,assets){
       const entities=[...state.enemies.filter(e=>e.alive).map(e=>visuals.get(e.id)),visualPlayer];
       for(const entity of entities){
         const isPlayer=entity===visualPlayer, id=isPlayer?'player':entity.id;
-        const previous=frameStates.get(id),sprite=resolveSpriteFrame(assets,entity,isPlayer,state,previous,clock.time,now);
+        const previous=frameStates.get(id),sprite=resolveSpriteFrame(renderAssets,entity,isPlayer,state,previous,clock.time,now);
         if(sprite)frameStates.set(id,{...sprite,x:entity.x,y:entity.y});
         if(!visible(entity.x,entity.y))continue;
         // Cast geometry is from exactly the currently displayed original
@@ -744,12 +874,85 @@ export function createExploreRenderer(canvas,overlay,map,assets){
         // and planted contact penumbra. It shares the corrected visible foot
         // origin and cannot advance on its own clock. All cast shadows are
         // painted on the ground before sorted actors/foreground occluders.
-        const sh=sprite?.frame.shadow,rect=sprite&&shadowWorldRect(sprite.frame,sprite.drawX,sprite.drawY);
+        queue.push({depthY:entity.y,type:'actor',entity,isPlayer,sprite,wasRetina:Boolean(previous?.presentedTier==='retina'&&previous?.action===sprite?.action&&previous?.dir===sprite?.dir)});
+      }
+      if(paperCache){
+        const wantHigh=assets.paperHigh!==false&&(quality.dpr*scale)>1.05;
+        const visibleActors=queue.filter(q=>q.sprite).sort((a,b)=>Number(b.isPlayer)-Number(a.isPlayer)||Number(b.wasRetina)-Number(a.wasRetina)||
+          Math.hypot(a.entity.x-visualPlayer.x,a.entity.y-visualPlayer.y)-Math.hypot(b.entity.x-visualPlayer.x,b.entity.y-visualPlayer.y));
+        const required=[],prefetch=[],seen=new Set();let bytes=0;
+        const add=(list,target)=>{
+          const missing=(list??[]).filter(p=>!seen.has(p));
+          const more=missing.reduce((n,p)=>n+paperCatalog[p].w*paperCatalog[p].h*4,0);
+          if(!list?.length||bytes+more>assets.paper.poolDecodedBytes)return false;
+          for(const k of missing){seen.add(k);target.push(k);}bytes+=more;return true;
+        };
+        // Base complete actor working sets are mandatory for currently visible
+        // entities and player. Retained source Blob decode begins before an
+        // arena reaches the visible margin, including timed entrance return.
+        add(assets.paper.basePagesByActor.cultivator,required);
+        for(const q of visibleActors)add(assets.paper.basePagesByActor[q.sprite.actorKey],required);
+        const nearby=pad=>[...new Set(entities.filter(e=>e!==visualPlayer&&visible(e.x,e.y,pad)).map(e=>e.species))];
+        // Anticipate an approaching arena before its sprites are visible.
+        // The farther lookahead also leaves HTTP time, not just decode time.
+        // Far speculative arenas must not displace visible sharp whole clips.
+        const urgent=nearby(440);
+        if(player.dead&&!urgent.includes('boar'))urgent.unshift('boar');
+        for(const name of urgent)add(assets.paper.basePagesByActor[name],required);
+        if(wantHigh){
+          for(const q of visibleActors)if(q.sprite.scale*quality.dpr*scale>1.05)
+            q.retinaWanted=add(q.sprite.poseClip.retinaPages,required);
+        }
+        const dirs=['E','SE','S','SW','W','NW','N','NE'];
+        const playerQueue=visibleActors.find(q=>q.isPlayer);
+        const sp=playerQueue?.sprite,pa=sp&&assets.actors[sp.actorKey],at=sp?dirs.indexOf(sp.dir):-1;
+        const getPlayer=(action,name)=>pa?.animations[action]?.directions[name]?.retinaPages;
+        if(wantHigh&&sp){
+          // Predecode the likely immediate turn/stop/strike before distant
+          // optional species. These are often used on the next real input.
+          for(const n of [dirs[(at+1)%8],dirs[(at+7)%8]])add(getPlayer(sp.action,n),prefetch);
+          add(getPlayer('idle',sp.dir),prefetch);add(getPlayer('attack',sp.dir),prefetch);
+          if(sp.action==='idle'){
+            add(getPlayer('sprint',sp.dir),prefetch);
+            add(getPlayer('sprint',dirs[(at+1)%8]),prefetch);
+          }
+        }
+        for(const name of nearby(950))add(assets.paper.basePagesByActor[name],prefetch);
+        if(!wantHigh)for(const name of ['boar','wolf','tiger'])add(assets.paper.basePagesByActor[name],prefetch);
+        if(wantHigh&&sp){
+          // Typical keyboard/full-stick traversal turns through the SAME
+          // gait. Keep its actual directional clips ready before unrelated
+          // gait variants; no per-frame interpolation or new source poses.
+          const likely=sp.action==='idle'?'sprint':sp.action;
+          for(const off of [2,6,3,5,4])add(getPlayer(likely,dirs[(at+off)%8]),prefetch);
+          for(const k of ['walk','jog','run','sprint'])add(getPlayer(k,sp.dir),prefetch);
+          for(const q of visibleActors)if(!q.isPlayer){
+            const a=assets.actors[q.sprite.actorKey],d=q.sprite.dir;
+            for(const action of ['idle','attack'])add(a.animations[action]?.directions[d]?.retinaPages,prefetch);
+          }
+        }
+        assets.preferPaperBase?.([...required,...prefetch].filter(p=>Object.hasOwn(assets.paper.basePages,p)));
+        paperCache.request(required,prefetch);
+      }
+      // Select each actual body once. The nearest matching original
+      // fail-safe idle can never blank the character if a newly visible
+      // retained Blob unexpectedly has not decoded. Normal QA requires
+      // zero fail-safe presentations. Its own cast follows the exact pose.
+      for(const q of queue){
+        const s=q.sprite;if(!s)continue;
+        const baseImage=paperCache?paperCache.get(s.frame.image):s.image;
+        let variant=paperBodyVariant(s.frame,s.poseClip,baseImage,s.scale,q.retinaWanted?paperCache:null),flip=s.flip,shadowFrame=s.frame;
+        if(!variant.image&&paperCache){
+          const fallback=assets.actors[s.actorKey].paperFallback[s.dir];
+          variant={frame:fallback,image:assets.images.get(fallback.image),scale:fallback.scale,tier:'emergency'};
+          shadowFrame=fallback;flip=fallback.flipX;paperEmergencyDraws++;
+        }
+        q.bodyVariant=variant;q.bodyFlip=flip;
+        const sh=shadowFrame.shadow,rect=shadowWorldRect(shadowFrame,s.drawX,s.drawY);
         if(sh&&rect){
           const image=assets.images.get(sh.image);
-          quad(image,sh.x,sh.y,sh.w,sh.h,rect.x,rect.y,rect.w,rect.h,false,entity.dead ? .35 : 1,true);
+          quad(image,sh.x,sh.y,sh.w,sh.h,rect.x,rect.y,rect.w,rect.h,false,q.entity.dead ? .35 : 1,true);
         }
-        queue.push({depthY:entity.y,type:'actor',entity,isPlayer,sprite});
       }
       for(const o of assets.occluders)if(visible(o.x+o.w/2,o.y+o.h/2,Math.max(o.w,o.h)+100))queue.push({...o,type:'occluder'});
       queue.sort((a,b)=>a.depthY-b.depthY||String(a.entity?.id??a.type).localeCompare(String(b.entity?.id??b.type)));
@@ -757,25 +960,45 @@ export function createExploreRenderer(canvas,overlay,map,assets){
         if(item.type==='occluder'){quad(item.image,0,0,imageW(item.image),imageH(item.image),item.x,item.y,item.w,item.h);continue;}
         const {entity,isPlayer,sprite}=item;
         if(sprite){
-          const {frame,image,flip,scale:s}=sprite;
+          const variant=item.bodyVariant??{frame:sprite.frame,image:sprite.image,scale:sprite.scale,tier:'base'};
+          const {frame,image,scale:s}=variant,flip=item.bodyFlip??sprite.flip;
+          const pose=frameStates.get(entity===visualPlayer?'player':entity.id);
+          if(pose){pose.presentedTier=variant.tier;pose.presentedImage=frame.image;pose.presentedScale=s;}
           const pivotX=flip?frame.w-frame.pivotX:frame.pivotX;
           quad(image,frame.x,frame.y,frame.w,frame.h,sprite.drawX-pivotX*s,sprite.drawY-frame.pivotY*s,frame.w*s,frame.h*s,flip,entity.dead ? .4 : 1,false,true);
-          labels.push({entity,isPlayer,height:sprite.labelHeight});
-        }else labels.push({entity,isPlayer,height:65});
+          const body=screenBodyRect(sprite,variant,flip,camera);item.inkBody=body;item.inkVariant=variant;item.inkFlip=flip;
+          const [anchorX,anchorY]=screen(sprite.drawX,sprite.drawY-sprite.labelHeight),[footX,footY]=screen(sprite.drawX,sprite.drawY);
+          labels.push({entity,isPlayer,body,anchorX,anchorY,footX,footY,name:isPlayer?'You':entity.name??map.zones.find(z=>z.id===entity.zoneId)?.enemyName??entity.species});
+        }
       }
       painter.finish();
       if(gpu&&!gpuVerified){if(!gpu.verifyFirstFrame())throw Error('WebGL first-frame verification failed');gpuVerified=true;}
-      // Tiny foreground UI marks remain readable across terrain and use the
-      // same projected camera as the sprites. No per-monster DOM elements.
-      ctx.setTransform(dpr,0,0,dpr,0,0);
-      ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='600 11px system-ui,sans-serif';
-      for(const {entity,isPlayer,height} of labels){
-        const [x,y]=screen(entity.x,entity.y-height);
-        const ox=x,oy=y-9,label=isPlayer?'You':entity.name??map.zones.find(z=>z.id===entity.zoneId)?.enemyName??entity.species;
-        if(!isPlayer&&entity.id===state.player.targetId){const [fx,fy]=screen(entity.x,entity.y);ctx.strokeStyle='#efcf8c';ctx.lineWidth=1.5;ctx.beginPath();ctx.ellipse(fx,fy,20*scale,7*scale,0,0,Math.PI*2);ctx.stroke();}
-        ctx.fillStyle='#152b21df';ctx.fillRect(ox-22,oy-2,44,5);ctx.fillStyle=isPlayer?'#a5d99a':'#c98667';ctx.fillRect(ox-21,oy-1,42*clamp(entity.hp/entity.maxHp,0,1),3);
-        ctx.strokeStyle='#19301f';ctx.lineWidth=3;ctx.strokeText(label,ox,oy-9);ctx.fillStyle=isPlayer?'#e5f7c2':'#fff2ce';ctx.fillText(label,ox,oy-9);
+      // Actual painter depth remains unchanged. Only the authentic alpha
+      // edge hidden by a later front BEAST receives the tiny ink cue.
+      // No terrain/wall X-ray and no CPU pixel readback.
+      ctx.setTransform(dpr,0,0,dpr,0,0);ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;
+      let contourCandidates=0;
+      const playerIndex=queue.findIndex(q=>q.type==='actor'&&q.isPlayer&&q.inkVariant);
+      if(playerIndex>=0&&!visualPlayer.dead){
+        const q=queue[playerIndex],front=queue.slice(playerIndex+1).flatMap(v=>{
+          if(v.type==='actor'&&!v.isPlayer&&!v.entity.dead&&v.inkVariant)return [{rect:v.inkBody,variant:v.inkVariant,flip:v.inkFlip}];
+          if(v.type==='occluder'){
+            const [x,y]=screen(v.x,v.y);
+            return [{rect:{x,y,w:v.w*scale,h:v.h*scale},variant:{frame:{x:0,y:0,w:imageW(v.image),h:imageH(v.image)},image:v.image},flip:false,scenery:true}];
+          }
+          return [];
+        });
+        const [fx,fy]=screen(q.sprite.drawX,q.sprite.drawY),margin=4;
+        const envelope={x:Math.floor(fx-playerInkLeft*scale-margin),y:Math.floor(fy-PLAYER_VIEW_ENVELOPE.above*scale-margin),w:Math.ceil((playerInkLeft+playerInkRight)*scale+2*margin),h:Math.ceil((PLAYER_VIEW_ENVELOPE.above+PLAYER_VIEW_ENVELOPE.below)*scale+2*margin)};
+        contourCandidates=paintOccludedPlayerInk(ctx,{rect:q.inkBody,variant:q.inkVariant,flip:q.inkFlip},front,inkScratch,envelope,dpr);
       }
+      // Compact, stable prioritization: player + actual target are readable;
+      // otherwise nearby focus gets the name, every other HP stays visible.
+      ctx.font='600 10px system-ui,sans-serif';
+      for(const l of labels){if(!inkNameWidths.has(l.name))inkNameWidths.set(l.name,ctx.measureText(l.name).width);l.nameWidth=inkNameWidths.get(l.name);}
+      const inkPlan=planInkMarks(labels,{width:camera.width,height:camera.height,targetId:state.player.targetId,top:cameraInsets?.top??0,bottom:cameraInsets?.bottom??0,previous:lastReadability});
+      paintInkMarks(ctx,inkPlan,scale);const inkById=new Map(inkPlan.marks.map(m=>[m.id,m]));
+      lastReadability={...inkPlan,contourCandidates,contourPolicy:'source-alpha inner edge over front beasts only; later solid scenery retains depth',scratchMaxPixels:220000,scratchAllocatedPixels:Object.values(inkScratch).reduce((n,v)=>n+v.canvas.width*v.canvas.height,0)};
       lastSlashGeometry=null;lastHiltGlint=null;
       for(const effect of effects){
         const age=clock.time-effect.at;if(age<0||age>950)continue;
@@ -784,7 +1007,7 @@ export function createExploreRenderer(canvas,overlay,map,assets){
           // Match the original damage event. It fades during the unchanged
           // 250ms visual strike window; never re-anchor an expired hit to a
           // subsequent idle pose. The event, cooldown and damage are intact.
-          if(age<250&&playerPose?.attackId===effect.at){
+          if(age<250&&playerPose?.attackId===effect.at&&playerPose.presentedTier!=='emergency'){
             const geometry=weaponSlashGeometry(playerPose,effect.angle??0);
             if(geometry){
               paintWeaponSlash(ctx,geometry,screen,scale,age/250);
@@ -820,23 +1043,27 @@ export function createExploreRenderer(canvas,overlay,map,assets){
             ctx.restore();
           }
         }else{
-          const lift=reduced.matches?15:22+age/22;ctx.font='700 13px system-ui,sans-serif';ctx.strokeStyle='#1b2e21';ctx.fillStyle=effect.kind==='reward'?'#d7ffcf':'#ffedc2';ctx.lineWidth=3;ctx.strokeText(effect.text,x,y-lift);ctx.fillText(effect.text,x,y-lift);
+          // Paid damage/reward values are intact, but lean, separated
+          // floating ink avoids covering a body or repeating huge outlines.
+          const [nx,ny]=inkNumberPosition(effect,age,inkById.get(effect.entityId),[x,y],camera.width,camera.height,cameraInsets?.top??0,reduced.matches);
+          ctx.textAlign='center';ctx.textBaseline='middle';ctx.font=effect.kind==='reward'?'650 11px system-ui,sans-serif':'650 10.5px system-ui,sans-serif';ctx.strokeStyle='#28372c';ctx.fillStyle=effect.kind==='reward'?'#d9e6b5':'#f4dfb4';ctx.lineWidth=2;ctx.strokeText(effect.text,nx,ny);ctx.fillText(effect.text,nx,ny);
         }
       }
       ctx.globalAlpha=1;
       if(gpu)presentedCamera=camera;
+      paperCache?.completePresentation();
     }catch(error){
       if(gpu){gpu.dispose();gpu=null;kind='canvas2d';canvas.style.opacity='0';nextPaint=-Infinity;return render(state,effects,now);}
       throw error;
     }
     return camera;
   }
-  return {resize,render,setCameraInsets(next){if(cameraInsets?.top!==next.top||cameraInsets?.bottom!==next.bottom||cameraInsets?.touch!==next.touch){cameraInsets={...next};nextPaint=-Infinity;}},get kind(){return kind},get quality(){return quality},get poseViews(){
+  return {resize,render,warmRetina,get paperTier(){return paperCache?{...paperCache.stats(),baseEncodedBytes:assets.paperBaseEncodedBytes,encodedSource:assets.paperEncodedStats?.()??null,staticFallbackDecodedBytes:assets.paper.fallbackDecodedBytes,emergencyDraws:paperEmergencyDraws}:null},setCameraInsets(next){if(cameraInsets?.top!==next.top||cameraInsets?.bottom!==next.bottom||cameraInsets?.touch!==next.touch){cameraInsets={...next};nextPaint=-Infinity;}},get kind(){return kind},get quality(){return quality},get readability(){return lastReadability},get poseViews(){
     // Read-only real presentation diagnostics, not a way to alter game state.
-    return Object.fromEntries([...frameStates.entries()].map(([id,v])=>[id,{action:v.action,direction:v.dir,phase:v.gaitPhase,frameIndex:v.frameIndex,frameCount:v.frameCount,locomoting:v.locomoting,image:v.frame?.image??v.image?.src??null,visualX:v.drawX,visualY:v.drawY,attackVisual:v.attackVisual}]));
+    return Object.fromEntries([...frameStates.entries()].map(([id,v])=>[id,{action:v.action,direction:v.dir,phase:v.gaitPhase,frameIndex:v.frameIndex,frameCount:v.frameCount,locomoting:v.locomoting,image:v.presentedImage??v.frame?.image??v.image?.src??null,presentedTier:v.presentedTier??'base',presentedTexelsPerWorld:1/(v.presentedScale??v.scale),visualX:v.drawX,visualY:v.drawY,attackVisual:v.attackVisual}]));
   },get gait(){
     const v=frameStates.get('player');
     return v?{action:v.action,direction:v.dir,gait:v.gait,attackVisual:v.attackVisual,attackDirection:v.attackDir,travelDirection:v.travelDir,attackId:v.attackId,weapon:v.weapon,weaponVisibility:v.weaponVisibility,weaponGrip:v.weaponGrip,slash:lastSlashGeometry,hiltGlint:lastHiltGlint,phase:v.gaitPhase,cycleDistance:v.cycleDistance,distance:v.visualDistance,
-      frameIndex:v.frameIndex,frameCount:v.frameCount,speed:v.visualSpeed,visualX:v.drawX,visualY:v.drawY,smoothX:v.x,smoothY:v.y,projectionView:v.projectionView,sampleOffsetDistance:v.sampleOffsetDistance,flipX:v.flip,contactCorrectionError:v.contactCorrectionError,displayOffsetX:v.displayOffset?.x,displayOffsetY:v.displayOffset?.y,locomoting:v.locomoting,labelHeight:v.labelHeight,presentationMs:presentationClock?.time}:null;
-  },dispose(){disposed=true;presentedCamera=null;presentedQuads.length=0;gpu?.dispose();gpu=null;canvas.removeEventListener('webglcontextlost',lost);canvas.style.opacity='';frameStates.clear();visualPositions.clear();ctx.clearRect(0,0,overlay.width,overlay.height);}};
+      frameIndex:v.frameIndex,frameCount:v.frameCount,speed:v.visualSpeed,visualX:v.drawX,visualY:v.drawY,smoothX:v.x,smoothY:v.y,projectionView:v.projectionView,sampleOffsetDistance:v.sampleOffsetDistance,flipX:v.flip,contactCorrectionError:v.contactCorrectionError,displayOffsetX:v.displayOffset?.x,displayOffsetY:v.displayOffset?.y,locomoting:v.locomoting,labelHeight:v.labelHeight,presentedTier:v.presentedTier??'base',presentedImage:v.presentedImage??v.frame?.image,presentedTexelsPerWorld:1/(v.presentedScale??v.scale),presentationMs:presentationClock?.time}:null;
+  },dispose(){disposed=true;presentedCamera=null;presentedQuads.length=0;paperCache?.dispose();gpu?.dispose();gpu=null;canvas.removeEventListener('webglcontextlost',lost);canvas.style.opacity='';frameStates.clear();visualPositions.clear();ctx.clearRect(0,0,overlay.width,overlay.height);}};
 }

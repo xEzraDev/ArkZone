@@ -18,6 +18,11 @@ def main():
     m=p.load_manifest(root);r=read(doc/'explore-painted-source-receipts.json');s=read(doc/'explore-shadow-contact-inputs.json')['poses']
     assert r['schema']=='arkzone.painted-source-receipts/1' and set(m['actors'])==set(p.ACTORS)
     assert m['provenance']['paintedVersion']==4
+    grade_defs=r.get('presentationGrades',{});assert grade_defs==m['provenance'].get('presentationGrades',{})
+    grade_audit=p.load_module(root/'scripts/explore/verify-paper-wolf-grade.py','independent_paper_grade') if grade_defs else None
+    if m['provenance'].get('paperRigVersion'):
+        cast.DENSITY=float(m['provenance']['shadows']['density'])
+        assert .375<=cast.DENSITY<=.55
     body_jobs={};shadow_jobs={};canon=set();direction_refs=set();sequences={};frames={};all_body=0;all_cast=0
     raw_cache={};motion_report={};contacts_report={}
     source_alpha_cache=tempfile.TemporaryDirectory(prefix='independent-native-casts-',dir=root/'node_modules') if args.sources else None
@@ -104,13 +109,22 @@ def main():
             file=pub/page['path'];atlas_blob=file.read_bytes();assert atlas_blob[8:16]==b'WEBPVP8L' and sha(atlas_blob)==page['sha256'] and page['sha256'][:12] in file.stem
             im=np.asarray(Image.open(io.BytesIO(atlas_blob)).convert('RGBA'))
             assert im.shape==(page['h'],page['w'],4) and sha(im.tobytes())==page['rgbaSha256']
-            own=np.zeros(im.shape[:2],bool);items=jobs[page['path']];assert len(items)==page['frames']
+            own=np.zeros(im.shape[:2],bool);items=jobs[page['path']];seen_rects={}
+            exact_duplicates_allowed=kind=='shadow' and bool(m['provenance'].get('paperRigVersion'))
+            if not exact_duplicates_allowed:assert len(items)==page['frames']
             for item in items:
                 k,f,fr=item[:3];x,y,w,h=[f[q] for q in ('x','y','w','h')]
                 assert x>=2 and y>=2 and x+w+2<=im.shape[1] and y+h+2<=im.shape[0]
-                assert not own[y-2:y+h+2,x-2:x+w+2].any(),('overlap',k)
-                own[y:y+h,x:x+w]=True;cell=im[y:y+h,x:x+w]
+                cell=im[y:y+h,x:x+w]
                 expected=fr['bodyRgbaSha256'] if kind=='body' else fr['casts'][item[3]]['rgbaSha256']
+                rr=(x,y,w,h);signature=(expected,f['pivotX'],f['pivotY'])
+                if rr in seen_rects:
+                    assert exact_duplicates_allowed and signature==seen_rects[rr],('Nonidentical overlapping role pose',k)
+                else:
+                    assert not own[y-2:y+h+2,x-2:x+w+2].any(),('overlap',k)
+                    own[y:y+h,x:x+w]=True;seen_rects[rr]=signature
+                # Every directional source is still regenerated independently
+                # below even if two exact quantized RGBA/root casts share storage.
                 assert sha(cell.tobytes())==expected,('packed RGBA changed',k)
                 for e in (im[y-2:y,x-2:x+w+2,3],im[y+h:y+h+2,x-2:x+w+2,3],im[y:y+h,x-2:x,3],im[y:y+h,x+w:x+w+2,3]):assert not e.any()
                 assert cell[:,:,3].max()>=(210 if kind=='body' else 8)
@@ -126,6 +140,9 @@ def main():
                         path=p.safe(args.sources.resolve()/name,fr['nativeFile']);native,bb,raw,digest,cleanup=p.raw_png(path)
                         assert sha(raw)==fr['sourceSha256'] and digest==fr['sourceRgbaSha256'] and sha(native.tobytes())==fr['normalizedSourceRgbaSha256'] and cleanup==fr['weakAlphaCleanup'] and p.component_summary(native)==fr['materialConnectivity']
                         recreated,pv,crop=p.read_cell(native,bb,fr['sourceToRuntimeFactor'],fr['nativeGroundRoot'])
+                        if name in grade_defs:
+                            assert sha(recreated.tobytes())==fr['originalUngradedRgbaSha256']['body']
+                            recreated=grade_audit.graded_independently(recreated,grade_defs[name])
                         assert np.array_equal(np.asarray(recreated),cell) and list(crop)==fr['runtimeCrop'] and np.allclose(pv,[f['pivotX'],f['pivotY']])
                         # Reuse only independently decoded, verified original
                         # source alpha -- never the importer's rendered cast.
@@ -149,10 +166,17 @@ def main():
                         original,meta,metrics=cast.render_shadow(alpha,px,py,fr['sourceWorldScale'],planted,name)
                         arr=np.asarray(original).copy();arr[arr[:,:,3]==0,:3]=0
                         assert np.array_equal(arr,cell) and meta['pivotX']==f['pivotX'] and meta['pivotY']==f['pivotY']
+            assert len(seen_rects)==page['frames']
             assert not im[~own,3].any(),('unowned alpha in atlas',page['path'])
             decoded+=im.shape[0]*im.shape[1]*4;bytes_encoded+=len(atlas_blob)
             print('Independent exact atlas page checked',kind,page['path'],len(items),'cells',len(atlas_blob),'encoded bytes',file=sys.stderr,flush=True)
-        assert decoded<= (80 if kind=='body' else 20)*1024**2 and bytes_encoded<=(20 if kind=='body' else 3)*1024**2
+        assert decoded<= (80 if kind=='body' else 20)*1024**2
+        if kind=='body' and m.get('retina',{}).get('baseEncodedResidentCapBytes') is not None:
+            t=m['retina'];actor_encoded={n:sum((pub/path).stat().st_size for path in paths) for n,paths in t['basePagesByActor'].items()}
+            optional=max((pub/path).stat().st_size for path in t['pages']);startup=actor_encoded['cultivator']+actor_encoded['boar'];active=actor_encoded['cultivator']+max(actor_encoded[n] for n in ('boar','wolf','tiger'))
+            assert t['baseEncodedResidentCapBytes']+optional==20*1024**2 and active<=t['baseEncodedResidentCapBytes']
+            assert startup==t['baseStartupEncodedBytes'] and active==t['maxSingleArenaBaseEncodedBytes'] and optional==t['maxOptionalPageEncodedBytes'] and sum(actor_encoded.values())==bytes_encoded
+        else:assert bytes_encoded<=(20 if kind=='body' else 3)*1024**2
         assert r['memory'][kind]=={'bytesDecoded':decoded,'bytesEncoded':bytes_encoded,'pages':len(receipts)},(kind,r['memory'][kind],decoded,bytes_encoded,len(receipts))
         page_reports[kind]={'allPackedTexels':decoded//4,'roleFrameTexels':total,'pages':len(receipts),'transferBytes':bytes_encoded}
     if source_alpha_cache:source_alpha_cache.cleanup()

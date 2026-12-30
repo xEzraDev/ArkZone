@@ -80,6 +80,15 @@ class PaintedContract(unittest.TestCase):
         den,tries=p.select_densities(cells,configs,max_quality=q)
         self.assertLessEqual(tries[-1]['qualityPercent'],q)
         self.assertTrue(all(0<v*.35<=1 for v in den.values()))
+    def test_hidden_grip_actual_visible_sheath_tip_remains_source_evidence_only(self):
+        image=Image.new('RGBA',(40,40));ImageDraw.Draw(image).rectangle((12,15,28,35),fill=(33,77,100,255))
+        f={'file':'native-north.png','weaponVisibility':'occluded','weapon':None,
+           'weaponOcclusion':{'visibleGrip':None,'tip':[24,31],'reason':'actual native sheath tip remains visible'}}
+        self.assertIsNone(p.count_weapon(f,(20,35),image,'cultivator'))
+        f['weaponOcclusion']['tip']=[2,2]
+        with self.assertRaises(AssertionError):p.count_weapon(f,(20,35),image,'cultivator')
+        f['weaponOcclusion']['tip']=[24,31];f['weaponOcclusion']['reason']='guessed hidden blade'
+        with self.assertRaises(AssertionError):p.count_weapon(f,(20,35),image,'cultivator')
     def test_exact_author_alias_and_mixed_provenance_do_not_relabel_source(self):
         self.assertEqual(p.canonical_frame_method('direct-painted-2d'),'direct-illustration')
         self.assertEqual(p.combined_source_method(['direct-illustration','articulated-painted-2d']),'mixed-painted-2d')
@@ -154,5 +163,60 @@ class PaintedContract(unittest.TestCase):
             self.assertAlmostEqual(mixed_frames[0]['shadow']['pivotY'],mixed_frames[2]['shadow']['pivotY'],delta=1.0)
             self.assertEqual(new['actors']['cultivator']['animations']['attack']['directions']['SE']['frames'][0]['weaponVisibility'],'occluded')
             self.assertIsNone(new['actors']['cultivator']['animations']['attack']['directions']['SE']['frames'][0]['weapon'])
+            for file,expected in originals.items():self.assertEqual(p.sha(file.read_bytes()),expected)
+    def test_complete_paper_native_dual_tier_and_exact_cast_dedup_checkpoint(self):
+        # Explicit synthetic contract fixture, never a released illustration.
+        # High-detail native source grid remains untouched and the complete
+        # lossless same-root/timing tier is reproducibly cache-addressed.
+        with tempfile.TemporaryDirectory() as td:
+            r=Path(td);repo=r/'fixture-repo';sources=r/'native';cache=r/'exact-private-cache'
+            for d in ['src/explore','scripts/explore','public/art/explore','documentation','node_modules']:(repo/d).mkdir(parents=True)
+            shutil.copyfile(ROOT/'src/explore/sprites.mjs',repo/'src/explore/sprites.mjs')
+            shutil.copyfile(ROOT/'scripts/explore/generate-sprite-shadows.py',repo/'scripts/explore/generate-sprite-shadows.py')
+            originals={}
+            for name in p.ACTORS:
+                ar=sources/name;ar.mkdir(parents=True);motions={}
+                (ar/'paper-rig.json').write_text(json.dumps({'schema':'synthetic-fixture-only','method':'2D contract test'}))
+                for action in p.MOTIONS:
+                    fs=[];folder=ar/action/'SE';folder.mkdir(parents=True);n=3 if action=='attack' else 2
+                    for i in range(n):
+                        a=np.zeros((400,340,4),dtype='uint8')
+                        # Same true alpha/root shape for all cels, but different
+                        # color; the directional shadow can be losslessly
+                        # deduplicated while each native body stays separate.
+                        a[28:348,88:250]=[70+20*i,125,170,255];a[100:190,60:100]=[110,110,150,255]
+                        file=folder/f'{i:03}.png';Image.fromarray(a).save(file);originals[file]=p.sha(file.read_bytes())
+                        fr={'file':file.relative_to(ar).as_posix(),'phase':i/(n-1 if action=='attack' else n),'pivot':[180,344],
+                            'contacts':[{'foot':'R' if name=='cultivator' else 'RF','marker':'sole','active':True,'x':200,'y':342}]}
+                        if name=='cultivator':
+                            fr['weaponVisibility']='drawn' if action=='attack' and i==1 else 'sheathed'
+                            fr['weapon']={'grip':[138,198],'tip':[229,260]}
+                        fs.append(fr)
+                    clip={'fps':30,'loop':action!='attack','frames':fs}
+                    motions[action]={'directions':{'SE':clip,'SW':{'mirrorOf':'SE','flipX':True}}}
+                (ar/'manifest.json').write_text(json.dumps({'schema':'arkzone.painted-poses/1','actor':name,'referenceHeightPx':320,
+                  'sourceMethod':'articulated-painted-2d','motions':motions}),encoding='utf8')
+            with patch.object(p,'DIRS',('SE','SW')),patch.object(p,'MINIMUM',dict.fromkeys(p.MOTIONS,2)),contextlib.redirect_stdout(io.StringIO()):
+                p.build(repo,sources,paper=True,paper_cache=cache)
+            receipt=p.j(repo/'documentation/explore-painted-source-receipts.json');new=p.load_manifest(repo)
+            self.assertEqual(receipt['actualBodyCells'],52);self.assertEqual(receipt['actualDirectionalShadowCells'],104)
+            self.assertEqual(sum(q['frames'] for q in receipt['paperRetinaPages']),52)
+            self.assertEqual(sum(q['frames'] for q in receipt['paperFallbackPages']),4)
+            self.assertLess(sum(q['frames'] for q in receipt['shadowPages']),104)
+            detail=new['retina'];self.assertEqual(detail['fallbackDecodedBytes']+detail['poolDecodedBytes'],80*1024**2)
+            for name,a in new['actors'].items():
+                self.assertEqual(a['paperRigVersion'],1)
+                for motion,an in a['animations'].items():
+                    c=an['directions']['SE'];flip=an['directions']['SW']
+                    self.assertEqual(c['retinaPages'],flip['retinaPages'])
+                    f0,f1=c['frames'][:2]
+                    self.assertEqual(f0['shadow'],f1['shadow'])
+                    self.assertNotEqual(f0['retina'],f1['retina'])
+                    self.assertEqual(f0['retina'],flip['frames'][0]['retina'])
+            before={f.name:p.sha(f.read_bytes()) for f in (repo/'public/art/explore').glob('*.webp')}
+            with patch.object(p,'DIRS',('SE','SW')),patch.object(p,'MINIMUM',dict.fromkeys(p.MOTIONS,2)),contextlib.redirect_stdout(io.StringIO()) as out:
+                p.build(repo,sources,paper=True,paper_cache=cache)
+            self.assertIn('Reused exact verified native paper clip',out.getvalue())
+            self.assertEqual(before,{f.name:p.sha(f.read_bytes()) for f in (repo/'public/art/explore').glob('*.webp')})
             for file,expected in originals.items():self.assertEqual(p.sha(file.read_bytes()),expected)
 if __name__=='__main__':unittest.main()

@@ -51,7 +51,7 @@ test('all final directly illustrated pose shadows are present, aligned and direc
     assert.ok(actor.shadowVersion);
     for(const animation of Object.values(actor.animations)){
       for(const clip of Object.values(animation.directions))for(const f of clip.frames){
-        assert.ok(f.shadow?.image?.startsWith('art/explore/explore-shadow-v3-'));
+        assert.ok(f.shadow?.image?.startsWith(actor.paperRigVersion?'art/explore/explore-shadow-v5-paper-':'art/explore/explore-shadow-v3-'));
         const rect=shadowWorldRect(f,100,200);
         assert.ok(rect.w>0&&rect.h>0);
         assert.ok(Math.abs(rect.x+f.shadow.pivotX*f.shadow.scale-100)<1e-9);

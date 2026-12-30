@@ -82,7 +82,7 @@ def raw_png(path):
         rgba=im.convert('RGBA')
     raw_sha=sha(rgba.tobytes());a=np.asarray(rgba).copy()
     alpha=a[:,:,3]
-    # Generated transparent sheets can have unsupported alpha=1–3 haze all
+    # Generated transparent sheets can have unsupported alpha=1Ã¢â‚¬â€œ3 haze all
     # the way to their frame borders. Remove only that near-invisible residue
     # farther than three native pixels from any alpha>=4 material support.
     # Real thin contour alpha and antialiased edge coverage are preserved.
@@ -164,6 +164,8 @@ def paths_in(manifest):
                 for f in c['frames']:
                     s.add(f.get('image',c.get('image')))
                     if f.get('shadow'):s.add(f['shadow']['image'])
+                    if f.get('retina'):s.add(f['retina']['image'])
+    s.update(manifest.get('retina',{}).get('fallbackPages',{}).keys())
     assert None not in s
     return s
 def fps_for(actor,action,clip,n):
@@ -198,9 +200,19 @@ def count_weapon(fr,pivot,rgba,name):
         assert w is None,('Occluded blade may not carry invented visible endpoints',fr.get('file'))
         evidence=fr.get('weaponOcclusion')
         if evidence is not None:
-            assert isinstance(evidence,dict) and evidence.get('tip') is None
-            g=evidence.get('visibleGrip')
+            assert isinstance(evidence,dict)
+            g=evidence.get('visibleGrip');tip=evidence.get('tip')
             if g is not None:assert len(g)==2 and all(math.isfinite(float(v)) for v in g) and 0<=g[0]<=rgba.width and 0<=g[1]<=rgba.height
+            if tip is not None:
+                # Truthful painted sheath-tip evidence can remain while the
+                # grip and actual blade are concealed. Never reinterpret it as
+                # an exposed blade, invent a grip, or create a sword arc.
+                assert g is None and 'sheath tip' in str(evidence.get('reason','')).lower(),('Occluded source declared an unsupported blade endpoint',fr.get('file'))
+                assert len(tip)==2 and all(math.isfinite(float(v)) for v in tip)
+                x,y=map(float,tip);assert 0<=x<rgba.width and 0<=y<rgba.height
+                l=max(0,math.floor(x)-4);t=max(0,math.floor(y)-4);r=min(rgba.width,math.floor(x)+5);b=min(rgba.height,math.floor(y)+5)
+                a=np.asarray(rgba.getchannel('A').crop((l,t,r,b)));ys,xs=np.nonzero(a>=16)
+                assert len(xs)>0 and float(np.min(np.hypot(xs+l+.5-x,ys+t+.5-y)))<=4,('Occluded sheath tip lacks actual native painted evidence',fr.get('file'),tip)
         return None
     assert w and set(w)>={'grip','tip'},('No native painted sword endpoints',fr.get('file'))
     if 'sheathed' in w:assert w['sheathed']==(visibility=='sheathed'),('Painted weapon source visibility contradiction',fr.get('file'))
@@ -236,7 +248,7 @@ def canonical_frame_method(label):
 def combined_source_method(methods):
     methods=set(methods);assert methods and methods<={'direct-illustration','articulated-painted-2d','mixed-painted-2d'}
     return next(iter(methods)) if len(methods)==1 else 'mixed-painted-2d'
-def collect_sources(sources,base,actor_names=ACTORS):
+def collect_sources(sources,base,actor_names=ACTORS,*,partial=False,heading_subset=None):
     collected={};all_cells={};configs={}
     for name in actor_names:
         ar=safe(sources,name);mp=ar/'manifest.json';m=j(mp)
@@ -252,7 +264,9 @@ def collect_sources(sources,base,actor_names=ACTORS):
         configs[name]={'sourceManifestSha256':sha(mp.read_bytes()),'masterScale':ms,'referenceHeightPx':ref,'nativeSourceRoot':name,'sourceMethod':method,'sourceMethodDeclared':method_declared,'sourceMethodNote':m.get('sourceMethodNote','')}
         clips={}
         for act,an in actions.items():
-            ds=an['directions'];assert set(ds)==set(DIRS),(name,act,'missing direction')
+            ds=an['directions'];assert heading_subset is None or partial
+            if heading_subset is not None:ds={d:c for d,c in ds.items() if d in heading_subset}
+            assert (bool(ds) and set(ds)<=set(DIRS) if partial else set(ds)==set(DIRS)),(name,act,'missing direction')
             clips[act]={}
             for d,raw in ds.items():
                 if raw.get('mirrorOf'):
@@ -291,9 +305,12 @@ def collect_sources(sources,base,actor_names=ACTORS):
                 for k in frame_keys:all_cells[k]['sourceMethod']=source_method
                 if name=='cultivator' and act=='attack':assert any(all_cells[k]['weaponVisibility']=='drawn' and all_cells[k]['weapon'] and .15<=all_cells[k]['phase']<=.85 for k in frame_keys),('No genuinely visible main sword strike',name,act,d)
                 clips[act][d]={'frames':frame_keys,'fps':fps_for(name,act,raw,n),'loop':raw['loop'],'flipX':False,'cycleGroundNativePx':raw.get('cycleGroundNativePx'),'cycleGroundWorldPx':raw.get('cycleGroundWorldPx'),'baseGait':raw.get('baseGait'),'nativeToReferenceScale':clip_factor,'clipWorldScale':clip_world_scale,'nativeSourcePlates':raw.get('nativeSourcePlates'),'nativeScaleBasis':raw.get('nativeScaleBasis','Original reference grid; no change'),'sourceMethod':source_method,'sourceMethodDeclared':clip_method_declared,'sourceMethodNote':raw.get('sourceMethodNote','')}
-        se=clips['idle']['SE'];assert not se.get('mirrorOf')
-        first=all_cells[se['frames'][0]];height=(first['rawBounds'][3]-first['rawBounds'][1])*first['nativeToReferenceScale']
-        assert abs(height/ref-1)<=.08,('Reference height must be the approved full SE idle silhouette, not source canvas',name,ref,height)
+        # Only private offline clip precompilation is allowed partial input.
+        # Every full release always rechecks the actual approved SE reference.
+        if not partial or 'SE' in clips['idle']:
+            se=clips['idle']['SE'];assert not se.get('mirrorOf')
+            first=all_cells[se['frames'][0]];height=(first['rawBounds'][3]-first['rawBounds'][1])*first['nativeToReferenceScale']
+            assert abs(height/ref-1)<=.08,('Reference height must be the approved full SE idle silhouette, not source canvas',name,ref,height)
         for act,ds in clips.items():
             if act in OPTIONAL:
                 for d in DIRS:
@@ -313,6 +330,7 @@ def collect_sources(sources,base,actor_names=ACTORS):
                 if not clip.get('mirrorOf'):source_methods.add(clip['sourceMethod'])
         configs[name]['sourceMethod']=combined_source_method(source_methods)
         collected[name]=clips
+        print('Verified native source actor',name,sum(c['actor']==name for c in all_cells.values()),'true cels',flush=True)
     return collected,all_cells,configs
 def predicted_dims(c,f):
     l,t,r,b=c['rawBounds'];px,py=c['pivot']
@@ -344,8 +362,8 @@ def lower_body_quality(q,decoded,encoded):
     # Strictly smaller common grid for a failed exact encoded-byte budget.
     ratio=min((80*1024**2)/max(1,decoded),(20*1024**2)/max(1,encoded),1)
     return min(q-1,math.floor(q*math.sqrt(ratio)*.998))
-def encode(items,kind,output,prefix):
-    limit=2048 if kind=='body' else 1024
+def encode(items,kind,output,prefix,page_limit=None):
+    limit=page_limit or (2048 if kind=='body' else 1024)
     pages,links=assign_rects(items,limit);report=[]
     for p in pages:
         im=Image.new('RGBA',(p['usedX'],p['usedY']));mask=Image.new('1',im.size)
@@ -392,46 +410,347 @@ def choose_cycle(spec,keys,cells,dir,ms,old,flip=False):
         else:cycle=old;method='explicit fallback to previous world stride; insufficient stable source support measurements'
     assert math.isfinite(cycle) and cycle>0 and old*.35<=cycle<=old*3,('Implausible painted stride',dir,cycle,old)
     return cycle,method,support_metrics(keys,cells,dir,ms,cycle,flip)
-def build(repo,sources,density=None):
+PAPER_BODY_CAP=80*1024**2
+PAPER_BASE_TARGET=44*1024**2
+PAPER_HIGH_DENSITY=2.6
+def paper_base_densities(cells,cap=None,max_quality=100):
+    # Full physical-pose coverage is non-negotiable. Retain >=1 texel per
+    # logical world pixel for ordinary screens; reserve as much as possible
+    # for native Retina clip residency. Never enlarge the source or silently
+    # omit intermediate/attack poses to fit an arbitrary count.
+    native={n:min(1/c['effectiveMasterScale'] for c in cells.values() if c['actor']==n) for n in ACTORS}
+    attempts=[];targets=[cap] if cap is not None else [60,68,76,80]
+    for mb in targets:
+        for q in range(max_quality,73,-1):
+            densities={n:min(native[n],max(.97,(1.30 if n=='cultivator' else 1.20)*q/100)) for n in ACTORS}
+            assert min(densities.values())>=.97
+            use={}
+            for name in ACTORS:
+                items={}
+                for k,c in cells.items():
+                    if c['actor']!=name:continue
+                    w,h=predicted_dims(c,densities[name]*c['effectiveMasterScale'])
+                    items[k]={'w':w,'h':h,'px':0,'py':0}
+                pages,_=assign_rects(items,2048)
+                use[name]=sum(x['usedX']*x['usedY']*4 for x in pages)
+            attempts.append({'qualityPercent':q,'targetBaseMiB':mb,'estimatedRgbaBytesByActor':use,'estimatedRgbaBytes':sum(use.values()),'runtimeTexelsPerLogicalPixel':densities})
+            if sum(use.values())<=mb*1024**2 and use['cultivator']+max(use[n] for n in ACTORS if n!='cultivator')<=61*1024**2:
+                return densities,attempts,mb
+    raise ValueError('All native paper poses cannot fit near-native world density and bounded one-arena residency; no silent degradation')
+def verify_paper_sources(sources,cells,configs):
+    evidence={}
+    for name in ACTORS:
+        root=safe(sources,name)
+        # Source artist interchange can use one global rig JSON or multiple
+        # heading-specific deterministic mesh/transform JSON files.
+        rigs=set(p for pat in ('paper-rig.json','rig.json','rig-action.json','*paper-rig*.json') for p in root.rglob(pat))
+        # The canonical multi-author player source includes original actual 2D
+        # rig JSONs under a normalized receipt directory, not renamed poses.
+        rigs.update((root/'rig-receipts').glob('*.json'))
+        rigpaths=sorted(rigs)
+        assert rigpaths,('Missing genuine original paper layer rig data',name)
+        assert configs[name]['sourceMethod']=='articulated-painted-2d',('Paper source must disclose actual stable 2D articulation',name,configs[name]['sourceMethod'])
+        records={c['nativePath']:c for c in cells.values() if c['actor']==name}
+        for k,c in cells.items():
+            if c['actor']!=name:continue
+            m=c['materialConnectivity']
+            assert m['allSecondaryMaterialPixels']==0,('Detached alpha16 native paper material',k,m)
+        evidence[name]={'nativeRigFiles':[{'path':p.relative_to(root).as_posix(),'sha256':sha(p.read_bytes())} for p in rigpaths],
+                        'nativeCompositeCount':len(records),'sourceMethod':configs[name]['sourceMethod']}
+        rig_ledger=root/'rig-JSON-receipts.json'
+        if rig_ledger.exists():
+            declared=j(rig_ledger)
+            assert {x['file'] for x in declared}=={f.relative_to(root).as_posix() for f in rigpaths}
+            for x in declared:
+                f=safe(root,x['file']);assert f.stat().st_size==x['bytes'] and sha(f.read_bytes())==x['exactSHA256'],x['file']
+            evidence[name]['canonicalRigReceiptSha256']=sha(rig_ledger.read_bytes())
+        ledger=root/'native-receipts.json'
+        if ledger.exists():
+            receipt=j(ledger)
+            assert receipt['sourceNativeCount']==len(records) and receipt['exactSourceFileBytesPreserved'] and not receipt['missingClips']
+            rr=receipt['receipts'];assert len(rr)==len({x['file'] for x in rr})==len(records)
+            assert {x['file'] for x in rr}==set(records)
+            for x in rr:
+                c=records[x['file']];assert x['nativeSHA256']==c['sourceSha256'] and list(x['nativeSize'])==list(c['rawSize']),x['file']
+            evidence[name]['canonicalNativeReceiptSha256']=sha(ledger.read_bytes())
+    return evidence
+def encode_paper_retina(plan,cells,stage,publish,pool_bytes,cache=None,actor_names=ACTORS):
+    # One high-density page family per whole original clip. Draw-ready cache
+    # keeps only complete active clips; no whole-catalog RGBA residency.
+    # The optional offline checkpoint is content-addressed by exact native
+    # SHA/scale/ground roots and the actual sampled/packing implementation.
+    # Reuse only after independently decoding and checking every cached
+    # page and crop receipt. This speeds the complete final assembly without
+    # trusting a provisional source or publishing any interim asset.
+    import inspect,shutil
+    revision=sha((repr((PAPER_HIGH_DENSITY,GAP,np.__version__,Image.__version__))+
+                  ''.join(inspect.getsource(fn) for fn in (lerp_area,tier,raw_png,read_cell,assign_rects,encode))).encode())
+    hi={};pages=[]
+    if cache is not None:cache=Path(cache).resolve();cache.mkdir(parents=True,exist_ok=True)
+    for name in actor_names:
+        native_cap=min(1/c['effectiveMasterScale'] for c in cells.values() if c['actor']==name)
+        den=min(PAPER_HIGH_DENSITY,native_cap)
+        assert den>=2.4,('Native paper source too low for true Retina tier',name,den)
+        for act,ds in plan[name].items():
+            for d,clip in ds.items():
+                if clip.get('mirrorOf'):continue
+                keys=clip['frames'];prefix=f'explore-{name}-paper-retina-{act}-{d}'
+                fingerprint=sha(json.dumps({'revision':revision,'actor':name,'action':act,'direction':d,'density':den,
+                    'frames':[{k:{q:cells[k][q] for q in ('sourceSha256','sourceRgbaSha256','normalizedSourceRgbaSha256','effectiveMasterScale','pivot','nativePath')}} for k in keys]},
+                    sort_keys=True,separators=(',',':')).encode())
+                folder=(cache/(name+'-'+act+'-'+d+'-'+fingerprint)) if cache is not None else None
+                checkpoint=folder/'verified-clip.json' if folder else None
+                if checkpoint is not None and checkpoint.exists():
+                    old=j(checkpoint);assert old['fingerprint']==fingerprint
+                    meta=old['frames'];recs=old['pages'];assert set(meta)==set(keys)
+                    for rec in recs:
+                        local=safe(folder,Path(rec['path']).name);blob=local.read_bytes()
+                        assert len(blob)==rec['encoded'] and sha(blob)==rec['sha256'] and blob[8:16]==b'WEBPVP8L'
+                        im=Image.open(io.BytesIO(blob)).convert('RGBA');assert im.size==(rec['w'],rec['h']) and sha(im.tobytes())==rec['rgbaSha256']
+                        for k,v in meta.items():
+                            fr=v['frame']
+                            if fr['image']!=rec['path']:continue
+                            x,y,w,h=[fr[q] for q in ('x','y','w','h')]
+                            assert sha(im.crop((x,y,x+w,y+h)).tobytes())==v['receipt']['retinaRgbaSha256'],k
+                        shutil.copyfile(local,publish/local.name)
+                    assert {v['frame']['image'] for v in meta.values()}=={q['path'] for q in recs}
+                    used=sum(q['w']*q['h']*4 for q in recs);assert used<=pool_bytes
+                    hi.update(meta);pages.extend(recs)
+                    print('Reused exact verified native paper clip',name,act,d,len(keys),round(used/2**20,2),'MiB decoded',flush=True)
+                    continue
+                items={};meta={}
+                for k in keys:
+                    c=cells[k]
+                    im,bb,raw,original_sha,cleanup=raw_png(c['source']);assert sha(raw)==c['sourceSha256'] and original_sha==c['sourceRgbaSha256']
+                    f=den*c['effectiveMasterScale'];cell,pv,crop=read_cell(im,bb,f,c['pivot'])
+                    data=cell.tobytes();fp=stage/('paper-retina-'+k.replace(':','-')+'.rgba');fp.write_bytes(data)
+                    items[k]={'w':cell.width,'h':cell.height,'px':pv[0],'py':pv[1],'digest':sha(data),'tmp':fp}
+                    meta[k]={'sourceToRetinaFactor':f,'runtimeRetinaCrop':list(crop),'retinaRgbaSha256':sha(data),'retinaDensity':den}
+                links,recs=encode(items,'body',publish,prefix,page_limit=1024)
+                used=sum(r['w']*r['h']*4 for r in recs)
+                assert used<=pool_bytes,('One exact Retina clip exceeds bounded resident pool',name,act,d,used,pool_bytes)
+                result={k:{'frame':{**r,'scale':1/den},'receipt':meta[k]} for k,r in links.items()}
+                hi.update(result);pages.extend(recs)
+                if folder:
+                    folder.mkdir(parents=True,exist_ok=True)
+                    for rec in recs:
+                        f=publish/Path(rec['path']).name
+                        shutil.copyfile(f,folder/f.name);assert sha((folder/f.name).read_bytes())==rec['sha256']
+                    write_json(checkpoint,{'fingerprint':fingerprint,'frames':result,'pages':recs})
+                for it in items.values():it['tmp'].unlink()
+                print('Exact high-density paper clip',name,act,d,len(links),round(used/2**20,2),'MiB decoded',flush=True)
+    return hi,pages
+def native_paper_cast_alpha(c,k,source_alpha):
+    af,asz,px,py,digest=source_alpha[k];native_alpha=af.read_bytes();assert sha(native_alpha)==digest
+    return Image.frombytes('L',asz,native_alpha),px,py,digest
+
+def paper_cast_geometry(c,k,source_alpha,flip):
+    alpha,px,py,digest=native_paper_cast_alpha(c,k,source_alpha)
+    if flip:alpha=alpha.transpose(Image.Transpose.FLIP_LEFT_RIGHT);px=alpha.width-px
+    planted=[((-1 if flip else 1)*p['x'],p['y']) for p in c['contacts'] if p['active']]
+    return alpha,px,py,digest,planted
+
+def paper_shadow_density(plan,cells,cast,source_alpha):
+    # Full rectangle projection with broad safe margins substantially
+    # overestimates actual trimmed source-derived soft ground casts. Measure
+    # actual representative first/middle frames of EVERY real heading/clip,
+    # with exact native alpha and actual contacts, preserving all phases in the
+    # final pass. Select a single global density; only actual final packing is
+    # the budget acceptance gate (never silently omit shadow phases).
+    attempts=[]
+    for density in (.425,.40,.375):
+        cast.DENSITY=density;items={};sampled=0
+        for name in ACTORS:
+            for action,ds in plan[name].items():
+                for d,spec in ds.items():
+                    orig=ds[spec.get('mirrorOf',d)];flip=bool(spec.get('mirrorOf'));keys=orig['frames']
+                    dims=[]
+                    for i in (0,len(keys)//2):
+                        k=keys[i];c=cells[k]
+                        alpha,px,py,_,planted=paper_cast_geometry(c,k,source_alpha,flip)
+                        tile,_,_=cast.render_shadow(alpha,px,py,c['effectiveMasterScale'],planted,name)
+                        dims.append(tile.size);sampled+=1
+                    for i,k in enumerate(keys):
+                        W,H=dims[0 if i<len(keys)//2 else 1]
+                        items[f'{name}:{action}:{d}:{i}']={'w':W,'h':H,'px':0,'py':0}
+        pages,_=assign_rects(items,1024);usage=sum(p['usedX']*p['usedY']*4 for p in pages)
+        attempts.append({'density':density,'representativeNativeProjectedCasts':sampled,'estimatedDecodedBytes':usage,'directions':len(items)})
+        print('Paper soft cast exact representative preflight',density,round(usage/2**20,2),'MiB',flush=True)
+        if usage<=21.5*1024**2 or density==.375:return density,attempts
+    raise AssertionError('unreachable')
+
+def compile_paper_casts(plan,cells,source_alpha,cast,stage,publish,start_density,cache=None,actor_names=ACTORS,precompile_only=False):
+    # Exact shadow bytes are a separate offline pass. If the complete
+    # actual crop area is larger than its estimate, rebuild only this
+    # soft ground-cast tier from original native alpha at the next global
+    # world density; never lower body art or omit a cast.
+    import inspect,shutil
+    version=sha((repr((cast.SHEAR,cast.FLATTEN,cast.CAST_MARGIN,cast.PAD,cast.SUPERSAMPLE,cast.TINT,np.__version__,Image.__version__))+
+                 inspect.getsource(cast.render_shadow)).encode())
+    if cache is not None:cache=Path(cache).resolve();cache.mkdir(parents=True,exist_ok=True)
+    candidates=[q for q in (.55,.50,.475,.45,.425,.40,.375) if q<=start_density]
+    attempts=[]
+    for density in candidates:
+        cast.DENSITY=density;shadow={};metrics_by_key={}
+        for name in actor_names:
+            for action,ds in plan[name].items():
+                for d,spec in ds.items():
+                    orig=ds[spec.get('mirrorOf',d)];flip=bool(spec.get('mirrorOf'))
+                    for i,k in enumerate(orig['frames']):
+                        c=cells[k];ck=f'{name}:{action}:{d}:{i}';scale=c['effectiveMasterScale']
+                        alpha,px,py,ad,planted=paper_cast_geometry(c,k,source_alpha,flip)
+                        identity=sha(json.dumps([version,density,name,ad,px,py,scale,flip,planted],separators=(',',':')).encode())
+                        item=cache/(identity+'.json') if cache else None
+                        fp=stage/('shadow-'+ck.replace(':','-')+'.rgba')
+                        if item and item.exists():
+                            old=j(item);data=item.with_suffix('.rgba').read_bytes()
+                            assert len(data)==old['w']*old['h']*4 and sha(data)==old['rgbaSha256']
+                            metadata=old;metrics=old['metrics']
+                        else:
+                            tile,metadata,metrics=cast.render_shadow(alpha,px,py,scale,planted,name)
+                            arr=np.asarray(tile).copy();arr[arr[:,:,3]==0,:3]=0;data=arr.tobytes()
+                            if item:
+                                item.with_suffix('.rgba').write_bytes(data)
+                                write_json(item,{'w':tile.width,'h':tile.height,'pivotX':metadata['pivotX'],'pivotY':metadata['pivotY'],'rgbaSha256':sha(data),'metrics':metrics})
+                        fp.write_bytes(data);digest=sha(data)
+                        shadow[ck]={'w':metadata['w'],'h':metadata['h'],'px':metadata['pivotX'],'py':metadata['pivotY'],'digest':digest,'tmp':fp}
+                        metrics_by_key[ck]={'rgbaSha256':digest,'w':metadata['w'],'h':metadata['h'],'pivotX':metadata['pivotX'],'pivotY':metadata['pivotY'],'metrics':metrics}
+                print('Exact native paper directional casts',density,name,action,flush=True)
+        # Identical quantized RGBA plus identical ground-root tile is genuinely
+        # the same shadow. Reuse those atlas rectangles, retaining EVERY exact
+        # independent source-pose/direction mapping and receipt.
+        unique={};identity_to_key={};aliases={}
+        for ck,item in shadow.items():
+            signature=(item['digest'],item['w'],item['h'],item['px'],item['py'])
+            master=identity_to_key.get(signature)
+            if master is None:identity_to_key[signature]=ck;master=ck;unique[ck]=item
+            aliases[ck]=master
+        pos,pages=encode(unique,'shadow',publish,'explore-shadow-v5-paper')
+        decoded=sum(q['w']*q['h']*4 for q in pages);encoded=sum(q['encoded'] for q in pages)
+        attempts.append({'density':density,'exactDirectionalCells':len(shadow),'uniqueExactRgbaRootCells':len(unique),'actualDecodedBytes':decoded,'actualEncodedBytes':encoded})
+        print('Complete actual exact paper cast atlas',attempts[-1],flush=True)
+        if precompile_only or (decoded<=20*1024**2 and encoded<=3*1024**2):
+            return shadow,{ck:pos[master] for ck,master in aliases.items()},pages,metrics_by_key,attempts
+        for page in pages:
+            f=safe(publish,Path(page['path']).name)
+            assert sha(f.read_bytes())==page['sha256'];f.unlink()
+        for item in shadow.values():item['tmp'].unlink()
+    raise ValueError(('Complete actual native cast atlas cannot fit unchanged 20MiB/3MiB budget at allowed soft-cast density; no missing frames',attempts))
+def build(repo,sources,density=None,paper=False,paper_cache=None):
     base=load_manifest(repo);old_paths=paths_in(base)
-    plan,cells,configs=collect_sources(sources,base);densities,preflight=select_densities(cells,configs,density)
+    if paper:
+        # Native source validation is actor-independent; the two-worker
+        # bounded offline build avoids serial rescans on four-core hosts.
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            verified=list(pool.map(lambda n:collect_sources(sources,base,(n,)),ACTORS))
+        plan={};cells={};configs={}
+        for pp,cc,cf in verified:plan.update(pp);cells.update(cc);configs.update(cf)
+    else:plan,cells,configs=collect_sources(sources,base)
+    if paper:
+        assert density is None,'Paper tier density is source- and budget-derived'
+        rig_evidence=verify_paper_sources(sources,cells,configs)
+        densities,preflight,paper_base_mb=paper_base_densities(cells)
+    else:densities,preflight=select_densities(cells,configs,density)
     cast=load_module(repo/'scripts/explore/generate-sprite-shadows.py','painted_cast_projector')
-    out=repo/'public/art/explore';receipt={'schema':'arkzone.painted-source-receipts/1','sourceBasis':'735df4cf998acf84fe7d906e011fc72ee0d6e57e','actors':configs,'decodedBudgetPreflight':preflight,'frames':{},'bodyPages':[],'shadowPages':[],'contactMetrics':{}}
+    out=repo/'public/art/explore';receipt={'schema':'arkzone.painted-source-receipts/1','sourceBasis':'10bb412970a04d1ac7b5e1bb4f10be782c73ac0b' if paper else '735df4cf998acf84fe7d906e011fc72ee0d6e57e','actors':configs,'decodedBudgetPreflight':preflight,'frames':{},'bodyPages':[],'shadowPages':[],'contactMetrics':{}}
     with tempfile.TemporaryDirectory(prefix='painted-intake-',dir=repo/'node_modules') as tmp:
-        stage=Path(tmp);publish=stage/'publish';publish.mkdir();body={};shadow={};body_cells={}
+        stage=Path(tmp);publish=stage/'publish';publish.mkdir();body={};shadow={};body_cells={};source_alpha={}
         receipt['bodyDensityAttempts']=[]
         while True:
             body={};receipt['frames']={};receipt['bodyPages']=[]
             for name in ACTORS:
                 den=densities[name];configs[name]['runtimeDensity']=den;configs[name]['worldScale']=1/den
                 body_items={}
-                for key,c in cells.items():
-                    if c['actor']!=name:continue
+                def prepare_native_color(pair):
+                    key,c=pair
                     f=den*c['effectiveMasterScale'];raw,bb,blob,original_sha,cleanup=raw_png(c['source']);assert sha(blob)==c['sourceSha256'] and original_sha==c['sourceRgbaSha256']
                     tex,pv,crop=read_cell(raw,bb,f,c['pivot'])
                     data=tex.tobytes();fp=stage/(key.replace(':','-')+'.rgba');fp.write_bytes(data)
                     body_items[key]={'w':tex.width,'h':tex.height,'px':pv[0],'py':pv[1],'digest':sha(data),'tmp':fp}
+                    if paper:
+                        l,t,r0,b=bb;p0,p1=c['pivot'];l=min(l,math.floor(p0));t=min(t,math.floor(p1));r0=max(r0,math.floor(p0)+1);b=max(b,math.floor(p1)+1)
+                        alpha=raw.getchannel('A').crop((l,t,r0,b));native_alpha=alpha.tobytes()
+                        af=stage/('paper-native-alpha-'+key.replace(':','-')+'.bin');af.write_bytes(native_alpha)
+                        source_alpha[key]=(af,alpha.size,p0-l,p1-t,sha(native_alpha))
+
                     receipt['frames'][key]={'nativeFile':c['nativePath'],'sourceSha256':c['sourceSha256'],'sourceRgbaSha256':c['sourceRgbaSha256'],'normalizedSourceRgbaSha256':c['normalizedSourceRgbaSha256'],'weakAlphaCleanup':c['weakAlphaCleanup'],'materialConnectivity':c['materialConnectivity'],'rawSize':c['rawSize'],'rawBounds':c['rawBounds'],'nativeTransparentGroundPaddingBottom':c['nativeTransparentGroundPaddingBottom'],'nativeGroundRoot':c['pivot'],'sourceMethod':c['sourceMethod'],'frameSourceMethod':c['frameSourceMethod'],'frameSourceMethodDeclared':c['frameSourceMethodDeclared'],'frameProvenance':c['frameProvenance'],'nativeToReferenceScale':c['nativeToReferenceScale'],'nativeClipToReferenceScale':c['nativeClipToReferenceScale'],'nativeSourcePlate':c['nativeSourcePlate'],'nativePlateScaleToClip':c['nativePlateScaleToClip'],'sourceWorldScale':c['effectiveMasterScale'],'sourceToRuntimeFactor':f,'nativeContacts':c['contacts'],'nativeWeapon':c['weapon'],'weaponVisibility':c['weaponVisibility'],'sourceWeaponVisibility':c['sourceWeaponVisibility'],'nativeWeaponOcclusion':c['weaponOcclusion'],'runtimeCrop':crop,'bodyRgbaSha256':sha(data),'phase':c['phase'],'casts':{}}
-                pos,pg=encode(body_items,'body',publish,f'explore-{name}-v4paint')
+                    return key
+                work=[(k,c) for k,c in cells.items() if c['actor']==name]
+                if paper:
+                    with ThreadPoolExecutor(max_workers=2) as pool:list(pool.map(prepare_native_color,work))
+                else:
+                    for pair in work:prepare_native_color(pair)
+                body_items={k:body_items[k] for k,_ in work}
+                receipt['frames']={k:receipt['frames'][k] for k in cells if k in receipt['frames']}
+                pos,pg=encode(body_items,'body',publish,f'explore-{name}-v5paper' if paper else f'explore-{name}-v4paint')
                 body.update(pos);receipt['bodyPages'].extend(pg);print('Verified painted native color cells',name,len(pos),flush=True)
             rb=sum(pg['w']*pg['h']*4 for pg in receipt['bodyPages']);eb=sum(pg['encoded'] for pg in receipt['bodyPages'])
             q=preflight[-1]['qualityPercent']
             receipt['bodyDensityAttempts'].append({'qualityPercent':q,'density':dict(densities),'decodedBytes':rb,'encodedBytes':eb})
-            if rb<=80*1024**2 and eb<=20*1024**2:break
+            active_actor_bytes={}
+            if paper:
+                active_actor_bytes={n:sum(pg['w']*pg['h']*4 for pg in receipt['bodyPages'] if pg['path'].startswith('art/explore/explore-'+n+'-v5paper-')) for n in ACTORS}
+                active_encoded={n:sum(pg['encoded'] for pg in receipt['bodyPages'] if pg['path'].startswith('art/explore/explore-'+n+'-v5paper-')) for n in ACTORS}
+                receipt['bodyDensityAttempts'][-1].update(decodedBytesByActor=active_actor_bytes,encodedBytesByActor=active_encoded,mandatoryStartupEncodedBytes=active_encoded['cultivator']+active_encoded['boar'],maxSingleArenaEncodedBytes=active_encoded['cultivator']+max(active_encoded[n] for n in ACTORS if n!='cultivator'))
+            headroom_ok=not paper or active_actor_bytes['cultivator']+max(active_actor_bytes[n] for n in ACTORS if n!='cultivator')<=61*1024**2
+            encoded_ok=(active_encoded['cultivator']+max(active_encoded[n] for n in ACTORS if n!='cultivator')<=20*1024**2) if paper else eb<=20*1024**2
+            if rb<=80*1024**2 and encoded_ok and headroom_ok:break
             assert density is None,('Explicit native density exceeded unchanged exact body budget',rb,eb)
-            nq=lower_body_quality(q,rb,eb)
-            assert nq>=61,('No adequate native grid within fixed body budget',rb,eb)
+            nq=lower_body_quality(q,rb,eb if not paper else min(eb,20*1024**2))
+            if paper:
+                # Keep the unchanged near-native base floor and complete high
+                # 2.6 tier. Exact actual encoding, not an estimate, decides
+                # the minimum necessary uniform re-tier from original source.
+                if q>74:nq=max(74,nq)
+                if q<=74:raise ValueError(('All actual near-native paper base frames exceed fixed decoded/encoded/active-arena budgets',rb,eb,active_actor_bytes))
+                assert nq<q
+            else:assert nq>=61,('No adequate native grid within fixed body budget',rb,eb)
             print('Exact body budget exceeded; retiering directly from original native masters',q,'->',nq,rb,eb,flush=True)
             for page in receipt['bodyPages']:
                 f=safe(publish,Path(page['path']).name)
                 assert f.suffix=='.webp' and sha(f.read_bytes())==page['sha256']
                 f.unlink()
-            densities,more=select_densities(cells,configs,density,max_quality=nq);preflight.extend(more)
+            if paper:densities,more,paper_base_mb=paper_base_densities(cells,max_quality=nq)
+            else:densities,more=select_densities(cells,configs,density,max_quality=nq)
+            preflight.extend(more)
+        hi={};highpages=[];fallback_pos={};fallback_pages=[];pool_bytes=0
+        if paper:
+            assert rb<=PAPER_BODY_CAP
+            # Small never-evicted fail-safe: one real corresponding idle
+            # source per true native direction, not a generated placeholder.
+            # It is used only if the retained compressed base cannot decode
+            # before a newly visible species. Normal gameplay must show
+            # every actual evaluated paper pose with zero emergency draws.
+            emergency={}
+            for name in ACTORS:
+                for d,clip in plan[name]['idle'].items():
+                    if clip.get('mirrorOf'):continue
+                    k=clip['frames'][0];r=body[k];fp=stage/(k.replace(':','-')+'.rgba');digest=receipt['frames'][k]['bodyRgbaSha256']
+                    assert sha(fp.read_bytes())==digest
+                    emergency[k]={'w':r['w'],'h':r['h'],'px':r['pivotX'],'py':r['pivotY'],'digest':digest,'tmp':fp}
+            fallback_pos,fallback_pages=encode(emergency,'body',publish,'explore-paper-fallback',page_limit=1024)
+            fallback_bytes=sum(p['w']*p['h']*4 for p in fallback_pages)
+            assert fallback_bytes<=3*1024**2
+            pool_bytes=PAPER_BODY_CAP-fallback_bytes
+            hi,highpages=encode_paper_retina(plan,cells,stage,publish,pool_bytes,cache=paper_cache)
+            receipt['paperFallbackPages']=fallback_pages
+            for k,v in hi.items():receipt['frames'][k].update(v['receipt'])
+            receipt['paperRigSources']=rig_evidence
+            receipt['paperRetinaPages']=highpages
+        if paper:
+            cast.DENSITY,paper_shadow_preflight=paper_shadow_density(plan,cells,cast,source_alpha)
+            receipt['paperShadowDensityPreflight']=paper_shadow_preflight
+            cast_cache=Path(paper_cache).resolve().parent/'compiled-soft-casts' if paper_cache is not None else None
+            shadow,sl,pg,paper_cast_metrics,cast_attempts=compile_paper_casts(plan,cells,source_alpha,cast,stage,publish,cast.DENSITY,cache=cast_cache)
+            receipt['paperShadowExactPackingAttempts']=cast_attempts
+            receipt['shadowPages']=pg
         actors={};side={'schema':'arkzone.shadow-contact-inputs/1','coordinates':'native runtime source-cell offsets, unmirrored, relative to ground pivot; genuine painted contacts, not calibrated 3D joints','poses':{}}
         for name in ACTORS:
             den=densities[name];worldscale=1/den
             a={'scale':worldscale,'displayHeight':LABEL[name],'sourceMethod':configs[name]['sourceMethod'],'paintedVersion':4,'directionPolicy':'Native original painted whole-body 2D poses; direct drawing or disclosed painted articulation; explicit mirrored aliases only','shadowVersion':4,'animations':{}}
             if name=='cultivator':a['paintedMotionVersion']=1;a['movingStrikeVersion']=1 if any(x in plan[name] for x in OPTIONAL) else 0
+            if paper:a['paperRigVersion']=1
             actors[name]=a
             for act,ds in plan[name].items():
                 a['animations'][act]={'directions':{}}
@@ -443,7 +762,14 @@ def build(repo,sources,density=None):
                     if act in OPTIONAL:clip['baseGait']=act.replace('strike','')
                     if act not in ('idle','attack'):
                         base_action=act.replace('strike','');old=float(base['actors'][name]['animations'][base_action]['directions'][d]['cycleGroundPixels'])
-                        cycle,method,metrics=choose_cycle(sourceclip,keys,cells,d,ms,old,flip)
+                        if paper and sourceclip.get('cycleGroundNativePx') is not None:
+                            # Author native contacts and stride are the same
+                            # projected grid; apply historical in-game body
+                            # target uniformly, not a different artist label.
+                            cycle=float(sourceclip['cycleGroundNativePx'])*ms
+                            assert math.isfinite(cycle) and cycle>0 and old*.25<=cycle<=old*4,('Implausible source paper stride',name,act,d,cycle,old)
+                            method='exact paper native projected stride at preserved world scale';metrics=support_metrics(keys,cells,d,ms,cycle,flip)
+                        else:cycle,method,metrics=choose_cycle(sourceclip,keys,cells,d,ms,old,flip)
                         if act in OPTIONAL:
                             baseline=a['animations'][base_action]['directions'][d]
                             cycle=baseline['cycleGroundPixels'];method='phase-matched to authored base gait';metrics=support_metrics(keys,cells,d,ms,cycle,flip)
@@ -451,6 +777,7 @@ def build(repo,sources,density=None):
                         receipt['contactMetrics'][f'{name}:{act}:{d}']=metrics
                     for i,k in enumerate(keys):
                         c=cells[k];sample_ms=c['effectiveMasterScale'];f=den*sample_ms;r=body[k];item={**r,'phase':c['phase']}
+                        if paper:item['retina']=hi[k]['frame']
                         if c['nativeSourcePlate'] is not None:item['nativeSourcePlate']=c['nativeSourcePlate']
                         if name=='cultivator':
                             item['weaponVisibility']=c['weaponVisibility']
@@ -460,44 +787,81 @@ def build(repo,sources,density=None):
                         # Ground contact record uses the same source-grid pivot as
                         # the body atlas. Actual cast uses the uncompressed source
                         # alpha silhouette, with the same fixed world light.
-                        ck=f'{name}:{act}:{d}:{i}';raw,bb,blob,original_sha,cleanup=raw_png(c['source']);assert sha(blob)==c['sourceSha256'] and original_sha==c['sourceRgbaSha256']
-                        l,t,r0,b=bb;p0,p1=c['pivot'];l=min(l,math.floor(p0));t=min(t,math.floor(p1));r0=max(r0,math.floor(p0)+1);b=max(b,math.floor(p1)+1)
-                        alpha=raw.getchannel('A').crop((l,t,r0,b));px,py=p0-l,p1-t
-                        planted=[((-1 if flip else 1)*p['x'],p['y']) for p in c['contacts'] if p['active']]
-                        if flip:alpha=alpha.transpose(Image.Transpose.FLIP_LEFT_RIGHT);px=alpha.width-px
-                        tile,metadata,metrics=cast.render_shadow(alpha,px,py,sample_ms,planted,name)
-                        arr=np.asarray(tile).copy();arr[arr[:,:,3]==0,:3]=0;data=arr.tobytes()
-                        fp=stage/('shadow-'+ck.replace(':','-')+'.rgba');fp.write_bytes(data)
-                        shadow[ck]={'w':tile.width,'h':tile.height,'px':metadata['pivotX'],'py':metadata['pivotY'],'digest':sha(data),'tmp':fp}
-                        receipt['frames'][k]['casts'][d]={'rgbaSha256':sha(data),'w':tile.width,'h':tile.height,'pivotX':metadata['pivotX'],'pivotY':metadata['pivotY'],'metrics':metrics}
+                        ck=f'{name}:{act}:{d}:{i}'
+                        if paper:
+                            receipt['frames'][k]['casts'][d]=paper_cast_metrics[ck]
+                        else:
+                            raw,bb,blob,original_sha,cleanup=raw_png(c['source']);assert sha(blob)==c['sourceSha256'] and original_sha==c['sourceRgbaSha256']
+                            l,t,r0,b=bb;p0,p1=c['pivot'];l=min(l,math.floor(p0));t=min(t,math.floor(p1));r0=max(r0,math.floor(p0)+1);b=max(b,math.floor(p1)+1)
+                            alpha=raw.getchannel('A').crop((l,t,r0,b));px,py=p0-l,p1-t
+                            planted=[((-1 if flip else 1)*p['x'],p['y']) for p in c['contacts'] if p['active']]
+                            if flip:alpha=alpha.transpose(Image.Transpose.FLIP_LEFT_RIGHT);px=alpha.width-px
+                            tile,metadata,metrics=cast.render_shadow(alpha,px,py,sample_ms,planted,name)
+                            arr=np.asarray(tile).copy();arr[arr[:,:,3]==0,:3]=0;data=arr.tobytes()
+                            fp=stage/('shadow-'+ck.replace(':','-')+'.rgba');fp.write_bytes(data)
+                            shadow[ck]={'w':tile.width,'h':tile.height,'px':metadata['pivotX'],'py':metadata['pivotY'],'digest':sha(data),'tmp':fp}
+                            receipt['frames'][k]['casts'][d]={'rgbaSha256':sha(data),'w':tile.width,'h':tile.height,'pivotX':metadata['pivotX'],'pivotY':metadata['pivotY'],'metrics':metrics}
                         controls=[{**p,'x':p['x']*f,'y':p['y']*f} for p in c['contacts']]
                         side['poses'][ck]={'source':[item['image'],item['x'],item['y'],item['w'],item['h'],item['pivotX'],item['pivotY'],flip,worldscale],
                                            'controls':{'contacts':controls},'caster':'actual painted source silhouette and active ground marks'}
                         item['_shadowKey']=ck;clip['frames'].append(item)
+                    if paper:clip['retinaPages']=sorted(set(f['retina']['image'] for f in clip['frames']))
                     clip['image']=clip['frames'][0]['image'];a['animations'][act]['directions'][d]=clip
                 print('Verified painted directional cast cells',name,act,flush=True)
-        sl,pg=encode(shadow,'shadow',publish,'explore-shadow-v3-painted');receipt['shadowPages']=pg
+        if not paper:sl,pg=encode(shadow,'shadow',publish,'explore-shadow-v3-painted');receipt['shadowPages']=pg
         for a in actors.values():
             for an in a['animations'].values():
                 for c in an['directions'].values():
                     for f in c['frames']:f['shadow']={**sl[f.pop('_shadowKey')],'scale':1/cast.DENSITY}
+        if paper:
+            for name,a in actors.items():
+                a['paperFallback']={}
+                for d,clip in plan[name]['idle'].items():
+                    original=plan[name]['idle'][clip.get('mirrorOf',d)]
+                    k=original['frames'][0]
+                    f=a['animations']['idle']['directions'][d]['frames'][0]
+                    a['paperFallback'][d]={**fallback_pos[k],'scale':a['scale'],'shadow':f['shadow'],'sourceKey':k,'flipX':bool(clip.get('mirrorOf'))}
+
         memory={}
         for kind,pages in [('body',receipt['bodyPages']),('shadow',receipt['shadowPages'])]:
             rb=sum(p['w']*p['h']*4 for p in pages);eb=sum(p['encoded'] for p in pages)
-            assert rb<=(80 if kind=='body' else 20)*1024**2 and eb<=(20 if kind=='body' else 3)*1024**2,(kind,'Original fixed texture budget',rb,eb)
+            assert rb<=(80 if kind=='body' else 20)*1024**2 and (paper and kind=='body' or eb<=(20 if kind=='body' else 3)*1024**2),(kind,'Original fixed resident texture budget',rb,eb)
             memory[kind]={'bytesDecoded':rb,'bytesEncoded':eb,'pages':len(pages)}
         receipt['memory']=memory;receipt['actualBodyCells']=len(body);receipt['actualDirectionalShadowCells']=len(shadow)
         manifest={**base,'actors':actors}
+        if paper:
+            catalog=lambda pages:{p['path']:{k:p[k] for k in ('w','h','encoded','sha256')} for p in pages}
+            base_pages=catalog(receipt['bodyPages'])
+            by_actor={name:sorted({f['image'] for an in a['animations'].values() for c in an['directions'].values() for f in c['frames']}) for name,a in actors.items()}
+            assert set().union(*map(set,by_actor.values()))==set(base_pages)
+            # A complete optional catalog may exceed the former all-at-once
+            # startup transfer cap. Actual mandatory player+one arena bytes
+            # and compressed retained/reserved working set remain bounded.
+            # One optional encoded high-page request shares the same 20MiB.
+            max_optional_encoded=max(p['encoded'] for p in highpages)
+            base_encoded_cap=20*1024**2-max_optional_encoded
+            actor_encoded={n:sum(base_pages[p]['encoded'] for p in pages) for n,pages in by_actor.items()}
+            mandatory_encoded=actor_encoded['cultivator']+actor_encoded['boar']
+            max_active_encoded=actor_encoded['cultivator']+max(actor_encoded[n] for n in ACTORS if n!='cultivator')
+            assert mandatory_encoded<=base_encoded_cap and max_active_encoded<=base_encoded_cap,('Bounded base compressed active transfer',actor_encoded,base_encoded_cap)
+            manifest['retina']={'density':PAPER_HIGH_DENSITY,'baseEncodedResidentCapBytes':base_encoded_cap,'baseStartupEncodedBytes':mandatory_encoded,'maxSingleArenaBaseEncodedBytes':max_active_encoded,'maxOptionalPageEncodedBytes':max_optional_encoded,'baseDecodedBytes':memory['body']['bytesDecoded'],'fallbackDecodedBytes':fallback_bytes,'poolDecodedBytes':pool_bytes,'basePages':base_pages,'basePagesByActor':by_actor,'fallbackPages':catalog(fallback_pages),'pages':catalog(highpages)}
+            assert fallback_bytes+pool_bytes==PAPER_BODY_CAP
+            receipt['paperRetinaMemory']={'fullBaseCatalogDecodedBytes':memory['body']['bytesDecoded'],'baseCatalogEncodedBytes':memory['body']['bytesEncoded'],'baseStartupEncodedBytes':mandatory_encoded,'maxSingleArenaBaseEncodedBytes':max_active_encoded,'baseEncodedResidentCapBytes':base_encoded_cap,'maxOptionalPageEncodedBytes':max_optional_encoded,'compressedActiveCapBytes':20*1024**2,'staticFallbackDecodedBytes':fallback_bytes,'poolDecodedBytes':pool_bytes,'maxResidentBodyDecodedBytes':PAPER_BODY_CAP,'retinaCatalogDecodedBytes':sum(p['w']*p['h']*4 for p in highpages),'retinaCatalogEncodedBytes':sum(p['encoded'] for p in highpages),'retinaCatalogPages':len(highpages),'residency':'All devices fetch verified player/entrance species base at entry, then lazy fetch and retain bounded encoded active-species via lookahead. Retina adds complete sharp clips; ordinary desktop base only. Same decoded cap and true native idle fail-safe.'}
+        else:manifest.pop('retina',None)
         manifest['provenance']={**base.get('provenance',{}),'art':'Original painted 2D complete body poses. Direct illustration and/or disclosed articulated original painted material; no 3D. Explicit mirrored variants only where declared.','actorSourceMethods':{n:configs[n]['sourceMethod'] for n in ACTORS},
                                 'paintedVersion':4,'runtimeTier':'common actor world scale, uniform premultiplied linear-light footprint and exact lossless VP8L',
                                 'shadows':{'version':4,'projection':'Actual native painted silhouette projected under fixed upper-left light with painted ground contacts; directional independent cast, offline', 'density':cast.DENSITY,'frames':len(shadow),'pages':len(pg)}}
-        for page in receipt['bodyPages']+receipt['shadowPages']:
+        # A fresh native compile is always ungraded. The optional approved
+        # post-filter presentation regrade is a separate reproducible pass.
+        manifest['provenance'].pop('presentationGrades',None)
+        if paper:manifest['provenance'].update({'paperRigVersion':1,'art':'Stable original illustrated rice-paper material, genuine deterministic 2D layer/mesh articulation; same native composites packed at faithful base and optional Retina texel densities, no redraw or 3D.'})
+        for page in receipt['bodyPages']+receipt['shadowPages']+highpages+fallback_pages:
             f=publish/Path(page['path']).name;assert sha(f.read_bytes())==page['sha256']
         # The previous candidate remains byte-identical until every body,
         # shadow, receipt and budget has been checked. Retire only the exact
         # previous runtime references, never unrelated art or private sources.
         newpaths=paths_in(manifest)
-        for pg in receipt['bodyPages']+receipt['shadowPages']:
+        for pg in receipt['bodyPages']+receipt['shadowPages']+highpages+fallback_pages:
             f=publish/Path(pg['path']).name;f.replace(out/f.name)
         write_json(repo/'documentation/explore-painted-source-receipts.json',receipt);write_json(repo/'documentation/explore-shadow-contact-inputs.json',side)
         (repo/'src/explore/sprites.mjs').write_text('// Generated original painted 2D ArkZone locomotion and ground-cast assets.\nexport const EXPLORE_SPRITES = Object.freeze('+json.dumps(manifest,separators=(',',':'),ensure_ascii=False)+');\n',encoding='utf8',newline='\n')
@@ -507,4 +871,6 @@ def build(repo,sources,density=None):
         print(json.dumps({'status':'PASS','bodyCells':len(body),'directionalShadowCells':len(shadow),'actorDensity':preflight[-1]['runtimeTexelsPerLogicalPixel'],'memory':memory},indent=2))
 if __name__=='__main__':
     ap=argparse.ArgumentParser(description=__doc__);ap.add_argument('--repo',type=Path,default=ROOT);ap.add_argument('--sources',type=Path,required=True);ap.add_argument('--density',type=float,help='Optional explicit common max runtime texels per logical px; never upscale native sources')
-    ns=ap.parse_args();build(ns.repo.resolve(),ns.sources.resolve(),ns.density)
+    ap.add_argument('--paper',action='store_true',help='Stable native paper layer articulation; exact bounded dual-density clip atlas')
+    ap.add_argument('--paper-cache',type=Path,help='Optional private content-addressed exact paper clip checkpoints (not a release destination)')
+    ns=ap.parse_args();build(ns.repo.resolve(),ns.sources.resolve(),ns.density,ns.paper,ns.paper_cache)

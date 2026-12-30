@@ -232,6 +232,10 @@ def trusted_multitouch(pg,ctx):
     recover=trusted_touch_joystick(pg,ctx)
     assert all(e['trusted'] for e in pg.evaluate('window.__touchEvents'))
     return {'orders':results,'freshTouchRecovery':recover,'events':pg.evaluate('window.__touchEvents')}
+def launch_default(pw):
+    # Normal browser choice for real user-like gameplay. Explicit tests for
+    # software GL/context loss continue using the forced software launcher.
+    return pw.chromium.launch(**({'executable_path':CHROME} if CHROME else {}),headless=True,args=['--no-sandbox','--disable-dev-shm-usage'])
 def launch(pw,engine):
     if engine=='chromium':return pw.chromium.launch(**({'executable_path':CHROME} if CHROME else {}),headless=True,args=['--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
     return pw.webkit.launch(**({'executable_path':WEBKIT} if WEBKIT else {}),headless=True)

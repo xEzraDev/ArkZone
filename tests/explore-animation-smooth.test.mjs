@@ -90,6 +90,19 @@ test('sprite frames retain stable labels, monotonic attack poses, and an attack 
   assert.equal(new Set(visibleAttack.map(f=>f.dir)).size,1);
   for(let i=1;i<visibleAttack.length;i++)assert.ok(visibleAttack[i].index>=visibleAttack[i-1].index);
 });
+test('full native terminal recovery is presented even at 30Hz, without extending the paid attack window',()=>{
+  if(!EXPLORE_SPRITES.actors.cultivator.paperRigVersion)return;
+  for(const hz of [30,60,120]){
+    let prev=null,poses=[];const attackAt=100,attackUntil=350;
+    for(let i=0;i<Math.ceil(.5*hz);i++){
+      const t=i*1000/hz,active=t>=attackAt&&t<attackUntil;
+      const e=entity({x:100,y:100,visualDistance:0,moving:false,visualSpeed:0,moveX:0,moveY:0,facingX:0,facingY:1,lastAttackAtMs:active?attackAt:null,attackUntilMs:active?attackUntil:0});
+      const s=resolveSpriteFrame(assets,e,true,simState(t),prev,t,t);prev=s;
+      if(active)poses.push(s.frameIndex);else if(t>=attackUntil)assert.notEqual(s.action,'attack');
+    }
+    assert.equal(poses.at(-1),EXPLORE_SPRITES.actors.cultivator.animations.attack.directions.S.frames.length-1,hz+' Hz');
+  }
+});
 test('brief collision/input gaps cannot flash idle; a sustained stop freezes gait and settles once',()=>{
   let previous=null;
   for(let i=0;i<25;i++){

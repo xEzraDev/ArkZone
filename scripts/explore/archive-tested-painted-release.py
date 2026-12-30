@@ -5,7 +5,7 @@ The output belongs outside the working tree; the user's checked-out index/HEAD a
 """
 from pathlib import Path,PurePosixPath
 import argparse,hashlib,json,os,subprocess,tempfile,zipfile
-BASE='735df4cf998acf84fe7d906e011fc72ee0d6e57e'
+BASE='10bb412970a04d1ac7b5e1bb4f10be782c73ac0b'
 def main():
  p=argparse.ArgumentParser(description=__doc__);p.add_argument('--repo',type=Path,default=Path(__file__).resolve().parents[2]);p.add_argument('--output',type=Path,required=True);p.add_argument('--evidence-dir',type=Path);args=p.parse_args()
  repo=args.repo.resolve();out=args.output.resolve();assert not out.is_relative_to(repo) and not out.exists()

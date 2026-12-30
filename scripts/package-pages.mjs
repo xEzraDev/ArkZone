@@ -28,7 +28,8 @@ const current = ['index.html', ...assets, ...art, ...fonts, notice].sort();
 // Validate all inputs before changing the previous release.
 const files = {};
 for (const name of current) {
-  const bytes = await readFile(source(name));
+  const raw = await readFile(source(name));
+  const bytes = name === 'index.html' ? Buffer.from(raw.toString('utf8').replace(/\r+\n/g,'\n').replace(/\r/g,'\n'),'utf8') : raw;
   files[name] = { bytes: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex') };
 }
 let previous = {};
@@ -37,7 +38,10 @@ catch (e) { if (e.code !== 'ENOENT') throw e; }
 for (const name of current) {
   const dest = path.join(site, name);
   await mkdir(path.dirname(dest), { recursive: true });
-  await copyFile(source(name), dest);
+  if (name === 'index.html') {
+    const html = (await readFile(source(name),'utf8')).replace(/\r+\n/g,'\n').replace(/\r/g,'\n');
+    await writeFile(dest,html);
+  } else await copyFile(source(name), dest);
 }
 await writeFile(path.join(site, '.nojekyll'), '');
 for (const name of Object.keys(previous)) {

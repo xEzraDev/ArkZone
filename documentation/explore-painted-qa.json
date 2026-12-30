@@ -1,576 +1,2797 @@
 {
-  "scope": "Verified private painted 2D candidate, not a published release. Exact native PNG and independently reconstructed lossless runtime pixel verification. No 3D or physical biomechanics certification.",
-  "baseCommit": "735df4cf998acf84fe7d906e011fc72ee0d6e57e",
+  "scope": "Exact previously unpublished private rice-paper 2.5D candidate. Actual deterministic original 2D painted layers evaluated losslessly; independent reconstructed native pixel equality, real browser controls and presentation, no physical iPhone/GPU or 3D millimeter biomechanics certification.",
+  "baseCommit": "10bb412970a04d1ac7b5e1bb4f10be782c73ac0b",
   "pages": {
     "status": "PASS",
-    "pagesManifestSha256": "be0af0d921659b3f4724d6a371a121e43e50a3302525b86992498e3f36c7a63b",
-    "declaredGameAndLicenseFiles": 38,
-    "verifiedServedFilesIncludingManifest": 39,
-    "declaredGameAndLicenseBytes": 28010484
+    "pagesManifestSha256": "a5c8e4cc56c7283e87fc6f42a7666ab03ba44324f9becf64b41858475c61fcd7",
+    "declaredGameAndLicenseFiles": 241,
+    "verifiedServedFilesIncludingManifest": 242,
+    "declaredGameAndLicenseBytes": 158575255
   },
   "tests": {
-    "nodePassed": 194,
+    "nodePassed": 210,
     "nodeFailed": 0,
-    "pythonContractTestsPassed": 12,
+    "pythonContractTestsPassed": 14,
     "pythonFailed": 0,
     "viteBuild": "PASS",
     "packagePages": "PASS",
-    "gitWhitespaceCheck": "PASS"
+    "gitWhitespaceCheck": "PASS",
+    "actualBrowserAllSteps": "PASS"
   },
   "source": {
     "status": "PASS",
     "nativeSourceVerification": true,
-    "bodyCells": 1613,
-    "directionalCastCells": 2318,
-    "weightedAlphaEdgePixels": 9359039,
-    "bodyPageDecodedBytes": 78411424,
-    "bodyPageEncodedBytes": 20489198,
-    "shadowPageDecodedBytes": 18137088,
-    "shadowPageEncodedBytes": 898222,
+    "allNativeSourcePixelPositions": 1981011165,
+    "bodyCells": 2940,
+    "directionalCastReferences": 3936,
+    "uniqueExactRgbaRootCastCells": 3902,
+    "strictOriginalAlpha16SecondaryPixels": 0,
+    "sourceMethod": "Original stable articulated-painted-2d for each actor; no 3D, no individually generated frame reinterpretation",
+    "bodyAndShadowMemory": {
+      "body": {
+        "bytesDecoded": 79213944,
+        "bytesEncoded": 23489700,
+        "pages": 7
+      },
+      "shadow": {
+        "bytesDecoded": 19251200,
+        "bytesEncoded": 879054,
+        "pages": 5
+      }
+    },
+    "retinaMemory": {
+      "fullBaseCatalogDecodedBytes": 79213944,
+      "baseCatalogEncodedBytes": 23489700,
+      "baseStartupEncodedBytes": 13197698,
+      "maxSingleArenaBaseEncodedBytes": 17368748,
+      "baseEncodedResidentCapBytes": 19752512,
+      "maxOptionalPageEncodedBytes": 1219008,
+      "compressedActiveCapBytes": 20971520,
+      "staticFallbackDecodedBytes": 739536,
+      "poolDecodedBytes": 83146544,
+      "maxResidentBodyDecodedBytes": 83886080,
+      "retinaCatalogDecodedBytes": 517622288,
+      "retinaCatalogEncodedBytes": 126104928,
+      "retinaCatalogPages": 201,
+      "residency": "All devices fetch verified player/entrance species base at entry, then lazy fetch and retain bounded encoded active-species via lookahead. Retina adds complete sharp clips; ordinary desktop base only. Same decoded cap and true native idle fail-safe."
+    },
     "actors": {
       "cultivator": {
-        "sourceMethod": "mixed-painted-2d",
-        "nativeFrameSourceMethods": {
-          "direct-illustration": 296,
-          "articulated-painted-2d": 144
-        },
-        "sourceManifestSha256": "4ff757eeab1e3e684802544404e678ea918b440f6e59e2f275e888f7098c546d",
-        "runtimeDensity": 1.6
+        "sourceMethod": "articulated-painted-2d",
+        "nativeCells": 1280,
+        "nativePixelPositions": 1301362587,
+        "sourceManifestSha256": "78e000ca201f551e5d312798379c6969e61ad94abc758a7e8781003da2477fb8",
+        "baseTexelsPerLogicalWorldPixel": 1.053,
+        "strictAlpha16SecondaryPixels": 0
       },
       "boar": {
         "sourceMethod": "articulated-painted-2d",
-        "nativeFrameSourceMethods": {
-          "articulated-painted-2d": 450
-        },
-        "sourceManifestSha256": "53ba75ceb7d0082342956c455305f1b11effce915c6874729c94e7463d7b0fca",
-        "runtimeDensity": 1.3
+        "nativeCells": 490,
+        "nativePixelPositions": 251647144,
+        "sourceManifestSha256": "d4d2a6e3d4180e94919ec7128565d999efc873316b8bcf83c085506da88cff6f",
+        "baseTexelsPerLogicalWorldPixel": 0.972,
+        "strictAlpha16SecondaryPixels": 0
       },
       "wolf": {
         "sourceMethod": "articulated-painted-2d",
-        "nativeFrameSourceMethods": {
-          "articulated-painted-2d": 460
-        },
-        "sourceManifestSha256": "986cd72d8e57ec73766559c18474342deaea8a51c0185b9e25026a4480def0ec",
-        "runtimeDensity": 1.3
+        "nativeCells": 480,
+        "nativePixelPositions": 239602560,
+        "sourceManifestSha256": "10977bf6ea99b3e553fb4b0a82e85e1147920221d1b6019dc9e41ebee4105578",
+        "baseTexelsPerLogicalWorldPixel": 0.972,
+        "strictAlpha16SecondaryPixels": 0
       },
       "tiger": {
-        "sourceMethod": "mixed-painted-2d",
-        "nativeFrameSourceMethods": {
-          "articulated-painted-2d": 67,
-          "direct-illustration": 196
-        },
-        "sourceManifestSha256": "ec0c2fe69ddfcd3c6c51cb660fc8f7641942411c355fae3bbf4fe4b35db6ab25",
-        "runtimeDensity": 1.3
+        "sourceMethod": "articulated-painted-2d",
+        "nativeCells": 690,
+        "nativePixelPositions": 188398874,
+        "sourceManifestSha256": "9498addd47d87a99dbb2e43b3e1c2ada1d8e46f809d92ca10e34f1aa51750b72",
+        "baseTexelsPerLogicalWorldPixel": 0.972,
+        "strictAlpha16SecondaryPixels": 0
       }
     },
-    "activeAdjacentAuthoredMarkerPairs": 1981,
-    "worstAuthoredP95LogicalPx": 7.638238034013983,
-    "worstAuthoredMaxLogicalPx": 7.638238034013983,
-    "nativeComponentReview": {
-      "cultivator": {
-        "framesWithSecondaryMaterialIsland": 1,
-        "maxSecondaryIslandPixels": 10,
-        "maxDistantAlpha16plusPixels": 0,
-        "maxDistantAlpha4to15Pixels": 2,
-        "framesWithAttachedFaintContours": 1,
-        "maxAttachedFaintContourPixels": 10,
-        "framesWithConnectivityReview": 0
-      },
-      "boar": {
-        "framesWithSecondaryMaterialIsland": 0,
-        "maxSecondaryIslandPixels": 0,
-        "maxDistantAlpha16plusPixels": 0,
-        "maxDistantAlpha4to15Pixels": 1,
-        "framesWithAttachedFaintContours": 0,
-        "maxAttachedFaintContourPixels": 0,
-        "framesWithConnectivityReview": 0
-      },
-      "wolf": {
-        "framesWithSecondaryMaterialIsland": 0,
-        "maxSecondaryIslandPixels": 0,
-        "maxDistantAlpha16plusPixels": 0,
-        "maxDistantAlpha4to15Pixels": 103,
-        "framesWithAttachedFaintContours": 0,
-        "maxAttachedFaintContourPixels": 0,
-        "framesWithConnectivityReview": 0
-      },
-      "tiger": {
-        "framesWithSecondaryMaterialIsland": 23,
-        "maxSecondaryIslandPixels": 15,
-        "maxDistantAlpha16plusPixels": 0,
-        "maxDistantAlpha4to15Pixels": 1215,
-        "framesWithAttachedFaintContours": 22,
-        "maxAttachedFaintContourPixels": 15,
-        "framesWithConnectivityReview": 1
-      }
-    },
-    "nativeFix": "One genuinely detached painted boar far-hoof contour repaired at source; affected body and both directional shadows repacked, all unaffected body/cast crops exact. Other audited attached faint antialias contours retained."
-  },
-  "actualGaitControl": {
-    "status": "PASS",
-    "gaitsByDirections": 32,
-    "observedActualPresentations": 1354,
-    "actualAdjacentPhaseChecks": 1187,
-    "intermediateCollisionResolvedGaitHeadingTransitions": 2,
-    "worstActualTravelPhaseError": 1.1102230246251565e-16,
-    "stopDriftLogicalPx": 0.0,
-    "maxSampledSameMarkerDisplacementLogicalPx": 25.27441874746096,
-    "maxTemporalVisualCorrectionResidualLogicalPx": 14.692521067812304,
-    "minObservedRemoteSampleCelChangeRate": 4.03877221324718,
-    "maxObservedRemoteSampleCelChangeRate": 14.992503748126046,
-    "controlIntensityMedianSpeedTargets": {
-      "walk": 50.6,
-      "jog": 101.2,
-      "run": 160.6,
-      "sprint": 220
-    },
-    "actualDemoSeconds": 8.704707200005942,
-    "gaitDirectionStats": [
-      {
-        "gait": "walk",
-        "direction": "N",
-        "nativeCells": 16,
-        "sourceNominalCelsPerSecond": 15.0,
-        "sourceProjectedCycleLogicalPx": 34.8,
-        "medianMeasuredVisualSpeedLogicalPxPerSec": 50.600171290184335,
-        "actualNativeCelsSeen": 15
-      },
-      {
-        "gait": "walk",
-        "direction": "NE",
-        "nativeCells": 16,
-        "sourceNominalCelsPerSecond": 15.0,
-        "sourceProjectedCycleLogicalPx": 47.2,
-        "medianMeasuredVisualSpeedLogicalPxPerSec": 50.59985716114852,
-        "actualNativeCelsSeen": 11
-      },
-      {
-        "gait": "walk",
-        "direction": "E",
-        "nativeCells": 8,
-        "sourceNominalCelsPerSecond": 7.5,
-        "sourceProjectedCycleLogicalPx": 76.0,
-        "medianMeasuredVisualSpeedLogicalPxPerSec": 50.60000223958241,
-        "actualNativeCelsSeen": 8
-      },
-      {
-        "gait": "walk",
-        "direction": "SE",
-        "nativeCells": 8,
-        "sourceNominalCelsPerSecond": 7.5,
-        "sourceProjectedCycleLogicalPx": 69.62,
-        "medianMeasuredVisualSpeedLogicalPxPerSec": 50.599857161150794,
-        "actualNativeCelsSeen": 8
-      },
-      {
-        "gait": "walk",
-        "direction": "S",
-        "nativeCells": 16,
-        "sourceNominalCelsPerSecond": 15.0,
-        "sourceProjectedCycleLogicalPx": 34.8,
-        "medianMeasuredVisualSpeedLogicalPxPerSec": 50.600171290184335,
-        "actualNativeCelsSeen": 16
-      },
-      {
-        "gait": "walk",
-        "direction": "SW",
-        "nativeCells": 16,
-        "sourceNominalCelsPerSecond": 15.0,
-        "sourceProjectedCycleLogicalPx": 47.2,
-        "medianMeasuredVisualSpeedLogicalPxPerSec": 50.599857161150794,
-        "actualNativeCelsSeen": 12
-      },
-      {
-        "gait": "walk",
-        "direction": "W",
-        "nativeCells": 8,
-        "sourceNominalCelsPerSecond": 7.5,
-        "sourceProjectedCycleLogicalPx": 106.0,
-        "medianMeasuredVisualSpeedLogicalPxPerSec": 50.60000223958014,
-        "actualNativeCelsSeen": 8
-      },
-      {
-        "gait": "walk",
-        "direction": "NW",
-        "nativeCells": 16,
-        "sourceNominalCelsPerSecond": 15.0,
-        "sourceProjectedCycleLogicalPx": 47.2,
-        "medianMeasuredVisualSpeedLogicalPxPerSec": 50.599857161150794,
-        "actualNativeCelsSeen": 13
-      },
-      {
-        "gait": "jog",
-        "direction": "N",
-        "nativeCells": 8,
-        "sourceNominalCelsPerSecond": 10.909090909090908,
-        "sourceProjectedCycleLogicalPx": 45.0,
-        "medianMeasuredVisualSpeedLogicalPxPerSec": 101.19994659623899,
-        "actualNativeCelsSeen": 5
-      },
-      {
-        "gait": "jog",
-        "direction": "NE",
-        "nativeCells": 8,
-        "sourceNominalCelsPerSecond": 10.909090909090908,
-        "sourceProjectedCycleLogicalPx": 96.0,
-        "medianMeasuredVisualSpeedLogicalPxPerSec": 101.19991550001942,
-        "actualNativeCelsSeen": 8
-      },
-      {
-        "gait": "jog",
-        "direction": "E",
-        "nativeCells": 8,
-        "sourceNominalCelsPerSecond": 10.909090909090908,
-        "sourceProjectedCycleLogicalPx": 116.0,
-        "medianMeasuredVisualSpeedLogicalPxPerSec": 101.20000294643887,
-        "actualNativeCelsSeen": 7
-      },
-      {
-        "gait": "jog",
-        "direction": "SE",
-        "nativeCells": 8,
-        "sourceNominalCelsPerSecond": 10.909090909090908,
-        "sourceProjectedCycleLogicalPx": 99.46,
-        "medianMeasuredVisualSpeedLogicalPxPerSec": 101.19991550001942,
-        "actualNativeCelsSeen": 8
-      },
-      {
-        "gait": "jog",
-        "direction": "S",
-        "nativeCells": 8,
-        "sourceNominalCelsPerSecond": 10.909090909090908,
-        "sourceProjectedCycleLogicalPx": 45.0,
-        "medianMeasuredVisualSpeedLogicalPxPerSec": 101.19994659624354,
-        "actualNativeCelsSeen": 8
-      },
-      {
-        "gait": "jog",
-        "direction": "SW",
-        "nativeCells": 8,
-        "sourceNominalCelsPerSecond": 10.909090909090908,
-        "sourceProjectedCycleLogicalPx": 84.0,
-        "medianMeasuredVisualSpeedLogicalPxPerSec": 101.19989557720146,
-        "actualNativeCelsSeen": 6
-      },
-      {
-        "gait": "jog",
-        "direction": "W",
-        "nativeCells": 8,
-        "sourceNominalCelsPerSecond": 10.909090909090908,
-        "sourceProjectedCycleLogicalPx": 120.0,
-        "medianMeasuredVisualSpeedLogicalPxPerSec": 101.20000294644342,
-        "actualNativeCelsSeen": 7
-      },
-      {
-        "gait": "jog",
-        "direction": "NW",
-        "nativeCells": 8,
-        "sourceNominalCelsPerSecond": 10.909090909090908,
-        "sourceProjectedCycleLogicalPx": 88.0,
-        "medianMeasuredVisualSpeedLogicalPxPerSec": 101.19989557720146,
-        "actualNativeCelsSeen": 7
-      },
-      {
-        "gait": "run",
-        "direction": "N",
-        "nativeCells": 8,
-        "sourceNominalCelsPerSecond": 12.0,
-        "sourceProjectedCycleLogicalPx": 77.38225058004639,
-        "medianMeasuredVisualSpeedLogicalPxPerSec": 160.59982002557263,
-        "actualNativeCelsSeen": 7
-      },
-      {
-        "gait": "run",
-        "direction": "NE",
-        "nativeCells": 8,
-        "sourceNominalCelsPerSecond": 12.0,
-        "sourceProjectedCycleLogicalPx": 74.7299381521244,
-        "medianMeasuredVisualSpeedLogicalPxPerSec": 160.59987657501551,
-        "actualNativeCelsSeen": 6
-      },
-      {
-        "gait": "run",
-        "direction": "E",
-        "nativeCells": 8,
-        "sourceNominalCelsPerSecond": 12.0,
-        "sourceProjectedCycleLogicalPx": 129.3,
-        "medianMeasuredVisualSpeedLogicalPxPerSec": 160.59998907617228,
-        "actualNativeCelsSeen": 8
-      },
-      {
-        "gait": "run",
-        "direction": "SE",
-        "nativeCells": 8,
-        "sourceNominalCelsPerSecond": 12.0,
-        "sourceProjectedCycleLogicalPx": 129.3,
-        "medianMeasuredVisualSpeedLogicalPxPerSec": 160.59987657501551,
-        "actualNativeCelsSeen": 7
-      },
-      {
-        "gait": "run",
-        "direction": "S",
-        "nativeCells": 8,
-        "sourceNominalCelsPerSecond": 12.0,
-        "sourceProjectedCycleLogicalPx": 47.64740429234338,
-        "medianMeasuredVisualSpeedLogicalPxPerSec": 160.59982002557263,
-        "actualNativeCelsSeen": 8
-      },
-      {
-        "gait": "run",
-        "direction": "SW",
-        "nativeCells": 8,
-        "sourceNominalCelsPerSecond": 12.0,
-        "sourceProjectedCycleLogicalPx": 101.85541499602556,
-        "medianMeasuredVisualSpeedLogicalPxPerSec": 160.59985665219756,
-        "actualNativeCelsSeen": 8
-      },
-      {
-        "gait": "run",
-        "direction": "W",
-        "nativeCells": 8,
-        "sourceNominalCelsPerSecond": 12.0,
-        "sourceProjectedCycleLogicalPx": 161.0,
-        "medianMeasuredVisualSpeedLogicalPxPerSec": 160.59998907618137,
-        "actualNativeCelsSeen": 8
-      },
-      {
-        "gait": "run",
-        "direction": "NW",
-        "nativeCells": 8,
-        "sourceNominalCelsPerSecond": 12.0,
-        "sourceProjectedCycleLogicalPx": 65.10370883083382,
-        "medianMeasuredVisualSpeedLogicalPxPerSec": 160.59985665218846,
-        "actualNativeCelsSeen": 5
-      },
-      {
-        "gait": "sprint",
-        "direction": "N",
-        "nativeCells": 8,
-        "sourceNominalCelsPerSecond": 17.142857142857142,
-        "sourceProjectedCycleLogicalPx": 84.06722462545993,
-        "medianMeasuredVisualSpeedLogicalPxPerSec": 220.0,
-        "actualNativeCelsSeen": 6
-      },
-      {
-        "gait": "sprint",
-        "direction": "NE",
-        "nativeCells": 8,
-        "sourceNominalCelsPerSecond": 17.142857142857142,
-        "sourceProjectedCycleLogicalPx": 252.996015,
-        "medianMeasuredVisualSpeedLogicalPxPerSec": 220,
-        "actualNativeCelsSeen": 5
-      },
-      {
-        "gait": "sprint",
-        "direction": "E",
-        "nativeCells": 8,
-        "sourceNominalCelsPerSecond": 17.142857142857142,
-        "sourceProjectedCycleLogicalPx": 221.562598,
-        "medianMeasuredVisualSpeedLogicalPxPerSec": 219.99997520591933,
-        "actualNativeCelsSeen": 6
-      },
-      {
-        "gait": "sprint",
-        "direction": "SE",
-        "nativeCells": 8,
-        "sourceNominalCelsPerSecond": 17.142857142857142,
-        "sourceProjectedCycleLogicalPx": 198.92,
-        "medianMeasuredVisualSpeedLogicalPxPerSec": 220,
-        "actualNativeCelsSeen": 6
-      },
-      {
-        "gait": "sprint",
-        "direction": "S",
-        "nativeCells": 8,
-        "sourceNominalCelsPerSecond": 17.142857142857142,
-        "sourceProjectedCycleLogicalPx": 84.06722462545993,
-        "medianMeasuredVisualSpeedLogicalPxPerSec": 220.0,
-        "actualNativeCelsSeen": 7
-      },
-      {
-        "gait": "sprint",
-        "direction": "SW",
-        "nativeCells": 8,
-        "sourceNominalCelsPerSecond": 17.142857142857142,
-        "sourceProjectedCycleLogicalPx": 116.177364,
-        "medianMeasuredVisualSpeedLogicalPxPerSec": 220.0,
-        "actualNativeCelsSeen": 8
-      },
-      {
-        "gait": "sprint",
-        "direction": "W",
-        "nativeCells": 8,
-        "sourceNominalCelsPerSecond": 17.142857142857142,
-        "sourceProjectedCycleLogicalPx": 232.956237,
-        "medianMeasuredVisualSpeedLogicalPxPerSec": 220.0,
-        "actualNativeCelsSeen": 5
-      },
-      {
-        "gait": "sprint",
-        "direction": "NW",
-        "nativeCells": 8,
-        "sourceNominalCelsPerSecond": 17.142857142857142,
-        "sourceProjectedCycleLogicalPx": 121.034013,
-        "medianMeasuredVisualSpeedLogicalPxPerSec": 220.0,
-        "actualNativeCelsSeen": 8
-      }
-    ]
-  },
-  "actualDesktop": {
-    "platform": "desktop",
-    "viewport": [
-      1152,
-      700
-    ],
-    "actualRecordedDurationSeconds": 45.56,
-    "bytes": 3665371,
-    "landmarkRoutes": {
-      "boar": {
-        "waypoints": [
-          true,
-          true,
-          true
-        ],
-        "discovered": true,
-        "at": "boar-meadow"
-      },
-      "wolf": {
-        "waypoints": [
-          true,
-          true,
-          true,
-          true
-        ],
-        "discovered": true,
-        "at": "wolf-riverbank"
-      },
-      "tiger": {
-        "waypoints": [
-          true,
-          true,
-          true,
-          true,
-          true,
-          true,
-          true,
-          true
-        ],
-        "discovered": true,
-        "at": "tiger-terrace"
-      }
-    },
-    "beastAttackObservations": {
-      "boar": 7,
-      "wolf": 7,
-      "tiger": 15
-    },
-    "playerStrikeVisuals": {
-      "travel-preserving-hit": 45,
-      "stationary": 20
-    },
-    "bladeSamples": 9,
-    "honestHiltGlintSamples": 33,
-    "maxBladeAttachmentErrorLogicalPx": 0.0,
-    "lowestBladeRibbonPointRelativeToFootLogicalPx": -16.333256559024733,
-    "stopDriftLogicalPx": 0.0,
-    "diagonalObservations": 112,
-    "pageErrors": [],
-    "requestFailures": [],
-    "finalAlive": true,
-    "timedEntranceRespawn": null
-  },
-  "actualIPhoneProfile": {
-    "platform": "iphone-profile",
-    "viewport": [
-      390,
-      664
-    ],
-    "actualRecordedDurationSeconds": 39.28,
-    "bytes": 2866646,
-    "landmarkRoutes": {
-      "boar": {
-        "waypoints": [
-          true,
-          true,
-          true
-        ],
-        "discovered": true,
-        "at": "boar-meadow"
-      },
-      "wolf": {
-        "waypoints": [
-          true,
-          true,
-          true,
-          true
-        ],
-        "discovered": true,
-        "at": "wolf-riverbank"
-      },
-      "tiger": {
-        "waypoints": [
-          true,
-          true,
-          true,
-          true,
-          true,
-          true,
-          true,
-          true
-        ],
-        "discovered": true,
-        "at": "tiger-terrace"
-      }
-    },
-    "beastAttackObservations": {
-      "boar": 4,
-      "wolf": 9,
-      "tiger": 25
-    },
-    "playerStrikeVisuals": {
-      "travel-preserving-hit": 39,
-      "stationary": 33
-    },
-    "bladeSamples": 16,
-    "honestHiltGlintSamples": 35,
-    "maxBladeAttachmentErrorLogicalPx": 0.0,
-    "lowestBladeRibbonPointRelativeToFootLogicalPx": -18.961328515355262,
-    "stopDriftLogicalPx": 0.0,
-    "diagonalObservations": 50,
-    "pageErrors": [],
-    "requestFailures": [],
-    "finalAlive": true,
-    "timedEntranceRespawn": null
-  },
-  "inheritedBrowserRegressions": {
-    "desktop": {
+    "authoredProjectedDirectionalAdjacentMarkerPairs": 3782,
+    "maxProjectedResidualLogicalPx": 5.0219541596709464e-06,
+    "maxProjectedP95LogicalPx": 5.0219541596709464e-06,
+    "independentBaseAndCastPixelVerification": {
       "status": "PASS",
-      "runtimeFrameSample": {
-        "samples": 66,
-        "medianMs": 16.700000000000728,
-        "p95Ms": 233.29999999999927,
-        "maxMs": 316.7000000000007,
-        "fps": 30.001363698349955,
-        "longTasks": 0
+      "nativeComponentReview": {
+        "cultivator": {
+          "framesWithSecondaryMaterialIsland": 0,
+          "maxSecondaryIslandPixels": 0,
+          "maxDistantAlpha16plusPixels": 4,
+          "maxDistantAlpha4to15Pixels": 2,
+          "framesWithAttachedFaintContours": 0,
+          "maxAttachedFaintContourPixels": 0,
+          "framesWithConnectivityReview": 0
+        },
+        "boar": {
+          "framesWithSecondaryMaterialIsland": 0,
+          "maxSecondaryIslandPixels": 0,
+          "maxDistantAlpha16plusPixels": 0,
+          "maxDistantAlpha4to15Pixels": 0,
+          "framesWithAttachedFaintContours": 0,
+          "maxAttachedFaintContourPixels": 0,
+          "framesWithConnectivityReview": 0
+        },
+        "wolf": {
+          "framesWithSecondaryMaterialIsland": 0,
+          "maxSecondaryIslandPixels": 0,
+          "maxDistantAlpha16plusPixels": 0,
+          "maxDistantAlpha4to15Pixels": 3,
+          "framesWithAttachedFaintContours": 0,
+          "maxAttachedFaintContourPixels": 0,
+          "framesWithConnectivityReview": 0
+        },
+        "tiger": {
+          "framesWithSecondaryMaterialIsland": 0,
+          "maxSecondaryIslandPixels": 0,
+          "maxDistantAlpha16plusPixels": 15,
+          "maxDistantAlpha4to15Pixels": 26,
+          "framesWithAttachedFaintContours": 0,
+          "maxAttachedFaintContourPixels": 0,
+          "framesWithConnectivityReview": 0
+        }
       },
-      "dockRestored": true,
-      "selectionDockHidden": true
+      "nativeSourceVerification": true,
+      "bodyCells": 2940,
+      "actualDirectionalCastCells": 3936,
+      "atlas": {
+        "body": {
+          "allPackedTexels": 19803486,
+          "roleFrameTexels": 17102061,
+          "pages": 7,
+          "transferBytes": 23489700
+        },
+        "shadow": {
+          "allPackedTexels": 4812800,
+          "roleFrameTexels": 3684904,
+          "pages": 5,
+          "transferBytes": 879054
+        }
+      },
+      "weightedAlphaEdgePixels": 7192422,
+      "worstVisualDiscontinuities": {
+        "centroidStepWorldPx": [
+          6.084492162759927,
+          "cultivator:attack:W:10",
+          "cultivator:attack:W:11"
+        ],
+        "relativeCoverageStep": [
+          0.09831327882481435,
+          "wolf:attack:N:6",
+          "wolf:attack:N:7"
+        ],
+        "weightedRgbStep": [
+          7.231369175701382,
+          "cultivator:attack:W:7",
+          "cultivator:attack:W:8"
+        ],
+        "inverseCoreIoU": [
+          0.39308060360691943,
+          "cultivator:attack:E:10",
+          "cultivator:attack:E:11"
+        ]
+      },
+      "contactVisualEstimates": {
+        "cultivator:walk:S": {
+          "activeAdjacentMarkerPairs": 38,
+          "signedMeasuredCycleEstimateWorldPx": 30.379983709090922,
+          "maxContactResidualWorldPx": 9.636363770271217e-07,
+          "p95ContactResidualWorldPx": 9.63636376805077e-07,
+          "worstMarkerPair": [
+            27,
+            28,
+            [
+              "L",
+              "toe"
+            ]
+          ]
+        },
+        "cultivator:walk:SE": {
+          "activeAdjacentMarkerPairs": 57,
+          "signedMeasuredCycleEstimateWorldPx": 49.000001103731705,
+          "maxContactResidualWorldPx": 1.8878272817076671e-06,
+          "p95ContactResidualWorldPx": 3.449161748013924e-08,
+          "worstMarkerPair": [
+            15,
+            16,
+            [
+              "R",
+              "toe"
+            ]
+          ]
+        },
+        "cultivator:walk:E": {
+          "activeAdjacentMarkerPairs": 64,
+          "signedMeasuredCycleEstimateWorldPx": 49.00001602625707,
+          "maxContactResidualWorldPx": 8.832130866665011e-07,
+          "p95ContactResidualWorldPx": 8.832130768965385e-07,
+          "worstMarkerPair": [
+            0,
+            1,
+            [
+              "R",
+              "toe"
+            ]
+          ]
+        },
+        "cultivator:walk:NE": {
+          "activeAdjacentMarkerPairs": 54,
+          "signedMeasuredCycleEstimateWorldPx": 44.100008430150396,
+          "maxContactResidualWorldPx": 1.8224172679536432e-06,
+          "p95ContactResidualWorldPx": 1.8224172675611201e-06,
+          "worstMarkerPair": [
+            2,
+            3,
+            [
+              "L",
+              "toe"
+            ]
+          ]
+        },
+        "cultivator:walk:N": {
+          "activeAdjacentMarkerPairs": 64,
+          "signedMeasuredCycleEstimateWorldPx": 30.380017261856736,
+          "maxContactResidualWorldPx": 9.354923627968859e-07,
+          "p95ContactResidualWorldPx": 9.354923627968859e-07,
+          "worstMarkerPair": [
+            2,
+            3,
+            [
+              "L",
+              "toe"
+            ]
+          ]
+        },
+        "cultivator:walk:NW": {
+          "activeAdjacentMarkerPairs": 53,
+          "signedMeasuredCycleEstimateWorldPx": 45.00000000000004,
+          "maxContactResidualWorldPx": 3.475636475349363e-14,
+          "p95ContactResidualWorldPx": 3.377797675903796e-14,
+          "worstMarkerPair": [
+            16,
+            17,
+            [
+              "L",
+              "toe"
+            ]
+          ]
+        },
+        "cultivator:walk:W": {
+          "activeAdjacentMarkerPairs": 64,
+          "signedMeasuredCycleEstimateWorldPx": 48.99999299791948,
+          "maxContactResidualWorldPx": 1.192899270030523e-06,
+          "p95ContactResidualWorldPx": 1.19289926603372e-06,
+          "worstMarkerPair": [
+            18,
+            19,
+            [
+              "L",
+              "heel"
+            ]
+          ]
+        },
+        "cultivator:walk:SW": {
+          "activeAdjacentMarkerPairs": 62,
+          "signedMeasuredCycleEstimateWorldPx": 44.9999999999999,
+          "maxContactResidualWorldPx": 2.1747055861234197e-14,
+          "p95ContactResidualWorldPx": 2.0366768292445597e-14,
+          "worstMarkerPair": [
+            13,
+            14,
+            [
+              "L",
+              "heel"
+            ]
+          ]
+        },
+        "cultivator:jog:S": {
+          "activeAdjacentMarkerPairs": 16,
+          "signedMeasuredCycleEstimateWorldPx": 50.84000640000009,
+          "maxContactResidualWorldPx": 1.1818181944178718e-06,
+          "p95ContactResidualWorldPx": 1.1818181944178718e-06,
+          "worstMarkerPair": [
+            15,
+            16,
+            [
+              "L",
+              "toe"
+            ]
+          ]
+        },
+        "cultivator:jog:SE": {
+          "activeAdjacentMarkerPairs": 26,
+          "signedMeasuredCycleEstimateWorldPx": 81.99999604087344,
+          "maxContactResidualWorldPx": 1.7423586179823218e-06,
+          "p95ContactResidualWorldPx": 1.7423586145281183e-06,
+          "worstMarkerPair": [
+            1,
+            2,
+            [
+              "R",
+              "heel"
+            ]
+          ]
+        },
+        "cultivator:jog:E": {
+          "activeAdjacentMarkerPairs": 28,
+          "signedMeasuredCycleEstimateWorldPx": 82.00000014683881,
+          "maxContactResidualWorldPx": 1.377359118315269e-06,
+          "p95ContactResidualWorldPx": 1.3773591178711797e-06,
+          "worstMarkerPair": [
+            13,
+            14,
+            [
+              "L",
+              "toe"
+            ]
+          ]
+        },
+        "cultivator:jog:NE": {
+          "activeAdjacentMarkerPairs": 22,
+          "signedMeasuredCycleEstimateWorldPx": 73.80001070211377,
+          "maxContactResidualWorldPx": 1.5993997476802195e-06,
+          "p95ContactResidualWorldPx": 1.5993997457961084e-06,
+          "worstMarkerPair": [
+            3,
+            4,
+            [
+              "R",
+              "toe"
+            ]
+          ]
+        },
+        "cultivator:jog:N": {
+          "activeAdjacentMarkerPairs": 28,
+          "signedMeasuredCycleEstimateWorldPx": 50.83999080672462,
+          "maxContactResidualWorldPx": 1.0570492374739615e-06,
+          "p95ContactResidualWorldPx": 1.0570492370298723e-06,
+          "worstMarkerPair": [
+            4,
+            5,
+            [
+              "R",
+              "heel"
+            ]
+          ]
+        },
+        "cultivator:jog:NW": {
+          "activeAdjacentMarkerPairs": 23,
+          "signedMeasuredCycleEstimateWorldPx": 77.00000000000007,
+          "maxContactResidualWorldPx": 2.531698018113677e-14,
+          "p95ContactResidualWorldPx": 2.531698018113677e-14,
+          "worstMarkerPair": [
+            5,
+            6,
+            [
+              "L",
+              "toe"
+            ]
+          ]
+        },
+        "cultivator:jog:W": {
+          "activeAdjacentMarkerPairs": 28,
+          "signedMeasuredCycleEstimateWorldPx": 81.9999977142561,
+          "maxContactResidualWorldPx": 1.5156117507686417e-06,
+          "p95ContactResidualWorldPx": 1.5156117485481957e-06,
+          "worstMarkerPair": [
+            11,
+            12,
+            [
+              "L",
+              "toe"
+            ]
+          ]
+        },
+        "cultivator:jog:SW": {
+          "activeAdjacentMarkerPairs": 26,
+          "signedMeasuredCycleEstimateWorldPx": 76.99999999999999,
+          "maxContactResidualWorldPx": 2.1004058208947406e-14,
+          "p95ContactResidualWorldPx": 2.0141293913497846e-14,
+          "worstMarkerPair": [
+            12,
+            13,
+            [
+              "R",
+              "heel"
+            ]
+          ]
+        },
+        "cultivator:run:S": {
+          "activeAdjacentMarkerPairs": 12,
+          "signedMeasuredCycleEstimateWorldPx": 68.19999709090905,
+          "maxContactResidualWorldPx": 1.3272727219515446e-06,
+          "p95ContactResidualWorldPx": 1.3272727219515446e-06,
+          "worstMarkerPair": [
+            2,
+            3,
+            [
+              "R",
+              "toe"
+            ]
+          ]
+        },
+        "cultivator:run:SE": {
+          "activeAdjacentMarkerPairs": 20,
+          "signedMeasuredCycleEstimateWorldPx": 110.00000875472465,
+          "maxContactResidualWorldPx": 1.4845826779499626e-06,
+          "p95ContactResidualWorldPx": 1.4845826779499626e-06,
+          "worstMarkerPair": [
+            12,
+            13,
+            [
+              "L",
+              "heel"
+            ]
+          ]
+        },
+        "cultivator:run:E": {
+          "activeAdjacentMarkerPairs": 20,
+          "signedMeasuredCycleEstimateWorldPx": 110.00000208261127,
+          "maxContactResidualWorldPx": 1.2799030431054348e-06,
+          "p95ContactResidualWorldPx": 1.2799030431054348e-06,
+          "worstMarkerPair": [
+            4,
+            5,
+            [
+              "R",
+              "toe"
+            ]
+          ]
+        },
+        "cultivator:run:NE": {
+          "activeAdjacentMarkerPairs": 17,
+          "signedMeasuredCycleEstimateWorldPx": 98.99997976175196,
+          "maxContactResidualWorldPx": 1.0739470730793197e-06,
+          "p95ContactResidualWorldPx": 1.0739470730793197e-06,
+          "worstMarkerPair": [
+            2,
+            3,
+            [
+              "R",
+              "toe"
+            ]
+          ]
+        },
+        "cultivator:run:N": {
+          "activeAdjacentMarkerPairs": 20,
+          "signedMeasuredCycleEstimateWorldPx": 68.19998878424732,
+          "maxContactResidualWorldPx": 9.1413773350979e-07,
+          "p95ContactResidualWorldPx": 9.1413773350979e-07,
+          "worstMarkerPair": [
+            2,
+            3,
+            [
+              "R",
+              "toe"
+            ]
+          ]
+        },
+        "cultivator:run:NW": {
+          "activeAdjacentMarkerPairs": 16,
+          "signedMeasuredCycleEstimateWorldPx": 102.00000000000006,
+          "maxContactResidualWorldPx": 1.8256334036598845e-14,
+          "p95ContactResidualWorldPx": 1.8256334036598845e-14,
+          "worstMarkerPair": [
+            12,
+            13,
+            [
+              "R",
+              "heel"
+            ]
+          ]
+        },
+        "cultivator:run:W": {
+          "activeAdjacentMarkerPairs": 20,
+          "signedMeasuredCycleEstimateWorldPx": 110.00000070302613,
+          "maxContactResidualWorldPx": 7.410084537085027e-07,
+          "p95ContactResidualWorldPx": 7.410084537085027e-07,
+          "worstMarkerPair": [
+            1,
+            2,
+            [
+              "R",
+              "heel"
+            ]
+          ]
+        },
+        "cultivator:run:SW": {
+          "activeAdjacentMarkerPairs": 18,
+          "signedMeasuredCycleEstimateWorldPx": 101.99999999999997,
+          "maxContactResidualWorldPx": 2.2173352456924406e-14,
+          "p95ContactResidualWorldPx": 2.2173352456924406e-14,
+          "worstMarkerPair": [
+            11,
+            12,
+            [
+              "R",
+              "heel"
+            ]
+          ]
+        },
+        "cultivator:sprint:S": {
+          "activeAdjacentMarkerPairs": 6,
+          "signedMeasuredCycleEstimateWorldPx": 89.89999429090918,
+          "maxContactResidualWorldPx": 1.064935052141891e-06,
+          "p95ContactResidualWorldPx": 1.064935052141891e-06,
+          "worstMarkerPair": [
+            9,
+            10,
+            [
+              "L",
+              "toe"
+            ]
+          ]
+        },
+        "cultivator:sprint:SE": {
+          "activeAdjacentMarkerPairs": 9,
+          "signedMeasuredCycleEstimateWorldPx": 144.99999965689287,
+          "maxContactResidualWorldPx": 2.4507668021179622e-08,
+          "p95ContactResidualWorldPx": 2.4507668021179622e-08,
+          "worstMarkerPair": [
+            8,
+            9,
+            [
+              "L",
+              "toe"
+            ]
+          ]
+        },
+        "cultivator:sprint:E": {
+          "activeAdjacentMarkerPairs": 10,
+          "signedMeasuredCycleEstimateWorldPx": 145.00000338047812,
+          "maxContactResidualWorldPx": 1.142570903667206e-06,
+          "p95ContactResidualWorldPx": 1.142570903667206e-06,
+          "worstMarkerPair": [
+            7,
+            8,
+            [
+              "L",
+              "toe"
+            ]
+          ]
+        },
+        "cultivator:sprint:NE": {
+          "activeAdjacentMarkerPairs": 7,
+          "signedMeasuredCycleEstimateWorldPx": 130.49999949036433,
+          "maxContactResidualWorldPx": 3.6402559740586304e-08,
+          "p95ContactResidualWorldPx": 3.6402559740586304e-08,
+          "worstMarkerPair": [
+            8,
+            9,
+            [
+              "L",
+              "heel"
+            ]
+          ]
+        },
+        "cultivator:sprint:N": {
+          "activeAdjacentMarkerPairs": 10,
+          "signedMeasuredCycleEstimateWorldPx": 89.8999970180649,
+          "maxContactResidualWorldPx": 3.028953470263218e-07,
+          "p95ContactResidualWorldPx": 3.028953470263218e-07,
+          "worstMarkerPair": [
+            1,
+            2,
+            [
+              "R",
+              "toe"
+            ]
+          ]
+        },
+        "cultivator:sprint:NW": {
+          "activeAdjacentMarkerPairs": 9,
+          "signedMeasuredCycleEstimateWorldPx": 112.00000000000006,
+          "maxContactResidualWorldPx": 1.708445301822023e-14,
+          "p95ContactResidualWorldPx": 1.708445301822023e-14,
+          "worstMarkerPair": [
+            2,
+            3,
+            [
+              "L",
+              "toe"
+            ]
+          ]
+        },
+        "cultivator:sprint:W": {
+          "activeAdjacentMarkerPairs": 10,
+          "signedMeasuredCycleEstimateWorldPx": 144.9999921479889,
+          "maxContactResidualWorldPx": 8.508563578146777e-07,
+          "p95ContactResidualWorldPx": 8.508563578146777e-07,
+          "worstMarkerPair": [
+            1,
+            2,
+            [
+              "R",
+              "heel"
+            ]
+          ]
+        },
+        "cultivator:sprint:SW": {
+          "activeAdjacentMarkerPairs": 9,
+          "signedMeasuredCycleEstimateWorldPx": 135.00000000000026,
+          "maxContactResidualWorldPx": 3.6803181578016826e-14,
+          "p95ContactResidualWorldPx": 3.6803181578016826e-14,
+          "worstMarkerPair": [
+            8,
+            9,
+            [
+              "R",
+              "toe"
+            ]
+          ]
+        },
+        "boar:walk:S": {
+          "activeAdjacentMarkerPairs": 40,
+          "signedMeasuredCycleEstimateWorldPx": 7.5268378974154615,
+          "maxContactResidualWorldPx": 1.2323558582494343e-06,
+          "p95ContactResidualWorldPx": 1.2323558582494343e-06,
+          "worstMarkerPair": [
+            4,
+            5,
+            [
+              "RF",
+              "hoof"
+            ]
+          ]
+        },
+        "boar:walk:SE": {
+          "activeAdjacentMarkerPairs": 40,
+          "signedMeasuredCycleEstimateWorldPx": 12.27351789533131,
+          "maxContactResidualWorldPx": 1.4560387404303123e-06,
+          "p95ContactResidualWorldPx": 1.4560387404303123e-06,
+          "worstMarkerPair": [
+            13,
+            14,
+            [
+              "RH",
+              "hoof"
+            ]
+          ]
+        },
+        "boar:walk:E": {
+          "activeAdjacentMarkerPairs": 40,
+          "signedMeasuredCycleEstimateWorldPx": 12.153670998011933,
+          "maxContactResidualWorldPx": 9.858847018762162e-07,
+          "p95ContactResidualWorldPx": 9.858846947707889e-07,
+          "worstMarkerPair": [
+            13,
+            14,
+            [
+              "LF",
+              "hoof"
+            ]
+          ]
+        },
+        "boar:walk:NE": {
+          "activeAdjacentMarkerPairs": 40,
+          "signedMeasuredCycleEstimateWorldPx": 10.955188034979528,
+          "maxContactResidualWorldPx": 9.783585275151157e-07,
+          "p95ContactResidualWorldPx": 9.7835852249082e-07,
+          "worstMarkerPair": [
+            15,
+            0,
+            [
+              "RF",
+              "hoof"
+            ]
+          ]
+        },
+        "boar:walk:N": {
+          "activeAdjacentMarkerPairs": 40,
+          "signedMeasuredCycleEstimateWorldPx": 7.557860402385728,
+          "maxContactResidualWorldPx": 1.0680417575903434e-06,
+          "p95ContactResidualWorldPx": 1.0680417575903434e-06,
+          "worstMarkerPair": [
+            1,
+            2,
+            [
+              "RF",
+              "hoof"
+            ]
+          ]
+        },
+        "boar:walk:NW": {
+          "activeAdjacentMarkerPairs": 40,
+          "signedMeasuredCycleEstimateWorldPx": 10.955188034979532,
+          "maxContactResidualWorldPx": 9.78358527554368e-07,
+          "p95ContactResidualWorldPx": 9.783585225300723e-07,
+          "worstMarkerPair": [
+            15,
+            0,
+            [
+              "RF",
+              "hoof"
+            ]
+          ]
+        },
+        "boar:walk:W": {
+          "activeAdjacentMarkerPairs": 40,
+          "signedMeasuredCycleEstimateWorldPx": 12.153670998011933,
+          "maxContactResidualWorldPx": 9.858847018762162e-07,
+          "p95ContactResidualWorldPx": 9.858846947707889e-07,
+          "worstMarkerPair": [
+            13,
+            14,
+            [
+              "LF",
+              "hoof"
+            ]
+          ]
+        },
+        "boar:walk:SW": {
+          "activeAdjacentMarkerPairs": 40,
+          "signedMeasuredCycleEstimateWorldPx": 12.27351789533131,
+          "maxContactResidualWorldPx": 1.4560387404303123e-06,
+          "p95ContactResidualWorldPx": 1.4560387404303123e-06,
+          "worstMarkerPair": [
+            13,
+            14,
+            [
+              "RH",
+              "hoof"
+            ]
+          ]
+        },
+        "boar:jog:S": {
+          "activeAdjacentMarkerPairs": 28,
+          "signedMeasuredCycleEstimateWorldPx": 12.41760416063618,
+          "maxContactResidualWorldPx": 8.215705883385382e-07,
+          "p95ContactResidualWorldPx": 8.215705883385382e-07,
+          "worstMarkerPair": [
+            6,
+            7,
+            [
+              "LH",
+              "hoof"
+            ]
+          ]
+        },
+        "boar:jog:SE": {
+          "activeAdjacentMarkerPairs": 28,
+          "signedMeasuredCycleEstimateWorldPx": 20.248576999558097,
+          "maxContactResidualWorldPx": 1.121474380528524e-06,
+          "p95ContactResidualWorldPx": 1.1214743803715146e-06,
+          "worstMarkerPair": [
+            8,
+            9,
+            [
+              "RH",
+              "hoof"
+            ]
+          ]
+        },
+        "boar:jog:E": {
+          "activeAdjacentMarkerPairs": 28,
+          "signedMeasuredCycleEstimateWorldPx": 20.050865024254477,
+          "maxContactResidualWorldPx": 1.5765166949677223e-14,
+          "p95ContactResidualWorldPx": 7.771561172376096e-15,
+          "worstMarkerPair": [
+            14,
+            15,
+            [
+              "LF",
+              "hoof"
+            ]
+          ]
+        },
+        "boar:jog:NE": {
+          "activeAdjacentMarkerPairs": 28,
+          "signedMeasuredCycleEstimateWorldPx": 18.073633888302002,
+          "maxContactResidualWorldPx": 1.4451580728579424e-06,
+          "p95ContactResidualWorldPx": 1.0629554719578051e-06,
+          "worstMarkerPair": [
+            12,
+            13,
+            [
+              "LF",
+              "hoof"
+            ]
+          ]
+        },
+        "boar:jog:N": {
+          "activeAdjacentMarkerPairs": 28,
+          "signedMeasuredCycleEstimateWorldPx": 12.468775519681948,
+          "maxContactResidualWorldPx": 8.215705834535569e-07,
+          "p95ContactResidualWorldPx": 8.215705834535569e-07,
+          "worstMarkerPair": [
+            4,
+            5,
+            [
+              "LH",
+              "hoof"
+            ]
+          ]
+        },
+        "boar:jog:NW": {
+          "activeAdjacentMarkerPairs": 28,
+          "signedMeasuredCycleEstimateWorldPx": 18.073633888302002,
+          "maxContactResidualWorldPx": 1.445158072936447e-06,
+          "p95ContactResidualWorldPx": 1.0629554715153507e-06,
+          "worstMarkerPair": [
+            12,
+            13,
+            [
+              "LF",
+              "hoof"
+            ]
+          ]
+        },
+        "boar:jog:W": {
+          "activeAdjacentMarkerPairs": 28,
+          "signedMeasuredCycleEstimateWorldPx": 20.050865024254477,
+          "maxContactResidualWorldPx": 1.5765913929905252e-14,
+          "p95ContactResidualWorldPx": 7.773076363317756e-15,
+          "worstMarkerPair": [
+            14,
+            15,
+            [
+              "LF",
+              "hoof"
+            ]
+          ]
+        },
+        "boar:jog:SW": {
+          "activeAdjacentMarkerPairs": 28,
+          "signedMeasuredCycleEstimateWorldPx": 20.248576999558097,
+          "maxContactResidualWorldPx": 1.1214743806070285e-06,
+          "p95ContactResidualWorldPx": 1.1214743804500193e-06,
+          "worstMarkerPair": [
+            8,
+            9,
+            [
+              "RH",
+              "hoof"
+            ]
+          ]
+        },
+        "boar:run:S": {
+          "activeAdjacentMarkerPairs": 25,
+          "signedMeasuredCycleEstimateWorldPx": 17.580305422037792,
+          "maxContactResidualWorldPx": 1.8530254932702661e-06,
+          "p95ContactResidualWorldPx": 1.8530254931592438e-06,
+          "worstMarkerPair": [
+            10,
+            11,
+            [
+              "LF",
+              "hoof"
+            ]
+          ]
+        },
+        "boar:run:SE": {
+          "activeAdjacentMarkerPairs": 26,
+          "signedMeasuredCycleEstimateWorldPx": 28.66703719989441,
+          "maxContactResidualWorldPx": 2.6596270303585693e-06,
+          "p95ContactResidualWorldPx": 2.6596270221940886e-06,
+          "worstMarkerPair": [
+            11,
+            12,
+            [
+              "RF",
+              "hoof"
+            ]
+          ]
+        },
+        "boar:run:E": {
+          "activeAdjacentMarkerPairs": 26,
+          "signedMeasuredCycleEstimateWorldPx": 28.387115205218443,
+          "maxContactResidualWorldPx": 2.3803758675278175e-06,
+          "p95ContactResidualWorldPx": 2.380375865085327e-06,
+          "worstMarkerPair": [
+            3,
+            4,
+            [
+              "RH",
+              "hoof"
+            ]
+          ]
+        },
+        "boar:run:NE": {
+          "activeAdjacentMarkerPairs": 26,
+          "signedMeasuredCycleEstimateWorldPx": 25.58782964375895,
+          "maxContactResidualWorldPx": 2.3206314123274514e-06,
+          "p95ContactResidualWorldPx": 2.3206314077741834e-06,
+          "worstMarkerPair": [
+            0,
+            1,
+            [
+              "LH",
+              "hoof"
+            ]
+          ]
+        },
+        "boar:run:N": {
+          "activeAdjacentMarkerPairs": 26,
+          "signedMeasuredCycleEstimateWorldPx": 17.65273239709854,
+          "maxContactResidualWorldPx": 2.1491642216986406e-06,
+          "p95ContactResidualWorldPx": 9.306236277151214e-07,
+          "worstMarkerPair": [
+            3,
+            4,
+            [
+              "LH",
+              "hoof"
+            ]
+          ]
+        },
+        "boar:run:NW": {
+          "activeAdjacentMarkerPairs": 26,
+          "signedMeasuredCycleEstimateWorldPx": 25.58782964375896,
+          "maxContactResidualWorldPx": 2.320631412484461e-06,
+          "p95ContactResidualWorldPx": 2.3206314079311924e-06,
+          "worstMarkerPair": [
+            0,
+            1,
+            [
+              "LH",
+              "hoof"
+            ]
+          ]
+        },
+        "boar:run:W": {
+          "activeAdjacentMarkerPairs": 26,
+          "signedMeasuredCycleEstimateWorldPx": 28.387115205218443,
+          "maxContactResidualWorldPx": 2.3803758675278175e-06,
+          "p95ContactResidualWorldPx": 2.380375865085327e-06,
+          "worstMarkerPair": [
+            3,
+            4,
+            [
+              "RH",
+              "hoof"
+            ]
+          ]
+        },
+        "boar:run:SW": {
+          "activeAdjacentMarkerPairs": 26,
+          "signedMeasuredCycleEstimateWorldPx": 28.667037199894406,
+          "maxContactResidualWorldPx": 2.6596270302015603e-06,
+          "p95ContactResidualWorldPx": 2.659627022037079e-06,
+          "worstMarkerPair": [
+            11,
+            12,
+            [
+              "RF",
+              "hoof"
+            ]
+          ]
+        },
+        "boar:sprint:S": {
+          "activeAdjacentMarkerPairs": 19,
+          "signedMeasuredCycleEstimateWorldPx": 25.397733808254426,
+          "maxContactResidualWorldPx": 1.4840147686268068e-06,
+          "p95ContactResidualWorldPx": 1.4840147686268068e-06,
+          "worstMarkerPair": [
+            10,
+            11,
+            [
+              "LF",
+              "hoof"
+            ]
+          ]
+        },
+        "boar:sprint:SE": {
+          "activeAdjacentMarkerPairs": 22,
+          "signedMeasuredCycleEstimateWorldPx": 41.41447710188986,
+          "maxContactResidualWorldPx": 2.2831083256439316e-06,
+          "p95ContactResidualWorldPx": 2.283108324387858e-06,
+          "worstMarkerPair": [
+            7,
+            8,
+            [
+              "LF",
+              "hoof"
+            ]
+          ]
+        },
+        "boar:sprint:E": {
+          "activeAdjacentMarkerPairs": 22,
+          "signedMeasuredCycleEstimateWorldPx": 41.0100546918935,
+          "maxContactResidualWorldPx": 3.519820642949867e-06,
+          "p95ContactResidualWorldPx": 2.2053077231021234e-06,
+          "worstMarkerPair": [
+            3,
+            4,
+            [
+              "LH",
+              "hoof"
+            ]
+          ]
+        },
+        "boar:sprint:NE": {
+          "activeAdjacentMarkerPairs": 22,
+          "signedMeasuredCycleEstimateWorldPx": 36.966000122306866,
+          "maxContactResidualWorldPx": 3.075447276632334e-06,
+          "p95ContactResidualWorldPx": 2.4801552780832898e-06,
+          "worstMarkerPair": [
+            8,
+            9,
+            [
+              "LF",
+              "hoof"
+            ]
+          ]
+        },
+        "boar:sprint:N": {
+          "activeAdjacentMarkerPairs": 22,
+          "signedMeasuredCycleEstimateWorldPx": 25.50242213911901,
+          "maxContactResidualWorldPx": 2.3661712373890254e-06,
+          "p95ContactResidualWorldPx": 2.3661712362788023e-06,
+          "worstMarkerPair": [
+            3,
+            4,
+            [
+              "LH",
+              "hoof"
+            ]
+          ]
+        },
+        "boar:sprint:NW": {
+          "activeAdjacentMarkerPairs": 22,
+          "signedMeasuredCycleEstimateWorldPx": 36.966000122306866,
+          "maxContactResidualWorldPx": 3.0754472767893434e-06,
+          "p95ContactResidualWorldPx": 2.4801552777692714e-06,
+          "worstMarkerPair": [
+            8,
+            9,
+            [
+              "LF",
+              "hoof"
+            ]
+          ]
+        },
+        "boar:sprint:W": {
+          "activeAdjacentMarkerPairs": 22,
+          "signedMeasuredCycleEstimateWorldPx": 41.0100546918935,
+          "maxContactResidualWorldPx": 3.519820642949867e-06,
+          "p95ContactResidualWorldPx": 2.2053077231021234e-06,
+          "worstMarkerPair": [
+            3,
+            4,
+            [
+              "LH",
+              "hoof"
+            ]
+          ]
+        },
+        "boar:sprint:SW": {
+          "activeAdjacentMarkerPairs": 22,
+          "signedMeasuredCycleEstimateWorldPx": 41.41447710188986,
+          "maxContactResidualWorldPx": 2.283108325800941e-06,
+          "p95ContactResidualWorldPx": 2.283108324544867e-06,
+          "worstMarkerPair": [
+            7,
+            8,
+            [
+              "LF",
+              "hoof"
+            ]
+          ]
+        },
+        "wolf:walk:S": {
+          "activeAdjacentMarkerPairs": 40,
+          "signedMeasuredCycleEstimateWorldPx": 10.62703566695734,
+          "maxContactResidualWorldPx": 9.770053596147577e-07,
+          "p95ContactResidualWorldPx": 9.770053578384008e-07,
+          "worstMarkerPair": [
+            6,
+            7,
+            [
+              "LF",
+              "paw"
+            ]
+          ]
+        },
+        "wolf:walk:SE": {
+          "activeAdjacentMarkerPairs": 40,
+          "signedMeasuredCycleEstimateWorldPx": 14.94818018167277,
+          "maxContactResidualWorldPx": 1.1875795117392168e-06,
+          "p95ContactResidualWorldPx": 1.1875795116607124e-06,
+          "worstMarkerPair": [
+            11,
+            12,
+            [
+              "LF",
+              "paw"
+            ]
+          ]
+        },
+        "wolf:walk:E": {
+          "activeAdjacentMarkerPairs": 40,
+          "signedMeasuredCycleEstimateWorldPx": 13.063952748477618,
+          "maxContactResidualWorldPx": 1.256149744222057e-06,
+          "p95ContactResidualWorldPx": 1.256149744222057e-06,
+          "worstMarkerPair": [
+            2,
+            3,
+            [
+              "RF",
+              "paw"
+            ]
+          ]
+        },
+        "wolf:walk:NE": {
+          "activeAdjacentMarkerPairs": 40,
+          "signedMeasuredCycleEstimateWorldPx": 16.39274542864998,
+          "maxContactResidualWorldPx": 1.6352059917218165e-06,
+          "p95ContactResidualWorldPx": 1.6352059910937795e-06,
+          "worstMarkerPair": [
+            1,
+            2,
+            [
+              "RH",
+              "paw"
+            ]
+          ]
+        },
+        "wolf:walk:N": {
+          "activeAdjacentMarkerPairs": 40,
+          "signedMeasuredCycleEstimateWorldPx": 11.53145900782468,
+          "maxContactResidualWorldPx": 1.2561497370056074e-06,
+          "p95ContactResidualWorldPx": 1.256149736117429e-06,
+          "worstMarkerPair": [
+            2,
+            3,
+            [
+              "RF",
+              "paw"
+            ]
+          ]
+        },
+        "wolf:walk:NW": {
+          "activeAdjacentMarkerPairs": 40,
+          "signedMeasuredCycleEstimateWorldPx": 16.39274542864998,
+          "maxContactResidualWorldPx": 1.6352059916433118e-06,
+          "p95ContactResidualWorldPx": 1.6352059910152748e-06,
+          "worstMarkerPair": [
+            1,
+            2,
+            [
+              "RH",
+              "paw"
+            ]
+          ]
+        },
+        "wolf:walk:W": {
+          "activeAdjacentMarkerPairs": 40,
+          "signedMeasuredCycleEstimateWorldPx": 13.063952748477618,
+          "maxContactResidualWorldPx": 1.256149744222057e-06,
+          "p95ContactResidualWorldPx": 1.256149744222057e-06,
+          "worstMarkerPair": [
+            2,
+            3,
+            [
+              "RF",
+              "paw"
+            ]
+          ]
+        },
+        "wolf:walk:SW": {
+          "activeAdjacentMarkerPairs": 40,
+          "signedMeasuredCycleEstimateWorldPx": 14.948180181672768,
+          "maxContactResidualWorldPx": 1.1875795116607124e-06,
+          "p95ContactResidualWorldPx": 1.1875795115822076e-06,
+          "worstMarkerPair": [
+            11,
+            12,
+            [
+              "LF",
+              "paw"
+            ]
+          ]
+        },
+        "wolf:jog:S": {
+          "activeAdjacentMarkerPairs": 28,
+          "signedMeasuredCycleEstimateWorldPx": 20.14556441664635,
+          "maxContactResidualWorldPx": 1.4726290431532618e-06,
+          "p95ContactResidualWorldPx": 1.4726290431532618e-06,
+          "worstMarkerPair": [
+            2,
+            3,
+            [
+              "RF",
+              "paw"
+            ]
+          ]
+        },
+        "wolf:jog:SE": {
+          "activeAdjacentMarkerPairs": 28,
+          "signedMeasuredCycleEstimateWorldPx": 28.337136603829563,
+          "maxContactResidualWorldPx": 1.7810068026189497e-06,
+          "p95ContactResidualWorldPx": 1.781006800263811e-06,
+          "worstMarkerPair": [
+            10,
+            11,
+            [
+              "RH",
+              "paw"
+            ]
+          ]
+        },
+        "wolf:jog:E": {
+          "activeAdjacentMarkerPairs": 28,
+          "signedMeasuredCycleEstimateWorldPx": 24.76522756800921,
+          "maxContactResidualWorldPx": 1.1279711893408262e-06,
+          "p95ContactResidualWorldPx": 1.1279711893408262e-06,
+          "worstMarkerPair": [
+            3,
+            4,
+            [
+              "RF",
+              "paw"
+            ]
+          ]
+        },
+        "wolf:jog:NE": {
+          "activeAdjacentMarkerPairs": 28,
+          "signedMeasuredCycleEstimateWorldPx": 31.075600844524903,
+          "maxContactResidualWorldPx": 1.8345241041774135e-06,
+          "p95ContactResidualWorldPx": 1.8345241037063857e-06,
+          "worstMarkerPair": [
+            6,
+            7,
+            [
+              "RF",
+              "paw"
+            ]
+          ]
+        },
+        "wolf:jog:N": {
+          "activeAdjacentMarkerPairs": 28,
+          "signedMeasuredCycleEstimateWorldPx": 21.860082627825307,
+          "maxContactResidualWorldPx": 1.472629048704377e-06,
+          "p95ContactResidualWorldPx": 1.472629048704377e-06,
+          "worstMarkerPair": [
+            2,
+            3,
+            [
+              "RF",
+              "paw"
+            ]
+          ]
+        },
+        "wolf:jog:NW": {
+          "activeAdjacentMarkerPairs": 28,
+          "signedMeasuredCycleEstimateWorldPx": 31.075600844524907,
+          "maxContactResidualWorldPx": 1.8345241040204043e-06,
+          "p95ContactResidualWorldPx": 1.8345241035493765e-06,
+          "worstMarkerPair": [
+            6,
+            7,
+            [
+              "RF",
+              "paw"
+            ]
+          ]
+        },
+        "wolf:jog:W": {
+          "activeAdjacentMarkerPairs": 28,
+          "signedMeasuredCycleEstimateWorldPx": 24.76522756800921,
+          "maxContactResidualWorldPx": 1.1279711893408262e-06,
+          "p95ContactResidualWorldPx": 1.1279711893408262e-06,
+          "worstMarkerPair": [
+            3,
+            4,
+            [
+              "RF",
+              "paw"
+            ]
+          ]
+        },
+        "wolf:jog:SW": {
+          "activeAdjacentMarkerPairs": 28,
+          "signedMeasuredCycleEstimateWorldPx": 28.337136603829563,
+          "maxContactResidualWorldPx": 1.7810068026189497e-06,
+          "p95ContactResidualWorldPx": 1.781006800263811e-06,
+          "worstMarkerPair": [
+            10,
+            11,
+            [
+              "RH",
+              "paw"
+            ]
+          ]
+        },
+        "wolf:run:S": {
+          "activeAdjacentMarkerPairs": 22,
+          "signedMeasuredCycleEstimateWorldPx": 30.52318234251235,
+          "maxContactResidualWorldPx": 7.676470701323268e-07,
+          "p95ContactResidualWorldPx": 7.676470701323268e-07,
+          "worstMarkerPair": [
+            8,
+            9,
+            [
+              "LF",
+              "paw"
+            ]
+          ]
+        },
+        "wolf:run:SE": {
+          "activeAdjacentMarkerPairs": 22,
+          "signedMeasuredCycleEstimateWorldPx": 42.934497519065815,
+          "maxContactResidualWorldPx": 2.017092213181132e-06,
+          "p95ContactResidualWorldPx": 2.017092212553095e-06,
+          "worstMarkerPair": [
+            13,
+            14,
+            [
+              "RF",
+              "paw"
+            ]
+          ]
+        },
+        "wolf:run:E": {
+          "activeAdjacentMarkerPairs": 22,
+          "signedMeasuredCycleEstimateWorldPx": 37.52258822247387,
+          "maxContactResidualWorldPx": 1.5987211554602254e-14,
+          "p95ContactResidualWorldPx": 1.2434497875801753e-14,
+          "worstMarkerPair": [
+            9,
+            10,
+            [
+              "LF",
+              "paw"
+            ]
+          ]
+        },
+        "wolf:run:NE": {
+          "activeAdjacentMarkerPairs": 22,
+          "signedMeasuredCycleEstimateWorldPx": 47.083638390170506,
+          "maxContactResidualWorldPx": 1.7929014985478268e-06,
+          "p95ContactResidualWorldPx": 1.7929014925814756e-06,
+          "worstMarkerPair": [
+            14,
+            15,
+            [
+              "RF",
+              "paw"
+            ]
+          ]
+        },
+        "wolf:run:N": {
+          "activeAdjacentMarkerPairs": 22,
+          "signedMeasuredCycleEstimateWorldPx": 33.12089998868363,
+          "maxContactResidualWorldPx": 7.676470703543714e-07,
+          "p95ContactResidualWorldPx": 7.676470703543714e-07,
+          "worstMarkerPair": [
+            3,
+            4,
+            [
+              "LH",
+              "paw"
+            ]
+          ]
+        },
+        "wolf:run:NW": {
+          "activeAdjacentMarkerPairs": 22,
+          "signedMeasuredCycleEstimateWorldPx": 47.083638390170506,
+          "maxContactResidualWorldPx": 1.7929014988618452e-06,
+          "p95ContactResidualWorldPx": 1.792901492895494e-06,
+          "worstMarkerPair": [
+            14,
+            15,
+            [
+              "RF",
+              "paw"
+            ]
+          ]
+        },
+        "wolf:run:W": {
+          "activeAdjacentMarkerPairs": 22,
+          "signedMeasuredCycleEstimateWorldPx": 37.52258822247387,
+          "maxContactResidualWorldPx": 1.5989791019136462e-14,
+          "p95ContactResidualWorldPx": 1.2437814155524575e-14,
+          "worstMarkerPair": [
+            9,
+            10,
+            [
+              "LF",
+              "paw"
+            ]
+          ]
+        },
+        "wolf:run:SW": {
+          "activeAdjacentMarkerPairs": 22,
+          "signedMeasuredCycleEstimateWorldPx": 42.93449751906581,
+          "maxContactResidualWorldPx": 2.0170922133381412e-06,
+          "p95ContactResidualWorldPx": 2.017092212710104e-06,
+          "worstMarkerPair": [
+            13,
+            14,
+            [
+              "RF",
+              "paw"
+            ]
+          ]
+        },
+        "wolf:sprint:S": {
+          "activeAdjacentMarkerPairs": 20,
+          "signedMeasuredCycleEstimateWorldPx": 42.212877979981066,
+          "maxContactResidualWorldPx": 2.3451617616743192e-06,
+          "p95ContactResidualWorldPx": 2.3451617616743192e-06,
+          "worstMarkerPair": [
+            3,
+            4,
+            [
+              "LH",
+              "paw"
+            ]
+          ]
+        },
+        "wolf:sprint:SE": {
+          "activeAdjacentMarkerPairs": 20,
+          "signedMeasuredCycleEstimateWorldPx": 59.37747253474618,
+          "maxContactResidualWorldPx": 4.413028383054976e-06,
+          "p95ContactResidualWorldPx": 4.413028383054976e-06,
+          "worstMarkerPair": [
+            14,
+            15,
+            [
+              "RF",
+              "paw"
+            ]
+          ]
+        },
+        "wolf:sprint:E": {
+          "activeAdjacentMarkerPairs": 20,
+          "signedMeasuredCycleEstimateWorldPx": 51.892905785592404,
+          "maxContactResidualWorldPx": 3.500470597828098e-06,
+          "p95ContactResidualWorldPx": 3.500470597828098e-06,
+          "worstMarkerPair": [
+            11,
+            12,
+            [
+              "LF",
+              "paw"
+            ]
+          ]
+        },
+        "wolf:sprint:NE": {
+          "activeAdjacentMarkerPairs": 20,
+          "signedMeasuredCycleEstimateWorldPx": 65.11563492946318,
+          "maxContactResidualWorldPx": 5.0219541596709464e-06,
+          "p95ContactResidualWorldPx": 5.0219541596709464e-06,
+          "worstMarkerPair": [
+            10,
+            11,
+            [
+              "LF",
+              "paw"
+            ]
+          ]
+        },
+        "wolf:sprint:N": {
+          "activeAdjacentMarkerPairs": 20,
+          "signedMeasuredCycleEstimateWorldPx": 45.805463339979305,
+          "maxContactResidualWorldPx": 2.5447500067166118e-06,
+          "p95ContactResidualWorldPx": 2.5447500067166118e-06,
+          "worstMarkerPair": [
+            10,
+            11,
+            [
+              "RF",
+              "paw"
+            ]
+          ]
+        },
+        "wolf:sprint:NW": {
+          "activeAdjacentMarkerPairs": 20,
+          "signedMeasuredCycleEstimateWorldPx": 65.1156349294632,
+          "maxContactResidualWorldPx": 5.0219541596709464e-06,
+          "p95ContactResidualWorldPx": 5.0219541596709464e-06,
+          "worstMarkerPair": [
+            10,
+            11,
+            [
+              "LF",
+              "paw"
+            ]
+          ]
+        },
+        "wolf:sprint:W": {
+          "activeAdjacentMarkerPairs": 20,
+          "signedMeasuredCycleEstimateWorldPx": 51.892905785592404,
+          "maxContactResidualWorldPx": 3.500470597828098e-06,
+          "p95ContactResidualWorldPx": 3.500470597828098e-06,
+          "worstMarkerPair": [
+            11,
+            12,
+            [
+              "LF",
+              "paw"
+            ]
+          ]
+        },
+        "wolf:sprint:SW": {
+          "activeAdjacentMarkerPairs": 20,
+          "signedMeasuredCycleEstimateWorldPx": 59.377472534746175,
+          "maxContactResidualWorldPx": 4.413028383368995e-06,
+          "p95ContactResidualWorldPx": 4.413028383368995e-06,
+          "worstMarkerPair": [
+            14,
+            15,
+            [
+              "RF",
+              "paw"
+            ]
+          ]
+        },
+        "tiger:walk:S": {
+          "activeAdjacentMarkerPairs": 56,
+          "signedMeasuredCycleEstimateWorldPx": 17.372159999999894,
+          "maxContactResidualWorldPx": 1.8540777488507453e-14,
+          "p95ContactResidualWorldPx": 1.7874645648034498e-14,
+          "worstMarkerPair": [
+            10,
+            11,
+            [
+              "LH",
+              "paw"
+            ]
+          ]
+        },
+        "tiger:walk:SE": {
+          "activeAdjacentMarkerPairs": 56,
+          "signedMeasuredCycleEstimateWorldPx": 27.143999954451548,
+          "maxContactResidualWorldPx": 1.897882702403487e-09,
+          "p95ContactResidualWorldPx": 1.8978805042743564e-09,
+          "worstMarkerPair": [
+            16,
+            17,
+            [
+              "LF",
+              "paw"
+            ]
+          ]
+        },
+        "tiger:walk:E": {
+          "activeAdjacentMarkerPairs": 56,
+          "signedMeasuredCycleEstimateWorldPx": 31.487040000000007,
+          "maxContactResidualWorldPx": 2.020605904817785e-14,
+          "p95ContactResidualWorldPx": 1.532107773982716e-14,
+          "worstMarkerPair": [
+            17,
+            18,
+            [
+              "LF",
+              "paw"
+            ]
+          ]
+        },
+        "tiger:walk:NE": {
+          "activeAdjacentMarkerPairs": 56,
+          "signedMeasuredCycleEstimateWorldPx": 23.886719959917308,
+          "maxContactResidualWorldPx": 1.6701181819434685e-09,
+          "p95ContactResidualWorldPx": 1.6701170828784302e-09,
+          "worstMarkerPair": [
+            13,
+            14,
+            [
+              "LH",
+              "paw"
+            ]
+          ]
+        },
+        "tiger:walk:N": {
+          "activeAdjacentMarkerPairs": 56,
+          "signedMeasuredCycleEstimateWorldPx": 17.372160000000154,
+          "maxContactResidualWorldPx": 1.3989442040023956e-14,
+          "p95ContactResidualWorldPx": 1.3545373548199546e-14,
+          "worstMarkerPair": [
+            0,
+            1,
+            [
+              "RF",
+              "paw"
+            ]
+          ]
+        },
+        "tiger:walk:NW": {
+          "activeAdjacentMarkerPairs": 56,
+          "signedMeasuredCycleEstimateWorldPx": 23.886719959917308,
+          "maxContactResidualWorldPx": 1.670118338953755e-09,
+          "p95ContactResidualWorldPx": 1.6701171613842284e-09,
+          "worstMarkerPair": [
+            13,
+            14,
+            [
+              "LH",
+              "paw"
+            ]
+          ]
+        },
+        "tiger:walk:W": {
+          "activeAdjacentMarkerPairs": 56,
+          "signedMeasuredCycleEstimateWorldPx": 31.487040000000007,
+          "maxContactResidualWorldPx": 2.020669781803448e-14,
+          "p95ContactResidualWorldPx": 1.5321920165590758e-14,
+          "worstMarkerPair": [
+            17,
+            18,
+            [
+              "LF",
+              "paw"
+            ]
+          ]
+        },
+        "tiger:walk:SW": {
+          "activeAdjacentMarkerPairs": 56,
+          "signedMeasuredCycleEstimateWorldPx": 27.143999954451544,
+          "maxContactResidualWorldPx": 1.8978825453941955e-09,
+          "p95ContactResidualWorldPx": 1.8978804257696835e-09,
+          "worstMarkerPair": [
+            16,
+            17,
+            [
+              "LF",
+              "paw"
+            ]
+          ]
+        },
+        "tiger:jog:S": {
+          "activeAdjacentMarkerPairs": 36,
+          "signedMeasuredCycleEstimateWorldPx": 24.44970666666669,
+          "maxContactResidualWorldPx": 2.1538456756299888e-14,
+          "p95ContactResidualWorldPx": 2.0206197703301802e-14,
+          "worstMarkerPair": [
+            15,
+            16,
+            [
+              "LF",
+              "paw"
+            ]
+          ]
+        },
+        "tiger:jog:SE": {
+          "activeAdjacentMarkerPairs": 36,
+          "signedMeasuredCycleEstimateWorldPx": 38.20266660256138,
+          "maxContactResidualWorldPx": 3.2053038740547225e-09,
+          "p95ContactResidualWorldPx": 3.2052903712947717e-09,
+          "worstMarkerPair": [
+            15,
+            16,
+            [
+              "LF",
+              "paw"
+            ]
+          ]
+        },
+        "tiger:jog:E": {
+          "activeAdjacentMarkerPairs": 36,
+          "signedMeasuredCycleEstimateWorldPx": 44.315093333333294,
+          "maxContactResidualWorldPx": 1.4210854715202004e-14,
+          "p95ContactResidualWorldPx": 1.2434497875801753e-14,
+          "worstMarkerPair": [
+            16,
+            17,
+            [
+              "LF",
+              "paw"
+            ]
+          ]
+        },
+        "tiger:jog:NE": {
+          "activeAdjacentMarkerPairs": 36,
+          "signedMeasuredCycleEstimateWorldPx": 33.61834661025395,
+          "maxContactResidualWorldPx": 2.820646922602954e-09,
+          "p95ContactResidualWorldPx": 2.820646451573805e-09,
+          "worstMarkerPair": [
+            2,
+            3,
+            [
+              "RF",
+              "paw"
+            ]
+          ]
+        },
+        "tiger:jog:N": {
+          "activeAdjacentMarkerPairs": 36,
+          "signedMeasuredCycleEstimateWorldPx": 24.449706666666636,
+          "maxContactResidualWorldPx": 2.8953019893645753e-15,
+          "p95ContactResidualWorldPx": 2.8953019893645753e-15,
+          "worstMarkerPair": [
+            7,
+            8,
+            [
+              "LH",
+              "paw"
+            ]
+          ]
+        },
+        "tiger:jog:NW": {
+          "activeAdjacentMarkerPairs": 36,
+          "signedMeasuredCycleEstimateWorldPx": 33.61834661025395,
+          "maxContactResidualWorldPx": 2.8206469226036532e-09,
+          "p95ContactResidualWorldPx": 2.82064645157391e-09,
+          "worstMarkerPair": [
+            2,
+            3,
+            [
+              "RF",
+              "paw"
+            ]
+          ]
+        },
+        "tiger:jog:W": {
+          "activeAdjacentMarkerPairs": 36,
+          "signedMeasuredCycleEstimateWorldPx": 44.315093333333294,
+          "maxContactResidualWorldPx": 1.421344516554964e-14,
+          "p95ContactResidualWorldPx": 1.2437458307903017e-14,
+          "worstMarkerPair": [
+            16,
+            17,
+            [
+              "LF",
+              "paw"
+            ]
+          ]
+        },
+        "tiger:jog:SW": {
+          "activeAdjacentMarkerPairs": 36,
+          "signedMeasuredCycleEstimateWorldPx": 38.20266660256138,
+          "maxContactResidualWorldPx": 3.2053037170455418e-09,
+          "p95ContactResidualWorldPx": 3.205290214284791e-09,
+          "worstMarkerPair": [
+            15,
+            16,
+            [
+              "LF",
+              "paw"
+            ]
+          ]
+        },
+        "tiger:run:S": {
+          "activeAdjacentMarkerPairs": 27,
+          "signedMeasuredCycleEstimateWorldPx": 32.814079999999855,
+          "maxContactResidualWorldPx": 1.465528827730354e-14,
+          "p95ContactResidualWorldPx": 1.2878978933408032e-14,
+          "worstMarkerPair": [
+            13,
+            14,
+            [
+              "RF",
+              "paw"
+            ]
+          ]
+        },
+        "tiger:run:SE": {
+          "activeAdjacentMarkerPairs": 27,
+          "signedMeasuredCycleEstimateWorldPx": 51.27199991396397,
+          "maxContactResidualWorldPx": 4.301804006111104e-09,
+          "p95ContactResidualWorldPx": 4.301804006111104e-09,
+          "worstMarkerPair": [
+            10,
+            11,
+            [
+              "LF",
+              "paw"
+            ]
+          ]
+        },
+        "tiger:run:E": {
+          "activeAdjacentMarkerPairs": 27,
+          "signedMeasuredCycleEstimateWorldPx": 59.47552000000003,
+          "maxContactResidualWorldPx": 1.3766765505351941e-14,
+          "p95ContactResidualWorldPx": 1.199040866595169e-14,
+          "worstMarkerPair": [
+            12,
+            13,
+            [
+              "LF",
+              "paw"
+            ]
+          ]
+        },
+        "tiger:run:NE": {
+          "activeAdjacentMarkerPairs": 27,
+          "signedMeasuredCycleEstimateWorldPx": 45.11935992428833,
+          "maxContactResidualWorldPx": 3.7856106748225585e-09,
+          "p95ContactResidualWorldPx": 3.785602824366191e-09,
+          "worstMarkerPair": [
+            13,
+            14,
+            [
+              "RF",
+              "paw"
+            ]
+          ]
+        },
+        "tiger:run:N": {
+          "activeAdjacentMarkerPairs": 27,
+          "signedMeasuredCycleEstimateWorldPx": 32.814079999999926,
+          "maxContactResidualWorldPx": 1.6878081176035284e-14,
+          "p95ContactResidualWorldPx": 1.6434064689295302e-14,
+          "worstMarkerPair": [
+            6,
+            7,
+            [
+              "LH",
+              "paw"
+            ]
+          ]
+        },
+        "tiger:run:NW": {
+          "activeAdjacentMarkerPairs": 27,
+          "signedMeasuredCycleEstimateWorldPx": 45.11935992428833,
+          "maxContactResidualWorldPx": 3.7856109888420276e-09,
+          "p95ContactResidualWorldPx": 3.785603138382925e-09,
+          "worstMarkerPair": [
+            13,
+            14,
+            [
+              "RF",
+              "paw"
+            ]
+          ]
+        },
+        "tiger:run:W": {
+          "activeAdjacentMarkerPairs": 27,
+          "signedMeasuredCycleEstimateWorldPx": 59.47552000000003,
+          "maxContactResidualWorldPx": 1.3771581659038874e-14,
+          "p95ContactResidualWorldPx": 1.1995938016210204e-14,
+          "worstMarkerPair": [
+            12,
+            13,
+            [
+              "LF",
+              "paw"
+            ]
+          ]
+        },
+        "tiger:run:SW": {
+          "activeAdjacentMarkerPairs": 27,
+          "signedMeasuredCycleEstimateWorldPx": 51.27199991396397,
+          "maxContactResidualWorldPx": 4.3018036920926245e-09,
+          "p95ContactResidualWorldPx": 4.3018036920926245e-09,
+          "worstMarkerPair": [
+            10,
+            11,
+            [
+              "LF",
+              "paw"
+            ]
+          ]
+        },
+        "tiger:sprint:S": {
+          "activeAdjacentMarkerPairs": 20,
+          "signedMeasuredCycleEstimateWorldPx": 42.465280000000035,
+          "maxContactResidualWorldPx": 2.4425252563761588e-14,
+          "p95ContactResidualWorldPx": 2.4425252563761588e-14,
+          "worstMarkerPair": [
+            5,
+            6,
+            [
+              "RH",
+              "paw"
+            ]
+          ]
+        },
+        "tiger:sprint:SE": {
+          "activeAdjacentMarkerPairs": 20,
+          "signedMeasuredCycleEstimateWorldPx": 66.35199988865921,
+          "maxContactResidualWorldPx": 5.567054221462234e-09,
+          "p95ContactResidualWorldPx": 5.567054221462234e-09,
+          "worstMarkerPair": [
+            3,
+            4,
+            [
+              "RH",
+              "paw"
+            ]
+          ]
+        },
+        "tiger:sprint:E": {
+          "activeAdjacentMarkerPairs": 20,
+          "signedMeasuredCycleEstimateWorldPx": 76.96831999999998,
+          "maxContactResidualWorldPx": 1.3766765505351941e-14,
+          "p95ContactResidualWorldPx": 1.3766765505351941e-14,
+          "worstMarkerPair": [
+            11,
+            12,
+            [
+              "RF",
+              "paw"
+            ]
+          ]
+        },
+        "tiger:sprint:NE": {
+          "activeAdjacentMarkerPairs": 20,
+          "signedMeasuredCycleEstimateWorldPx": 58.38975990202009,
+          "maxContactResidualWorldPx": 4.899020388640361e-09,
+          "p95ContactResidualWorldPx": 4.899020388640361e-09,
+          "worstMarkerPair": [
+            11,
+            12,
+            [
+              "RF",
+              "paw"
+            ]
+          ]
+        },
+        "tiger:sprint:N": {
+          "activeAdjacentMarkerPairs": 20,
+          "signedMeasuredCycleEstimateWorldPx": 42.465280000000014,
+          "maxContactResidualWorldPx": 1.8655824513374705e-14,
+          "p95ContactResidualWorldPx": 1.8655824513374705e-14,
+          "worstMarkerPair": [
+            6,
+            7,
+            [
+              "RH",
+              "paw"
+            ]
+          ]
+        },
+        "tiger:sprint:NW": {
+          "activeAdjacentMarkerPairs": 20,
+          "signedMeasuredCycleEstimateWorldPx": 58.38975990202009,
+          "maxContactResidualWorldPx": 4.899020388639637e-09,
+          "p95ContactResidualWorldPx": 4.899020388639637e-09,
+          "worstMarkerPair": [
+            11,
+            12,
+            [
+              "RF",
+              "paw"
+            ]
+          ]
+        },
+        "tiger:sprint:W": {
+          "activeAdjacentMarkerPairs": 20,
+          "signedMeasuredCycleEstimateWorldPx": 76.96831999999998,
+          "maxContactResidualWorldPx": 1.3774830361498532e-14,
+          "p95ContactResidualWorldPx": 1.3774830361498532e-14,
+          "worstMarkerPair": [
+            11,
+            12,
+            [
+              "RF",
+              "paw"
+            ]
+          ]
+        },
+        "tiger:sprint:SW": {
+          "activeAdjacentMarkerPairs": 20,
+          "signedMeasuredCycleEstimateWorldPx": 66.35199988865921,
+          "maxContactResidualWorldPx": 5.567053907444921e-09,
+          "p95ContactResidualWorldPx": 5.567053907444921e-09,
+          "worstMarkerPair": [
+            3,
+            4,
+            [
+              "RH",
+              "paw"
+            ]
+          ]
+        }
+      },
+      "issues": [],
+      "actorSourceMethods": {
+        "cultivator": "articulated-painted-2d",
+        "boar": "articulated-painted-2d",
+        "wolf": "articulated-painted-2d",
+        "tiger": "articulated-painted-2d"
+      },
+      "scope": "Original painted 2D whole-body frames; direct drawing or disclosed articulated painted material. Authored projected visual ground contacts, no physical millimeter/joint or 3D rig certification."
     },
-    "iphoneProfile": {
+    "independentRetinaAndFailsafePixelVerification": {
       "status": "PASS",
-      "runtimeFrameSample": {
-        "samples": 132,
-        "medianMs": 16.69999999999709,
-        "p95Ms": 16.700000000000728,
-        "maxMs": 16.799999999999272,
-        "fps": 60.00272739669981,
-        "longTasks": 0
+      "exactNativePackedRetinaTexels": 112766029,
+      "directionalFrameReferences": 3936,
+      "completeRetina": {
+        "pages": 201,
+        "cells": 2940,
+        "encodedBytes": 126104928,
+        "decodedBytes": 517622288
       },
-      "dockRestored": true,
-      "selectionDockHidden": true
+      "exactEmergency": {
+        "pages": 1,
+        "cells": 23,
+        "encodedBytes": 175858,
+        "decodedBytes": 739536
+      },
+      "maxClipBytes": 8615876,
+      "residentCapBytes": 83886080,
+      "everyFrameRecreatedFromOriginal": true,
+      "transparentUnusedPixelsAndGutters": true
     }
   },
-  "forcedWebGL": {
+  "actualNativeProfiles": [
+    {
+      "profile": "iPhone11",
+      "physicalEmulatedDpr": 2,
+      "backingDpr": 2,
+      "actualBacking": [
+        828,
+        1288
+      ],
+      "sourceTexelsPerWorld": 2.6,
+      "sourceDemandFraction": 1.5853658536585367,
+      "backingScaleFractionOfPhysical": 1.0,
+      "renderTier": "retina"
+    },
+    {
+      "profile": "iPhone13",
+      "physicalEmulatedDpr": 3,
+      "backingDpr": 2.25,
+      "actualBacking": [
+        878,
+        1341
+      ],
+      "sourceTexelsPerWorld": 2.6,
+      "sourceDemandFraction": 1.056910569105691,
+      "backingScaleFractionOfPhysical": 0.7504273504273504,
+      "renderTier": "retina"
+    }
+  ],
+  "actualDefaultBrowserPlaytests": {
+    "desktop": {
+      "nativeDpr": 1,
+      "actualRecordedDurationSeconds": 36.56,
+      "bytes": 3510689,
+      "landmarkRoutes": {
+        "boar": {
+          "waypoints": [
+            true,
+            true,
+            true
+          ],
+          "discovered": true,
+          "at": "boar-meadow"
+        },
+        "wolf": {
+          "waypoints": [
+            true,
+            true,
+            true,
+            true
+          ],
+          "discovered": true,
+          "at": "wolf-riverbank"
+        },
+        "tiger": {
+          "waypoints": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "discovered": true,
+          "at": "tiger-terrace"
+        }
+      },
+      "beastAttackObservations": {
+        "boar": 7,
+        "wolf": 11,
+        "tiger": 30
+      },
+      "playerActions": {
+        "idle": 79,
+        "sprint": 243,
+        "run": 23,
+        "jog": 9,
+        "attack": 37,
+        "walk": 2
+      },
+      "playerStrikeVisuals": {
+        "travel-preserving-hit": 54,
+        "stationary": 37
+      },
+      "bladeSamples": 13,
+      "honestHiltGlintSamples": 49,
+      "maxBladeAttachmentErrorLogicalPx": 0.0,
+      "lowestBladeRibbonPointRelativeToFootLogicalPx": -12.502498103614414,
+      "stopDriftLogicalPx": 0.0,
+      "diagonalObservations": 132,
+      "timedEntranceRespawn": null,
+      "actualCanvasDrawTimingDuringRecordedTest": {
+        "observedPresents": 1098,
+        "sampleSpanMs": 36568.0,
+        "medianGapMs": 33.20000000298023,
+        "p95GapMs": 36.29999999701977,
+        "maxGapMs": 55.3999999910593,
+        "measuredMeanObservedDrawsPerSecond": 29.998906147451322,
+        "scope": "Actual Canvas map draw timestamps while browser recording and QA polling; host/profile and QA overhead, not hardware/FPS guarantee"
+      },
+      "bodyTier": {
+        "physicalProfileDpr": 1,
+        "actualBackingDpr": 1,
+        "actualBackingDprObservations": {
+          "1": 393
+        },
+        "videoOutputPixels": [
+          1152,
+          626
+        ],
+        "maxDecodedAndReservedBodyBytes": 79953480,
+        "maxEmergencyDraws": 0,
+        "playerActualRenderTierObservations": {
+          "base": 393
+        },
+        "speciesActualRenderTierObservations": {
+          "boar": {
+            "base": 613
+          },
+          "wolf": {
+            "base": 577
+          },
+          "tiger": {
+            "base": 582
+          }
+        },
+        "encodedBaseWorkingSet": {
+          "startupFetchedBytes": 13197698,
+          "retainedReservedPeakBytes": 18863112,
+          "baseCapBytes": 19752512,
+          "totalActuallyFetchedBaseBytes": 23489700,
+          "optionalEncodedPageReserveBytes": 1219008
+        },
+        "samePlayerClipTierTransitions": [],
+        "samePlayerClipRetinaDowngrades": 0,
+        "sameBeastClipTierChanges": [],
+        "sameBeastClipRetinaDowngrades": 0
+      }
+    },
+    "iphone-dpr3": {
+      "nativeDpr": 3,
+      "actualRecordedDurationSeconds": 48.76,
+      "bytes": 3643153,
+      "landmarkRoutes": {
+        "boar": {
+          "waypoints": [
+            true,
+            true,
+            true
+          ],
+          "discovered": true,
+          "at": "boar-meadow"
+        },
+        "wolf": {
+          "waypoints": [
+            true,
+            true,
+            true,
+            true
+          ],
+          "discovered": true,
+          "at": "wolf-riverbank"
+        },
+        "tiger": {
+          "waypoints": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "discovered": true,
+          "at": "tiger-terrace"
+        }
+      },
+      "beastAttackObservations": {
+        "boar": 7,
+        "wolf": 9,
+        "tiger": 27
+      },
+      "playerActions": {
+        "idle": 127,
+        "sprint": 193,
+        "attack": 24,
+        "run": 13,
+        "walk": 1,
+        "jog": 1
+      },
+      "playerStrikeVisuals": {
+        "travel-preserving-hit": 47,
+        "stationary": 24
+      },
+      "bladeSamples": 9,
+      "honestHiltGlintSamples": 36,
+      "maxBladeAttachmentErrorLogicalPx": 0.0,
+      "lowestBladeRibbonPointRelativeToFootLogicalPx": -9.0,
+      "stopDriftLogicalPx": 0.0,
+      "diagonalObservations": 67,
+      "timedEntranceRespawn": {
+        "scheduledAt": 42550,
+        "observedAt": 42600,
+        "position": [
+          286,
+          1936
+        ],
+        "hp": 234,
+        "maxHp": 234
+      },
+      "actualCanvasDrawTimingDuringRecordedTest": {
+        "observedPresents": 1291,
+        "sampleSpanMs": 48766.70000000298,
+        "medianGapMs": 33.1000000089407,
+        "p95GapMs": 45.3999999910593,
+        "maxGapMs": 849.0999999940395,
+        "measuredMeanObservedDrawsPerSecond": 26.452476792563804,
+        "scope": "Actual Canvas map draw timestamps while browser recording and QA polling; host/profile and QA overhead, not hardware/FPS guarantee"
+      },
+      "bodyTier": {
+        "physicalProfileDpr": 3,
+        "actualBackingDpr": 2.25,
+        "actualBackingDprObservations": {
+          "2.25": 359
+        },
+        "videoOutputPixels": [
+          876,
+          1340
+        ],
+        "maxDecodedAndReservedBodyBytes": 83883064,
+        "maxEmergencyDraws": 0,
+        "playerActualRenderTierObservations": {
+          "retina": 211,
+          "base": 148
+        },
+        "speciesActualRenderTierObservations": {
+          "boar": {
+            "retina": 253,
+            "base": 38
+          },
+          "wolf": {
+            "retina": 133,
+            "base": 103
+          },
+          "tiger": {
+            "retina": 89,
+            "base": 270
+          }
+        },
+        "encodedBaseWorkingSet": {
+          "startupFetchedBytes": 13197698,
+          "retainedReservedPeakBytes": 18863112,
+          "baseCapBytes": 19752512,
+          "totalActuallyFetchedBaseBytes": 26472090,
+          "optionalEncodedPageReserveBytes": 1219008
+        },
+        "samePlayerClipTierTransitions": [
+          {
+            "at": 1400,
+            "direction": "E",
+            "action": "sprint",
+            "from": "base",
+            "to": "retina"
+          },
+          {
+            "at": 4150,
+            "direction": "N",
+            "action": "sprint",
+            "from": "base",
+            "to": "retina"
+          },
+          {
+            "at": 6050,
+            "direction": "NW",
+            "action": "idle",
+            "from": "base",
+            "to": "retina"
+          },
+          {
+            "at": 8650,
+            "direction": "SW",
+            "action": "sprint",
+            "from": "base",
+            "to": "retina"
+          },
+          {
+            "at": 9950,
+            "direction": "N",
+            "action": "idle",
+            "from": "base",
+            "to": "retina"
+          },
+          {
+            "at": 11100,
+            "direction": "E",
+            "action": "sprint",
+            "from": "base",
+            "to": "retina"
+          },
+          {
+            "at": 17000,
+            "direction": "N",
+            "action": "sprint",
+            "from": "base",
+            "to": "retina"
+          },
+          {
+            "at": 20700,
+            "direction": "SE",
+            "action": "sprint",
+            "from": "base",
+            "to": "retina"
+          },
+          {
+            "at": 21550,
+            "direction": "NW",
+            "action": "sprint",
+            "from": "base",
+            "to": "retina"
+          },
+          {
+            "at": 23650,
+            "direction": "E",
+            "action": "sprint",
+            "from": "base",
+            "to": "retina"
+          },
+          {
+            "at": 25650,
+            "direction": "E",
+            "action": "run",
+            "from": "base",
+            "to": "retina"
+          },
+          {
+            "at": 26200,
+            "direction": "NE",
+            "action": "sprint",
+            "from": "base",
+            "to": "retina"
+          },
+          {
+            "at": 27150,
+            "direction": "N",
+            "action": "sprint",
+            "from": "base",
+            "to": "retina"
+          },
+          {
+            "at": 28850,
+            "direction": "NW",
+            "action": "sprint",
+            "from": "base",
+            "to": "retina"
+          },
+          {
+            "at": 30950,
+            "direction": "E",
+            "action": "sprint",
+            "from": "base",
+            "to": "retina"
+          },
+          {
+            "at": 32050,
+            "direction": "SW",
+            "action": "idle",
+            "from": "base",
+            "to": "retina"
+          },
+          {
+            "at": 32500,
+            "direction": "SW",
+            "action": "attack",
+            "from": "base",
+            "to": "retina"
+          },
+          {
+            "at": 33500,
+            "direction": "SW",
+            "action": "idle",
+            "from": "base",
+            "to": "retina"
+          },
+          {
+            "at": 33750,
+            "direction": "SW",
+            "action": "attack",
+            "from": "base",
+            "to": "retina"
+          },
+          {
+            "at": 34500,
+            "direction": "N",
+            "action": "sprint",
+            "from": "base",
+            "to": "retina"
+          },
+          {
+            "at": 35550,
+            "direction": "W",
+            "action": "sprint",
+            "from": "base",
+            "to": "retina"
+          },
+          {
+            "at": 35950,
+            "direction": "W",
+            "action": "idle",
+            "from": "base",
+            "to": "retina"
+          },
+          {
+            "at": 36600,
+            "direction": "W",
+            "action": "idle",
+            "from": "retina",
+            "to": "base"
+          },
+          {
+            "at": 36950,
+            "direction": "E",
+            "action": "sprint",
+            "from": "base",
+            "to": "retina"
+          },
+          {
+            "at": 37350,
+            "direction": "NE",
+            "action": "idle",
+            "from": "base",
+            "to": "retina"
+          },
+          {
+            "at": 37650,
+            "direction": "E",
+            "action": "attack",
+            "from": "base",
+            "to": "retina"
+          },
+          {
+            "at": 38700,
+            "direction": "E",
+            "action": "run",
+            "from": "base",
+            "to": "retina"
+          },
+          {
+            "at": 39050,
+            "direction": "E",
+            "action": "idle",
+            "from": "base",
+            "to": "retina"
+          },
+          {
+            "at": 42800,
+            "direction": "S",
+            "action": "idle",
+            "from": "base",
+            "to": "retina"
+          }
+        ],
+        "samePlayerClipRetinaDowngrades": 1,
+        "sameBeastClipTierChanges": [
+          {
+            "at": 4850,
+            "species": "boar",
+            "id": "boar-meadow-3",
+            "action": "idle",
+            "dir": "SW",
+            "from": "base",
+            "to": "retina"
+          },
+          {
+            "at": 5350,
+            "species": "boar",
+            "id": "boar-meadow-2",
+            "action": "sprint",
+            "dir": "SE",
+            "from": "base",
+            "to": "retina"
+          },
+          {
+            "at": 6050,
+            "species": "boar",
+            "id": "boar-meadow-2",
+            "action": "idle",
+            "dir": "SE",
+            "from": "base",
+            "to": "retina"
+          },
+          {
+            "at": 8350,
+            "species": "boar",
+            "id": "boar-meadow-3",
+            "action": "sprint",
+            "dir": "NW",
+            "from": "base",
+            "to": "retina"
+          },
+          {
+            "at": 9600,
+            "species": "boar",
+            "id": "boar-meadow-1",
+            "action": "sprint",
+            "dir": "E",
+            "from": "base",
+            "to": "retina"
+          },
+          {
+            "at": 10050,
+            "species": "boar",
+            "id": "boar-meadow-1",
+            "action": "attack",
+            "dir": "E",
+            "from": "base",
+            "to": "retina"
+          },
+          {
+            "at": 10150,
+            "species": "boar",
+            "id": "boar-meadow-2",
+            "action": "idle",
+            "dir": "SW",
+            "from": "base",
+            "to": "retina"
+          },
+          {
+            "at": 10750,
+            "species": "boar",
+            "id": "boar-meadow-1",
+            "action": "idle",
+            "dir": "E",
+            "from": "base",
+            "to": "retina"
+          },
+          {
+            "at": 11200,
+            "species": "boar",
+            "id": "boar-meadow-1",
+            "action": "sprint",
+            "dir": "E",
+            "from": "base",
+            "to": "retina"
+          },
+          {
+            "at": 12100,
+            "species": "boar",
+            "id": "boar-meadow-3",
+            "action": "sprint",
+            "dir": "NE",
+            "from": "base",
+            "to": "retina"
+          },
+          {
+            "at": 14150,
+            "species": "boar",
+            "id": "boar-meadow-4",
+            "action": "sprint",
+            "dir": "NW",
+            "from": "base",
+            "to": "retina"
+          },
+          {
+            "at": 16850,
+            "species": "wolf",
+            "id": "wolf-riverbank-2",
+            "action": "idle",
+            "dir": "S",
+            "from": "retina",
+            "to": "base"
+          },
+          {
+            "at": 16850,
+            "species": "wolf",
+            "id": "wolf-riverbank-3",
+            "action": "idle",
+            "dir": "S",
+            "from": "retina",
+            "to": "base"
+          },
+          {
+            "at": 16850,
+            "species": "wolf",
+            "id": "wolf-riverbank-4",
+            "action": "idle",
+            "dir": "S",
+            "from": "retina",
+            "to": "base"
+          },
+          {
+            "at": 18050,
+            "species": "wolf",
+            "id": "wolf-riverbank-2",
+            "action": "idle",
+            "dir": "S",
+            "from": "base",
+            "to": "retina"
+          },
+          {
+            "at": 18300,
+            "species": "wolf",
+            "id": "wolf-riverbank-2",
+            "action": "idle",
+            "dir": "S",
+            "from": "retina",
+            "to": "base"
+          },
+          {
+            "at": 18750,
+            "species": "wolf",
+            "id": "wolf-riverbank-2",
+            "action": "idle",
+            "dir": "S",
+            "from": "base",
+            "to": "retina"
+          },
+          {
+            "at": 18750,
+            "species": "wolf",
+            "id": "wolf-riverbank-4",
+            "action": "idle",
+            "dir": "SW",
+            "from": "base",
+            "to": "retina"
+          },
+          {
+            "at": 20650,
+            "species": "wolf",
+            "id": "wolf-riverbank-2",
+            "action": "idle",
+            "dir": "S",
+            "from": "retina",
+            "to": "base"
+          },
+          {
+            "at": 22150,
+            "species": "wolf",
+            "id": "wolf-riverbank-3",
+            "action": "idle",
+            "dir": "NE",
+            "from": "base",
+            "to": "retina"
+          },
+          {
+            "at": 23150,
+            "species": "wolf",
+            "id": "wolf-riverbank-2",
+            "action": "idle",
+            "dir": "S",
+            "from": "base",
+            "to": "retina"
+          },
+          {
+            "at": 23300,
+            "species": "wolf",
+            "id": "wolf-riverbank-2",
+            "action": "idle",
+            "dir": "S",
+            "from": "retina",
+            "to": "base"
+          },
+          {
+            "at": 24450,
+            "species": "wolf",
+            "id": "wolf-riverbank-4",
+            "action": "sprint",
+            "dir": "SE",
+            "from": "base",
+            "to": "retina"
+          },
+          {
+            "at": 24450,
+            "species": "wolf",
+            "id": "wolf-riverbank-5",
+            "action": "sprint",
+            "dir": "W",
+            "from": "base",
+            "to": "retina"
+          },
+          {
+            "at": 25100,
+            "species": "wolf",
+            "id": "wolf-riverbank-5",
+            "action": "idle",
+            "dir": "W",
+            "from": "base",
+            "to": "retina"
+          },
+          {
+            "at": 26250,
+            "species": "wolf",
+            "id": "wolf-riverbank-4",
+            "action": "sprint",
+            "dir": "E",
+            "from": "base",
+            "to": "retina"
+          },
+          {
+            "at": 26750,
+            "species": "wolf",
+            "id": "wolf-riverbank-4",
+            "action": "sprint",
+            "dir": "NW",
+            "from": "base",
+            "to": "retina"
+          },
+          {
+            "at": 29350,
+            "species": "wolf",
+            "id": "wolf-riverbank-5",
+            "action": "idle",
+            "dir": "S",
+            "from": "base",
+            "to": "retina"
+          },
+          {
+            "at": 35200,
+            "species": "tiger",
+            "id": "tiger-terrace-2",
+            "action": "sprint",
+            "dir": "W",
+            "from": "base",
+            "to": "retina"
+          },
+          {
+            "at": 35200,
+            "species": "tiger",
+            "id": "tiger-terrace-4",
+            "action": "sprint",
+            "dir": "E",
+            "from": "base",
+            "to": "retina"
+          },
+          {
+            "at": 37000,
+            "species": "tiger",
+            "id": "tiger-terrace-2",
+            "action": "sprint",
+            "dir": "E",
+            "from": "base",
+            "to": "retina"
+          },
+          {
+            "at": 42850,
+            "species": "boar",
+            "id": "boar-meadow-1",
+            "action": "idle",
+            "dir": "W",
+            "from": "base",
+            "to": "retina"
+          }
+        ],
+        "sameBeastClipRetinaDowngrades": 6
+      }
+    }
+  },
+  "actual32GaitAndHeadingControls": {
+    "status": "PASS",
+    "combinations": 32,
+    "maxPhaseError": 1.1102230246251565e-16,
+    "stopDrift": 0.0,
+    "tierObservations": {
+      "retina": 671,
+      "base": 120
+    },
+    "peakBodyDecodedReservedBytes": 83877620,
+    "emergencyDraws": 0,
+    "actualGaitsLogicalSpeed": {
+      "walk": [
+        50.59986,
+        50.6,
+        50.60017
+      ],
+      "jog": [
+        101.1999,
+        101.19992,
+        101.19995,
+        101.2
+      ],
+      "run": [
+        160.5725,
+        160.59982,
+        160.59986,
+        160.59988,
+        160.59999
+      ],
+      "sprint": [
+        219.99998,
+        220.0
+      ]
+    }
+  },
+  "actualForcedSoftwareWebGLAndContextLoss": {
     "status": "PASS",
     "scope": "Actual private built-game forced WebGL context functional test; software renderer, not physical GPU/FPS certification",
     "gl": {
@@ -578,82 +2799,755 @@
       "maxTexture": 8192,
       "canLose": true
     },
-    "beforeLossMovementLogicalPx": 88.0,
-    "afterLossMovementLogicalPx": 69.4834173549535,
+    "beforeLossMovementLogicalPx": 77.0,
+    "afterLossMovementLogicalPx": 80.39833278278294,
     "initial": "webgl",
     "afterLoss": "canvas2d",
     "errors": [],
     "failedRequests": []
   },
-  "rendererFixtures": {
-    "canvasPacing": {
-      "probe": {
-        "live": "canvas2d",
-        "quality": "balanced",
-        "branch": "canvas2d",
-        "stats": {
-          "60": {
-            "paints": 120,
-            "bodies": 120,
-            "medianGap": 16.666666666666686,
-            "maxGap": 16.666666666666742
-          },
-          "75": {
-            "paints": 120,
-            "bodies": 120,
-            "medianGap": 13.333333333333485,
-            "maxGap": 26.66666666666697
-          },
-          "90": {
-            "paints": 120,
-            "bodies": 120,
-            "medianGap": 22.222222222221717,
-            "maxGap": 22.222222222222626
-          },
-          "120": {
-            "paints": 120,
-            "bodies": 120,
-            "medianGap": 16.66666666666606,
-            "maxGap": 16.66666666666788
-          },
-          "144": {
-            "paints": 120,
-            "bodies": 120,
-            "medianGap": 13.888888888888687,
-            "maxGap": 20.83333333333394
-          }
-        }
-      },
-      "errors": []
-    },
-    "GLContextLossPacing": {
-      "probe": {
-        "live": "webgl",
-        "quality": "balanced",
-        "branch": "webgl",
-        "stats": {
-          "loss": {
-            "event": {
-              "kind": "canvas2d",
-              "bodies": 1,
-              "opacity": "0"
-            },
-            "afterNextDraw": 2,
-            "final": "canvas2d"
-          }
-        }
-      },
-      "errors": []
-    },
-    "actualSamplingDraws": 288,
-    "emptyDraws": 0,
-    "maxMeanAbsoluteChannelDifference": 1.688879659769197
+  "actualObjectUrlFallback": {
+    "status": "PASS",
+    "movementLogicalPx": 145.87092183511132
   },
+  "actualInheritedBrowserRegression": {
+    "desktop": "PASS",
+    "mobileChromium": "PASS"
+  },
+  "actualNoRecordingSameHostComparison": [
+    {
+      "candidate": "original-live-exact",
+      "browserMode": "software",
+      "profile": "iPhone13-emulated-nativeDPR3",
+      "browserReportedContext": {
+        "nativeDpr": 3,
+        "cores": 4,
+        "deviceMemory": 8,
+        "webgl": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+      },
+      "measurements": [
+        {
+          "phase": "idle-entrance",
+          "actualPresentedHz": 30.03650846332559,
+          "p95PresentGapMs": 38.0,
+          "actualBrowserRafHz": 59.67139409567259,
+          "actualBacking": [
+            390,
+            596
+          ],
+          "initialQuality": {
+            "tier": "low",
+            "dpr": 1,
+            "pixelBudget": 1250000,
+            "interactiveHz": 30,
+            "idleHz": 10
+          },
+          "finalQuality": {
+            "tier": "low",
+            "dpr": 1,
+            "pixelBudget": 1250000,
+            "interactiveHz": 30,
+            "idleHz": 10
+          }
+        },
+        {
+          "phase": "trusted-travel",
+          "actualPresentedHz": 29.72146739132942,
+          "p95PresentGapMs": 39.70000000298023,
+          "actualBrowserRafHz": 58.87489788444743,
+          "actualBacking": [
+            390,
+            596
+          ],
+          "initialQuality": {
+            "tier": "low",
+            "dpr": 1,
+            "pixelBudget": 1250000,
+            "interactiveHz": 30,
+            "idleHz": 10
+          },
+          "finalQuality": {
+            "tier": "low",
+            "dpr": 1,
+            "pixelBudget": 1250000,
+            "interactiveHz": 30,
+            "idleHz": 10
+          }
+        },
+        {
+          "phase": "idle-after-real-travel",
+          "actualPresentedHz": 29.888912873833764,
+          "p95PresentGapMs": 51.0,
+          "actualBrowserRafHz": 60.00297535414978,
+          "actualBacking": [
+            390,
+            596
+          ],
+          "initialQuality": {
+            "tier": "low",
+            "dpr": 1,
+            "pixelBudget": 1250000,
+            "interactiveHz": 30,
+            "idleHz": 10
+          },
+          "finalQuality": {
+            "tier": "low",
+            "dpr": 1,
+            "pixelBudget": 1250000,
+            "interactiveHz": 30,
+            "idleHz": 10
+          }
+        }
+      ]
+    },
+    {
+      "candidate": "original-live-exact",
+      "browserMode": "software",
+      "profile": "desktop-DPR1",
+      "browserReportedContext": {
+        "nativeDpr": 1,
+        "cores": 4,
+        "deviceMemory": 8,
+        "webgl": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+      },
+      "measurements": [
+        {
+          "phase": "idle-entrance",
+          "actualPresentedHz": 25.448107988524498,
+          "p95PresentGapMs": 77.59999999403954,
+          "actualBrowserRafHz": 45.27751400300016,
+          "actualBacking": [
+            1152,
+            626
+          ],
+          "initialQuality": {
+            "tier": "low",
+            "dpr": 1,
+            "pixelBudget": 1250000,
+            "interactiveHz": 30,
+            "idleHz": 10
+          },
+          "finalQuality": {
+            "tier": "low",
+            "dpr": 1,
+            "pixelBudget": 1250000,
+            "interactiveHz": 30,
+            "idleHz": 10
+          }
+        },
+        {
+          "phase": "trusted-travel",
+          "actualPresentedHz": 23.03164718928602,
+          "p95PresentGapMs": 84.29999999701977,
+          "actualBrowserRafHz": 39.83185870707482,
+          "actualBacking": [
+            1152,
+            626
+          ],
+          "initialQuality": {
+            "tier": "low",
+            "dpr": 1,
+            "pixelBudget": 1250000,
+            "interactiveHz": 30,
+            "idleHz": 10
+          },
+          "finalQuality": {
+            "tier": "low",
+            "dpr": 1,
+            "pixelBudget": 1250000,
+            "interactiveHz": 30,
+            "idleHz": 10
+          }
+        },
+        {
+          "phase": "idle-after-real-travel",
+          "actualPresentedHz": 24.98664506897634,
+          "p95PresentGapMs": 85.70000000298023,
+          "actualBrowserRafHz": 45.73196939740394,
+          "actualBacking": [
+            1152,
+            626
+          ],
+          "initialQuality": {
+            "tier": "low",
+            "dpr": 1,
+            "pixelBudget": 1250000,
+            "interactiveHz": 30,
+            "idleHz": 10
+          },
+          "finalQuality": {
+            "tier": "low",
+            "dpr": 1,
+            "pixelBudget": 1250000,
+            "interactiveHz": 30,
+            "idleHz": 10
+          }
+        }
+      ]
+    },
+    {
+      "candidate": "original-live-exact",
+      "browserMode": "default",
+      "profile": "iPhone13-emulated-nativeDPR3",
+      "browserReportedContext": {
+        "nativeDpr": 3,
+        "cores": 4,
+        "deviceMemory": 8,
+        "webgl": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+      },
+      "measurements": [
+        {
+          "phase": "idle-entrance",
+          "actualPresentedHz": 30.000335199231014,
+          "p95PresentGapMs": 34.3999999910593,
+          "actualBrowserRafHz": 60.00233992411961,
+          "actualBacking": [
+            390,
+            596
+          ],
+          "initialQuality": {
+            "tier": "low",
+            "dpr": 1,
+            "pixelBudget": 1250000,
+            "interactiveHz": 30,
+            "idleHz": 10
+          },
+          "finalQuality": {
+            "tier": "low",
+            "dpr": 1,
+            "pixelBudget": 1250000,
+            "interactiveHz": 30,
+            "idleHz": 10
+          }
+        },
+        {
+          "phase": "trusted-travel",
+          "actualPresentedHz": 29.72483297469789,
+          "p95PresentGapMs": 34.5,
+          "actualBrowserRafHz": 59.158262437320424,
+          "actualBacking": [
+            390,
+            596
+          ],
+          "initialQuality": {
+            "tier": "low",
+            "dpr": 1,
+            "pixelBudget": 1250000,
+            "interactiveHz": 30,
+            "idleHz": 10
+          },
+          "finalQuality": {
+            "tier": "low",
+            "dpr": 1,
+            "pixelBudget": 1250000,
+            "interactiveHz": 30,
+            "idleHz": 10
+          }
+        },
+        {
+          "phase": "idle-after-real-travel",
+          "actualPresentedHz": 30.00700163366981,
+          "p95PresentGapMs": 34.3999999910593,
+          "actualBrowserRafHz": 60.003000150007495,
+          "actualBacking": [
+            390,
+            596
+          ],
+          "initialQuality": {
+            "tier": "low",
+            "dpr": 1,
+            "pixelBudget": 1250000,
+            "interactiveHz": 30,
+            "idleHz": 10
+          },
+          "finalQuality": {
+            "tier": "low",
+            "dpr": 1,
+            "pixelBudget": 1250000,
+            "interactiveHz": 30,
+            "idleHz": 10
+          }
+        }
+      ]
+    },
+    {
+      "candidate": "original-live-exact",
+      "browserMode": "default",
+      "profile": "desktop-DPR1",
+      "browserReportedContext": {
+        "nativeDpr": 1,
+        "cores": 4,
+        "deviceMemory": 8,
+        "webgl": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+      },
+      "measurements": [
+        {
+          "phase": "idle-entrance",
+          "actualPresentedHz": 30.002849432657655,
+          "p95PresentGapMs": 34.30000001192093,
+          "actualBrowserRafHz": 60.0030001500075,
+          "actualBacking": [
+            1152,
+            626
+          ],
+          "initialQuality": {
+            "tier": "low",
+            "dpr": 1,
+            "pixelBudget": 1250000,
+            "interactiveHz": 30,
+            "idleHz": 10
+          },
+          "finalQuality": {
+            "tier": "low",
+            "dpr": 1,
+            "pixelBudget": 1250000,
+            "interactiveHz": 30,
+            "idleHz": 10
+          }
+        },
+        {
+          "phase": "trusted-travel",
+          "actualPresentedHz": 29.715134718084197,
+          "p95PresentGapMs": 34.5,
+          "actualBrowserRafHz": 59.14972273567468,
+          "actualBacking": [
+            1152,
+            626
+          ],
+          "initialQuality": {
+            "tier": "low",
+            "dpr": 1,
+            "pixelBudget": 1250000,
+            "interactiveHz": 30,
+            "idleHz": 10
+          },
+          "finalQuality": {
+            "tier": "low",
+            "dpr": 1,
+            "pixelBudget": 1250000,
+            "interactiveHz": 30,
+            "idleHz": 10
+          }
+        },
+        {
+          "phase": "idle-after-real-travel",
+          "actualPresentedHz": 29.913101604278076,
+          "p95PresentGapMs": 50.0,
+          "actualBrowserRafHz": 60.0020000666689,
+          "actualBacking": [
+            1152,
+            626
+          ],
+          "initialQuality": {
+            "tier": "low",
+            "dpr": 1,
+            "pixelBudget": 1250000,
+            "interactiveHz": 30,
+            "idleHz": 10
+          },
+          "finalQuality": {
+            "tier": "low",
+            "dpr": 1,
+            "pixelBudget": 1250000,
+            "interactiveHz": 30,
+            "idleHz": 10
+          }
+        }
+      ]
+    },
+    {
+      "candidate": "new-paper-final-adaptive-exact",
+      "browserMode": "software",
+      "profile": "iPhone13-emulated-nativeDPR3",
+      "browserReportedContext": {
+        "nativeDpr": 3,
+        "cores": 4,
+        "deviceMemory": 8,
+        "webgl": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+      },
+      "measurements": [
+        {
+          "phase": "idle-entrance",
+          "actualPresentedHz": 29.279811097992916,
+          "p95PresentGapMs": 60.900000005960464,
+          "actualBrowserRafHz": 53.43756202574164,
+          "actualBacking": [
+            878,
+            1341
+          ],
+          "initialQuality": {
+            "tier": "low",
+            "dpr": 2.25,
+            "pixelBudget": 1250000,
+            "interactiveHz": 30,
+            "idleHz": 10,
+            "retinaCompact": true,
+            "nativeDpr": 3,
+            "maximumDpr": 2.25,
+            "adaptiveBackingChanges": 0
+          },
+          "finalQuality": {
+            "tier": "low",
+            "dpr": 2.25,
+            "pixelBudget": 1250000,
+            "interactiveHz": 30,
+            "idleHz": 10,
+            "retinaCompact": true,
+            "nativeDpr": 3,
+            "maximumDpr": 2.25,
+            "adaptiveBackingChanges": 0
+          }
+        },
+        {
+          "phase": "trusted-travel",
+          "actualPresentedHz": 28.05157371899951,
+          "p95PresentGapMs": 58.400000005960464,
+          "actualBrowserRafHz": 49.78935273841438,
+          "actualBacking": [
+            878,
+            1341
+          ],
+          "initialQuality": {
+            "tier": "low",
+            "dpr": 2.25,
+            "pixelBudget": 1250000,
+            "interactiveHz": 30,
+            "idleHz": 10,
+            "retinaCompact": true,
+            "nativeDpr": 3,
+            "maximumDpr": 2.25,
+            "adaptiveBackingChanges": 0
+          },
+          "finalQuality": {
+            "tier": "low",
+            "dpr": 2.25,
+            "pixelBudget": 1250000,
+            "interactiveHz": 30,
+            "idleHz": 10,
+            "retinaCompact": true,
+            "nativeDpr": 3,
+            "maximumDpr": 2.25,
+            "adaptiveBackingChanges": 0
+          }
+        },
+        {
+          "phase": "idle-after-real-travel",
+          "actualPresentedHz": 13.270271189907712,
+          "p95PresentGapMs": 616.2999999970198,
+          "actualBrowserRafHz": 24.677168548441628,
+          "actualBacking": [
+            878,
+            1341
+          ],
+          "initialQuality": {
+            "tier": "low",
+            "dpr": 2.25,
+            "pixelBudget": 1250000,
+            "interactiveHz": 30,
+            "idleHz": 10,
+            "retinaCompact": true,
+            "nativeDpr": 3,
+            "maximumDpr": 2.25,
+            "adaptiveBackingChanges": 0
+          },
+          "finalQuality": {
+            "tier": "low",
+            "dpr": 2.25,
+            "pixelBudget": 1250000,
+            "interactiveHz": 30,
+            "idleHz": 10,
+            "retinaCompact": true,
+            "nativeDpr": 3,
+            "maximumDpr": 2.25,
+            "adaptiveBackingChanges": 0
+          }
+        }
+      ]
+    },
+    {
+      "candidate": "new-paper-final-adaptive-exact",
+      "browserMode": "software",
+      "profile": "desktop-DPR1",
+      "browserReportedContext": {
+        "nativeDpr": 1,
+        "cores": 4,
+        "deviceMemory": 8,
+        "webgl": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+      },
+      "measurements": [
+        {
+          "phase": "idle-entrance",
+          "actualPresentedHz": 27.920115622139537,
+          "p95PresentGapMs": 53.5,
+          "actualBrowserRafHz": 52.50199735859516,
+          "actualBacking": [
+            1152,
+            626
+          ],
+          "initialQuality": {
+            "tier": "low",
+            "dpr": 1,
+            "pixelBudget": 1250000,
+            "interactiveHz": 30,
+            "idleHz": 10
+          },
+          "finalQuality": {
+            "tier": "low",
+            "dpr": 1,
+            "pixelBudget": 1250000,
+            "interactiveHz": 30,
+            "idleHz": 10
+          }
+        },
+        {
+          "phase": "trusted-travel",
+          "actualPresentedHz": 25.405125422409718,
+          "p95PresentGapMs": 74.90000000596046,
+          "actualBrowserRafHz": 46.28722570532914,
+          "actualBacking": [
+            1152,
+            626
+          ],
+          "initialQuality": {
+            "tier": "low",
+            "dpr": 1,
+            "pixelBudget": 1250000,
+            "interactiveHz": 30,
+            "idleHz": 10
+          },
+          "finalQuality": {
+            "tier": "low",
+            "dpr": 1,
+            "pixelBudget": 1250000,
+            "interactiveHz": 30,
+            "idleHz": 10
+          }
+        },
+        {
+          "phase": "idle-after-real-travel",
+          "actualPresentedHz": 28.623254730354063,
+          "p95PresentGapMs": 53.8999999910593,
+          "actualBrowserRafHz": 54.84916479680878,
+          "actualBacking": [
+            1152,
+            626
+          ],
+          "initialQuality": {
+            "tier": "low",
+            "dpr": 1,
+            "pixelBudget": 1250000,
+            "interactiveHz": 30,
+            "idleHz": 10
+          },
+          "finalQuality": {
+            "tier": "low",
+            "dpr": 1,
+            "pixelBudget": 1250000,
+            "interactiveHz": 30,
+            "idleHz": 10
+          }
+        }
+      ]
+    },
+    {
+      "candidate": "new-paper-final-adaptive-exact",
+      "browserMode": "default",
+      "profile": "iPhone13-emulated-nativeDPR3",
+      "browserReportedContext": {
+        "nativeDpr": 3,
+        "cores": 4,
+        "deviceMemory": 8,
+        "webgl": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+      },
+      "measurements": [
+        {
+          "phase": "idle-entrance",
+          "actualPresentedHz": 30.00486112273674,
+          "p95PresentGapMs": 34.3999999910593,
+          "actualBrowserRafHz": 60.003000150007495,
+          "actualBacking": [
+            878,
+            1341
+          ],
+          "initialQuality": {
+            "tier": "low",
+            "dpr": 2.25,
+            "pixelBudget": 1250000,
+            "interactiveHz": 30,
+            "idleHz": 10,
+            "retinaCompact": true,
+            "nativeDpr": 3,
+            "maximumDpr": 2.25,
+            "adaptiveBackingChanges": 0
+          },
+          "finalQuality": {
+            "tier": "low",
+            "dpr": 2.25,
+            "pixelBudget": 1250000,
+            "interactiveHz": 30,
+            "idleHz": 10,
+            "retinaCompact": true,
+            "nativeDpr": 3,
+            "maximumDpr": 2.25,
+            "adaptiveBackingChanges": 0
+          }
+        },
+        {
+          "phase": "trusted-travel",
+          "actualPresentedHz": 29.99047031786798,
+          "p95PresentGapMs": 34.3999999910593,
+          "actualBrowserRafHz": 59.72315248939497,
+          "actualBacking": [
+            878,
+            1341
+          ],
+          "initialQuality": {
+            "tier": "low",
+            "dpr": 2.25,
+            "pixelBudget": 1250000,
+            "interactiveHz": 30,
+            "idleHz": 10,
+            "retinaCompact": true,
+            "nativeDpr": 3,
+            "maximumDpr": 2.25,
+            "adaptiveBackingChanges": 0
+          },
+          "finalQuality": {
+            "tier": "low",
+            "dpr": 2.25,
+            "pixelBudget": 1250000,
+            "interactiveHz": 30,
+            "idleHz": 10,
+            "retinaCompact": true,
+            "nativeDpr": 3,
+            "maximumDpr": 2.25,
+            "adaptiveBackingChanges": 0
+          }
+        },
+        {
+          "phase": "idle-after-real-travel",
+          "actualPresentedHz": 30.003500408321358,
+          "p95PresentGapMs": 34.70000000298023,
+          "actualBrowserRafHz": 60.001662095902915,
+          "actualBacking": [
+            878,
+            1341
+          ],
+          "initialQuality": {
+            "tier": "low",
+            "dpr": 2.25,
+            "pixelBudget": 1250000,
+            "interactiveHz": 30,
+            "idleHz": 10,
+            "retinaCompact": true,
+            "nativeDpr": 3,
+            "maximumDpr": 2.25,
+            "adaptiveBackingChanges": 0
+          },
+          "finalQuality": {
+            "tier": "low",
+            "dpr": 2.25,
+            "pixelBudget": 1250000,
+            "interactiveHz": 30,
+            "idleHz": 10,
+            "retinaCompact": true,
+            "nativeDpr": 3,
+            "maximumDpr": 2.25,
+            "adaptiveBackingChanges": 0
+          }
+        }
+      ]
+    },
+    {
+      "candidate": "new-paper-final-adaptive-exact",
+      "browserMode": "default",
+      "profile": "desktop-DPR1",
+      "browserReportedContext": {
+        "nativeDpr": 1,
+        "cores": 4,
+        "deviceMemory": 8,
+        "webgl": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+      },
+      "measurements": [
+        {
+          "phase": "idle-entrance",
+          "actualPresentedHz": 30.00637006743358,
+          "p95PresentGapMs": 34.29999999701977,
+          "actualBrowserRafHz": 60.0020000666689,
+          "actualBacking": [
+            1152,
+            626
+          ],
+          "initialQuality": {
+            "tier": "low",
+            "dpr": 1,
+            "pixelBudget": 1250000,
+            "interactiveHz": 30,
+            "idleHz": 10
+          },
+          "finalQuality": {
+            "tier": "low",
+            "dpr": 1,
+            "pixelBudget": 1250000,
+            "interactiveHz": 30,
+            "idleHz": 10
+          }
+        },
+        {
+          "phase": "trusted-travel",
+          "actualPresentedHz": 30.020585544296544,
+          "p95PresentGapMs": 34.5,
+          "actualBrowserRafHz": 60.00113746232155,
+          "actualBacking": [
+            1152,
+            626
+          ],
+          "initialQuality": {
+            "tier": "low",
+            "dpr": 1,
+            "pixelBudget": 1250000,
+            "interactiveHz": 30,
+            "idleHz": 10
+          },
+          "finalQuality": {
+            "tier": "low",
+            "dpr": 1,
+            "pixelBudget": 1250000,
+            "interactiveHz": 30,
+            "idleHz": 10
+          }
+        },
+        {
+          "phase": "idle-after-real-travel",
+          "actualPresentedHz": 30.008002133872555,
+          "p95PresentGapMs": 34.29999999701977,
+          "actualBrowserRafHz": 60.00265939764642,
+          "actualBacking": [
+            1152,
+            626
+          ],
+          "initialQuality": {
+            "tier": "low",
+            "dpr": 1,
+            "pixelBudget": 1250000,
+            "interactiveHz": 30,
+            "idleHz": 10
+          },
+          "finalQuality": {
+            "tier": "low",
+            "dpr": 1,
+            "pixelBudget": 1250000,
+            "interactiveHz": 30,
+            "idleHz": 10
+          }
+        }
+      ]
+    }
+  ],
   "limitations": [
-    "Manually annotated 2D projected source sole/paw contacts are not physical joint/range/10 mm lock measurements. Adjacent authored pairs pass project visual gates; actual sampled matching markers may still shift, especially independently painted or foreshortened cels, while smooth temporal offset deliberately avoids an artificial full-body snap.",
-    "Normal locomotion retains a painted waist-sheathed sword (occlusion explicitly indicated). Real stationary paid hit presents an authored drawn strike, with the arc attached to actual visible blade coordinates. Moving paid hit retains actual travel gait; no nonexistent upper-body moving slash is invented. A visible painted hilt may glint, otherwise honest damage feedback only.",
-    "No controls/speed/damage/targeting/realm stats/map collision/respawn mechanics changed. Only visual gait intensity maps the unchanged 220 logical px/s movement cap to all four available states.",
-    "Actual Chromium iPhone profile is emulation, not physical iPhone Safari. Headless test frame samples and forced SwiftShader GL do not prove Radeon HD6570 performance or sustained 60/120 FPS. These test samples include instrumentation overhead; deterministic pacing checks validate scheduling only.",
-    "Two main normal-speed actual playtests survived all three arenas in the selected genuine UI cultivation state; no actual death occurred in these two runs. Existing unit tests cover respawn and all other mechanics."
+    "Default-browser exact test host is four-core/8GB Windows, configured low renderer cadence30. No physical iPhone Safari, no proof of sustained60/120 hardware FPS. Separate forced software fallback is functionally verified and compact touch adaptive backing may reduce actual framebuffer only after sustained headroom misses.",
+    "The complete optional high/base catalogs are not a single initial transfer/residency. Cold clips use the exact same source pose at near-native base, not fabricated frames; sampled sharp/base resolution transitions are reported above. Slow network can delay optional sharp pages.",
+    "Sword movement remains true waist carry during locomotion; exposed stationary native anatomical right-hand strikes have blade-attached effect, moving paid hits preserve gait + actual visible hilt feedback only. Damage, movement, map and camera mechanics unchanged.",
+    "Projected 2D ground contact checks are actual artist-authored paper markers, not a substitute for physical 3D millimeter/joint-limit certification."
   ]
 }

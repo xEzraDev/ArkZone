@@ -21,49 +21,861 @@
       "bytes": 774818,
       "sha256": "7d75b06555d37944c045b751d184250102b23754e4a64427cecefbe6a4a9a1bb"
     },
-    "art/explore/explore-boar-v4paint-0-78383d4071b3.webp": {
-      "bytes": 4103600,
-      "sha256": "78383d4071b3f768cfa19260433d765142ab7e4df8d180596d5b66d7e3882ebc"
+    "art/explore/explore-boar-paper-retina-attack-E-0-7ecb72278eb2.webp": {
+      "bytes": 672802,
+      "sha256": "7ecb72278eb21e3dd915514f817662205dccbcc2f5993a07579c9d4153c03732"
     },
-    "art/explore/explore-cultivator-v4paint-0-a5f0dadca3f5.webp": {
-      "bytes": 4210352,
-      "sha256": "a5f0dadca3f521beb7400ff84612ada85d45c126021b8a4081e0c1ef9222e52b"
+    "art/explore/explore-boar-paper-retina-attack-N-0-79f86461628f.webp": {
+      "bytes": 514302,
+      "sha256": "79f86461628f30e132a39e8f98fc1e555adafa9a7d41dbfdd897480c00ee1241"
     },
-    "art/explore/explore-cultivator-v4paint-1-1418687bf5a1.webp": {
-      "bytes": 2718556,
-      "sha256": "1418687bf5a1edbbb1f8ac4cc9d31ef3c028c16d9b4ac45d25af1309967702cf"
+    "art/explore/explore-boar-paper-retina-attack-NE-0-44631e099df2.webp": {
+      "bytes": 532992,
+      "sha256": "44631e099df28399dd3ea9afd57424658122522fb6dafbd47d5b4092be1a9cdc"
     },
-    "art/explore/explore-shadow-v3-painted-0-c3d217d0ed1e.webp": {
-      "bytes": 204868,
-      "sha256": "c3d217d0ed1ef4f42da4398e0b52229f4c2ed276bf2b8ee93f06498681c32e0f"
+    "art/explore/explore-boar-paper-retina-attack-S-0-f62affc399cc.webp": {
+      "bytes": 643430,
+      "sha256": "f62affc399cc2bca184bb82cd2a7549aae842a474a640fc6042f7e15b3269090"
     },
-    "art/explore/explore-shadow-v3-painted-1-01552cfeed00.webp": {
-      "bytes": 201198,
-      "sha256": "01552cfeed00e0e5901c2d0464921f26b7a8b095250c257480923075ae60c5e8"
+    "art/explore/explore-boar-paper-retina-attack-SE-0-9b08d6d789cd.webp": {
+      "bytes": 756318,
+      "sha256": "9b08d6d789cdc621e9b57120e27de396bdfebd46534ae1dcaee6e7b80def5308"
     },
-    "art/explore/explore-shadow-v3-painted-2-79a139a1defe.webp": {
-      "bytes": 204898,
-      "sha256": "79a139a1defefa7859a10cc31807b6f44f359a036c159d2a607c28523acb2964"
+    "art/explore/explore-boar-paper-retina-idle-E-0-c572533c3796.webp": {
+      "bytes": 446026,
+      "sha256": "c572533c37961cb4674ff84cdab145e34f27a3a8ac27d5e8f837acef65765fdc"
     },
-    "art/explore/explore-shadow-v3-painted-3-6bbf261a23ff.webp": {
-      "bytes": 206944,
-      "sha256": "6bbf261a23ffed07ba8b90b1367fc842f6817a337487a0b7ce2343a3a52cd9d2"
+    "art/explore/explore-boar-paper-retina-idle-N-0-264e07777245.webp": {
+      "bytes": 327418,
+      "sha256": "264e077772457b8cda85b0c015d2e5344e58f51a23e42a9043d14cf75072dd57"
     },
-    "art/explore/explore-shadow-v3-painted-4-6e66779798ca.webp": {
-      "bytes": 80314,
-      "sha256": "6e66779798cab4a741d6df75ad5783a133346296fb36e8ff8dc2d58be6332baf"
+    "art/explore/explore-boar-paper-retina-idle-NE-0-246b2ab4c6f0.webp": {
+      "bytes": 369544,
+      "sha256": "246b2ab4c6f057221edde0c1215eed8e9f17bbb2da4ab85b8c9f09db0fc3a098"
     },
-    "art/explore/explore-tiger-v4paint-0-5632111d596c.webp": {
-      "bytes": 4655480,
-      "sha256": "5632111d596c799f82682eaf94ad1b3960075bea97380d791c4d667b49aaac2a"
+    "art/explore/explore-boar-paper-retina-idle-S-0-d93cb01c39b5.webp": {
+      "bytes": 430436,
+      "sha256": "d93cb01c39b556dc9900e915cb95c336528dc552a9e2881b344c64e9a3a6e539"
     },
-    "art/explore/explore-wolf-v4paint-0-670dcd7f4518.webp": {
-      "bytes": 4063460,
-      "sha256": "670dcd7f451813184b3861519a0e09cac603e6bb113986e40c341aed843f9a69"
+    "art/explore/explore-boar-paper-retina-idle-SE-0-0bdfa7f617e0.webp": {
+      "bytes": 496638,
+      "sha256": "0bdfa7f617e098d998aa241ac5c4401d01ce9a7705f9c7845e08e699f705bc24"
     },
-    "art/explore/explore-wolf-v4paint-1-e0eaa849beba.webp": {
-      "bytes": 737750,
-      "sha256": "e0eaa849bebabbaa9ae7b64fa3ad90b71be91acaa7756da3cb063b1be5863fed"
+    "art/explore/explore-boar-paper-retina-jog-E-0-6ae39813b76b.webp": {
+      "bytes": 598148,
+      "sha256": "6ae39813b76ba95c8d70ce18d8c3a6c1a6ee3691b2420718a2ec5bdd9ab2fc09"
+    },
+    "art/explore/explore-boar-paper-retina-jog-N-0-e5bfe40499d6.webp": {
+      "bytes": 488464,
+      "sha256": "e5bfe40499d6a135d2ca56e4cd7aab96bba30dd716f68caa3c36932b1cdb673f"
+    },
+    "art/explore/explore-boar-paper-retina-jog-NE-0-1e968f5ba5e2.webp": {
+      "bytes": 503818,
+      "sha256": "1e968f5ba5e234e807da0eb2e59d81a16871ced99fe83844595664437128db5e"
+    },
+    "art/explore/explore-boar-paper-retina-jog-S-0-a42b236ca041.webp": {
+      "bytes": 577360,
+      "sha256": "a42b236ca041d1fc21e6eaf59a5dccd9046c310d6ba8c6e7fc6b7c4dd9c5b8a3"
+    },
+    "art/explore/explore-boar-paper-retina-jog-SE-0-0803cedb078a.webp": {
+      "bytes": 675494,
+      "sha256": "0803cedb078ab09c7dcfc6d54ef920b92026f4c1d37f921bcfed9e07648417f0"
+    },
+    "art/explore/explore-boar-paper-retina-run-E-0-6108303df922.webp": {
+      "bytes": 680374,
+      "sha256": "6108303df922f0921a5bea56692a9c9dbf4c55d1c237163cee217909e0b83337"
+    },
+    "art/explore/explore-boar-paper-retina-run-N-0-a7ccf8f6c459.webp": {
+      "bytes": 538190,
+      "sha256": "a7ccf8f6c459e24544cebf20dda904cbb5a50a5edc4637b1e1205ea0903e8e7e"
+    },
+    "art/explore/explore-boar-paper-retina-run-NE-0-5423a309ed8b.webp": {
+      "bytes": 562006,
+      "sha256": "5423a309ed8b01e2fedf2163cb09423816b542317bcba35d8f6e5d7b9bee4a37"
+    },
+    "art/explore/explore-boar-paper-retina-run-S-0-35343101ea36.webp": {
+      "bytes": 648904,
+      "sha256": "35343101ea36660a383e08de13536df6b391229e80a588603080335a045f70a6"
+    },
+    "art/explore/explore-boar-paper-retina-run-SE-0-ee2b55d338cd.webp": {
+      "bytes": 760808,
+      "sha256": "ee2b55d338cd5885fa7d7aaad5b5401e42690887161d0001c46b136a7301ed57"
+    },
+    "art/explore/explore-boar-paper-retina-sprint-E-0-c54cbd09df14.webp": {
+      "bytes": 680882,
+      "sha256": "c54cbd09df14e2b59ce53dd6170f167a7235f027f211223e44637be839b20156"
+    },
+    "art/explore/explore-boar-paper-retina-sprint-N-0-f7712ecd37c6.webp": {
+      "bytes": 524940,
+      "sha256": "f7712ecd37c6edcd41aef5c5682b83f68e96bb7eb420136ec6c48c61b8be305b"
+    },
+    "art/explore/explore-boar-paper-retina-sprint-NE-0-18b08b0877f2.webp": {
+      "bytes": 554808,
+      "sha256": "18b08b0877f2383b49f7cb202e85a040fbe0b3c5e81977f3bd7d28998d06d018"
+    },
+    "art/explore/explore-boar-paper-retina-sprint-S-0-279919460d9f.webp": {
+      "bytes": 652398,
+      "sha256": "279919460d9f2d1bdfc851ade7ddb3b9c9c51e0165f4e19e42fb2d1889f4deee"
+    },
+    "art/explore/explore-boar-paper-retina-sprint-SE-0-c40a5999d9b0.webp": {
+      "bytes": 762330,
+      "sha256": "c40a5999d9b0c69ed73dfc6c90b70ae88def0d930550b2b5721bcc6f38c5860f"
+    },
+    "art/explore/explore-boar-paper-retina-walk-E-0-728fa117530a.webp": {
+      "bytes": 604446,
+      "sha256": "728fa117530adf0d651c5e33a8c0ab499a621737cd979f86ba2f542594a4e07d"
+    },
+    "art/explore/explore-boar-paper-retina-walk-N-0-52c0152e44ff.webp": {
+      "bytes": 490034,
+      "sha256": "52c0152e44ffde577c6b891f5f4778f5f5437b56be482e9f8fd3ec0be35e35bb"
+    },
+    "art/explore/explore-boar-paper-retina-walk-NE-0-ffe7546ad67c.webp": {
+      "bytes": 505442,
+      "sha256": "ffe7546ad67cfe0fc92b6011f37ac0903a5c19513ae1c3738aadca5b0b9b80aa"
+    },
+    "art/explore/explore-boar-paper-retina-walk-S-0-2526e3805d73.webp": {
+      "bytes": 578636,
+      "sha256": "2526e3805d732e0e4a578a04a7e7f1d33616f7d4ef4bc61d0ac90f7fc97f9ffc"
+    },
+    "art/explore/explore-boar-paper-retina-walk-SE-0-526813b99f88.webp": {
+      "bytes": 677352,
+      "sha256": "526813b99f887f74a2ebdcf7895ad08fe1438f2d620b81313f3bef319ac977cf"
+    },
+    "art/explore/explore-boar-v5paper-0-ce337be132aa.webp": {
+      "bytes": 2982390,
+      "sha256": "ce337be132aae94ec782bd8d3e6cf2fb173a2b2c5a0e1e4b25bf5b54dc3a1165"
+    },
+    "art/explore/explore-cultivator-paper-retina-attack-E-0-41c46b8455f7.webp": {
+      "bytes": 642304,
+      "sha256": "41c46b8455f7040584fa6f277e038c38f85a90934ff64cd7f143c3bd95ee4d75"
+    },
+    "art/explore/explore-cultivator-paper-retina-attack-E-1-5c6bd067d966.webp": {
+      "bytes": 97576,
+      "sha256": "5c6bd067d966342ff54c219dc31b156f086680ffeb8c6009e23d5b4cbf3e8976"
+    },
+    "art/explore/explore-cultivator-paper-retina-attack-N-0-8f993e23cc5b.webp": {
+      "bytes": 695112,
+      "sha256": "8f993e23cc5bec08f6407af2e191e90ad74292e15543f095c39f377ebf626028"
+    },
+    "art/explore/explore-cultivator-paper-retina-attack-N-1-0d687af392d2.webp": {
+      "bytes": 343132,
+      "sha256": "0d687af392d2f3f139feac82a97280ebe3eb9150ae56164b5e019c36f66bee47"
+    },
+    "art/explore/explore-cultivator-paper-retina-attack-NE-0-1d3b65ddf70f.webp": {
+      "bytes": 609186,
+      "sha256": "1d3b65ddf70f27e6ccd6120704f9c2c6832186b9669bae728a565b933bff9e55"
+    },
+    "art/explore/explore-cultivator-paper-retina-attack-NE-1-d7aac7e4663a.webp": {
+      "bytes": 262790,
+      "sha256": "d7aac7e4663aff6bf57f368edb8bdf654107822526ed8c28bae704682721e644"
+    },
+    "art/explore/explore-cultivator-paper-retina-attack-NW-0-9651190fa4fe.webp": {
+      "bytes": 689314,
+      "sha256": "9651190fa4fe0fd7572c2fdc5fea41be22d512efbe180aab8c28fbb3e169e3fe"
+    },
+    "art/explore/explore-cultivator-paper-retina-attack-NW-1-c5c82ba3d34b.webp": {
+      "bytes": 338966,
+      "sha256": "c5c82ba3d34b9a7a30db850067523f4cf693f1a4ceb2b650873e65f8b7e15db8"
+    },
+    "art/explore/explore-cultivator-paper-retina-attack-S-0-b16790d54596.webp": {
+      "bytes": 794360,
+      "sha256": "b16790d54596dbfdd76968902f1ed0e6c9e0cc79d8973700ed0717ade0ef61a5"
+    },
+    "art/explore/explore-cultivator-paper-retina-attack-S-1-64ba3c99b627.webp": {
+      "bytes": 208844,
+      "sha256": "64ba3c99b627bb159b5f410248dff7ee50f1c1ebdd8cf040834bc716b051d1b8"
+    },
+    "art/explore/explore-cultivator-paper-retina-attack-SE-0-64213bf155bf.webp": {
+      "bytes": 792282,
+      "sha256": "64213bf155bfb4cf6ea615f2c876681f37876fa87dbf74681ff322445564b486"
+    },
+    "art/explore/explore-cultivator-paper-retina-attack-SE-1-4f24082f4b6f.webp": {
+      "bytes": 259578,
+      "sha256": "4f24082f4b6fbd74318ef1b672b0164798d547f5a25c86a2abeed4eb62e0067d"
+    },
+    "art/explore/explore-cultivator-paper-retina-attack-SW-0-f28ce6a53301.webp": {
+      "bytes": 906894,
+      "sha256": "f28ce6a533016bcd8bec1d758e948ec2a75ed355b854a4dd3511dfaae6314a34"
+    },
+    "art/explore/explore-cultivator-paper-retina-attack-SW-1-eedba44236aa.webp": {
+      "bytes": 85286,
+      "sha256": "eedba44236aaf93494e8b6bcd49b471eae9ff21d14c6b19f21cb24cc7eb44928"
+    },
+    "art/explore/explore-cultivator-paper-retina-attack-W-0-8ff2dde5e207.webp": {
+      "bytes": 629740,
+      "sha256": "8ff2dde5e20732ae9b089b080181c028718ca52212db040a79b67abe833979c2"
+    },
+    "art/explore/explore-cultivator-paper-retina-attack-W-1-09b35f9fed51.webp": {
+      "bytes": 217726,
+      "sha256": "09b35f9fed5151cb36518ec5630d3beea9cc73df2a08803b0eb71ea07a8146fa"
+    },
+    "art/explore/explore-cultivator-paper-retina-idle-E-0-a66f8455530d.webp": {
+      "bytes": 763318,
+      "sha256": "a66f8455530d2783dd193ba829a0b17ef025ac971a57c7587c26d987859fcc50"
+    },
+    "art/explore/explore-cultivator-paper-retina-idle-E-1-f1d8263cd827.webp": {
+      "bytes": 595996,
+      "sha256": "f1d8263cd82707df8dab446cc0ddfecb8396258aacce2dd6541bbe4330d8a6dd"
+    },
+    "art/explore/explore-cultivator-paper-retina-idle-N-0-ff98b2d04ac1.webp": {
+      "bytes": 789246,
+      "sha256": "ff98b2d04ac196429a955d4f6c1c996cd575c4b3e2e834fca563707e9bb828d5"
+    },
+    "art/explore/explore-cultivator-paper-retina-idle-N-1-e70d32c2e926.webp": {
+      "bytes": 818948,
+      "sha256": "e70d32c2e9262c3a0d56dcb0ab19223ecd12805d0180845bbc891d6581f1e225"
+    },
+    "art/explore/explore-cultivator-paper-retina-idle-N-2-258b8b8df05f.webp": {
+      "bytes": 375724,
+      "sha256": "258b8b8df05faf679e1fed85c6001a8272ac40253f369c706d64913771e5bdb5"
+    },
+    "art/explore/explore-cultivator-paper-retina-idle-NE-0-2bf1195cf5e2.webp": {
+      "bytes": 717774,
+      "sha256": "2bf1195cf5e214f9125ea2b96b8c5cbfecd7be201067b591493606aab30d4f2e"
+    },
+    "art/explore/explore-cultivator-paper-retina-idle-NE-1-01844df7d0bc.webp": {
+      "bytes": 767612,
+      "sha256": "01844df7d0bc67ec8d29b7f5ce074e82957e9917de70aff108f9a0a1712f749f"
+    },
+    "art/explore/explore-cultivator-paper-retina-idle-NE-2-211fc5300f51.webp": {
+      "bytes": 136698,
+      "sha256": "211fc5300f51e3f31bf552fe61995865cf748c0172ce3dec3eb7f3eeeddca094"
+    },
+    "art/explore/explore-cultivator-paper-retina-idle-NW-0-02f6304170ca.webp": {
+      "bytes": 863386,
+      "sha256": "02f6304170ca9cc9c4303fd461ac89fa2a1f80ab04de0d02c7c958ad19fc75d7"
+    },
+    "art/explore/explore-cultivator-paper-retina-idle-NW-1-959e8bd541d2.webp": {
+      "bytes": 861264,
+      "sha256": "959e8bd541d259daa1fe11bd537ca3b5d137b74f4a2c43858b72debaca276450"
+    },
+    "art/explore/explore-cultivator-paper-retina-idle-NW-2-c127f82356ef.webp": {
+      "bytes": 241356,
+      "sha256": "c127f82356ef3f6f3ba27e7e2ea75e7e62df89a8aa9137da0329410ed89761da"
+    },
+    "art/explore/explore-cultivator-paper-retina-idle-S-0-713404ea45de.webp": {
+      "bytes": 875574,
+      "sha256": "713404ea45de59ce9bf7e59fc388d14a4af82f2cd95d6ea06c608b9d27e63f22"
+    },
+    "art/explore/explore-cultivator-paper-retina-idle-S-1-9125c9f1ee26.webp": {
+      "bytes": 878036,
+      "sha256": "9125c9f1ee26bb29e8efc3a7cd520efd0e410904d6ab4b2046a59f80b9078cd1"
+    },
+    "art/explore/explore-cultivator-paper-retina-idle-S-2-7541176a9236.webp": {
+      "bytes": 247046,
+      "sha256": "7541176a9236d9ef219cfc1531063fdf069b4b943e842b7de37a8fec188ec687"
+    },
+    "art/explore/explore-cultivator-paper-retina-idle-SE-0-aad24b54be9e.webp": {
+      "bytes": 803606,
+      "sha256": "aad24b54be9e9a1d53bdb04938e7da2b6a54ac06ab584e17486005f575c14ae4"
+    },
+    "art/explore/explore-cultivator-paper-retina-idle-SE-1-f0dcd7fcc02c.webp": {
+      "bytes": 792412,
+      "sha256": "f0dcd7fcc02c316f1abb6901b7185a5116b0c5bd1c9a72afcef9538172f9a2ba"
+    },
+    "art/explore/explore-cultivator-paper-retina-idle-SE-2-43448c258b92.webp": {
+      "bytes": 510898,
+      "sha256": "43448c258b92cd455676f6f6a1603d836e175be800f36c0cc2379a9a740b24ce"
+    },
+    "art/explore/explore-cultivator-paper-retina-idle-SW-0-09641a0948a8.webp": {
+      "bytes": 874934,
+      "sha256": "09641a0948a88749e1716b8b3451d1d766a839912dbba609fd908ba1cd686a25"
+    },
+    "art/explore/explore-cultivator-paper-retina-idle-SW-1-b333a6aba20c.webp": {
+      "bytes": 876470,
+      "sha256": "b333a6aba20cfda9873898fd83da62dd922f0e243acdb2afb5c0786c6051db66"
+    },
+    "art/explore/explore-cultivator-paper-retina-idle-SW-2-3b94856a8672.webp": {
+      "bytes": 246852,
+      "sha256": "3b94856a867288f3b4159981ee6f1c047c769bdb825f777e792f09710bc89a6e"
+    },
+    "art/explore/explore-cultivator-paper-retina-idle-W-0-538f5cfb9e0f.webp": {
+      "bytes": 861224,
+      "sha256": "538f5cfb9e0f38dc4f1dc00df54bf85642350df722b35723ca6027d19e41ebc5"
+    },
+    "art/explore/explore-cultivator-paper-retina-idle-W-1-720ce69a337d.webp": {
+      "bytes": 674410,
+      "sha256": "720ce69a337d37586d3491e9c668bbeb0c1dcff9787e9f7e3583490aaf911bcd"
+    },
+    "art/explore/explore-cultivator-paper-retina-jog-E-0-86c5757a838d.webp": {
+      "bytes": 701826,
+      "sha256": "86c5757a838d7ac554cb11a710c77cffeca736ad97c5efc2527556849eb502b9"
+    },
+    "art/explore/explore-cultivator-paper-retina-jog-N-0-1f382619f118.webp": {
+      "bytes": 694814,
+      "sha256": "1f382619f11813ff50bf57d06066ecc7271145ffc3e044e932bfd4a9a27fc8e4"
+    },
+    "art/explore/explore-cultivator-paper-retina-jog-N-1-db32cce34be9.webp": {
+      "bytes": 151830,
+      "sha256": "db32cce34be983a48ba594a0f9fb49c4a7fb3a22b2d9383a5aa79d97377f5c4d"
+    },
+    "art/explore/explore-cultivator-paper-retina-jog-NE-0-052b5bb1a005.webp": {
+      "bytes": 807212,
+      "sha256": "052b5bb1a005b492ce3a51435b03727f1b27aa3f3551b67ddaf862ff13b48c37"
+    },
+    "art/explore/explore-cultivator-paper-retina-jog-NW-0-ef005c90f97c.webp": {
+      "bytes": 872166,
+      "sha256": "ef005c90f97c7644e4531c15dbe933052c6b506f75a51b999eac93c2780f4b83"
+    },
+    "art/explore/explore-cultivator-paper-retina-jog-S-0-c503c3a80093.webp": {
+      "bytes": 817118,
+      "sha256": "c503c3a80093414bd64e3b46ac4cf2de57a13695d2943f17020c17b9285747c1"
+    },
+    "art/explore/explore-cultivator-paper-retina-jog-S-1-5b12443b7c5c.webp": {
+      "bytes": 39242,
+      "sha256": "5b12443b7c5c7aef4f921922e7fc69ccf288aab2c5ffb81a316bd90daaec82c3"
+    },
+    "art/explore/explore-cultivator-paper-retina-jog-SE-0-00f6d64cdf38.webp": {
+      "bytes": 977266,
+      "sha256": "00f6d64cdf380287e9749717dbcb667e07597348cc16a2b40eb63da9df817a9a"
+    },
+    "art/explore/explore-cultivator-paper-retina-jog-SW-0-ad7d9b4d0748.webp": {
+      "bytes": 880402,
+      "sha256": "ad7d9b4d0748560864e597eff919bed797b7844680b8c72b61da3fe2b99f8cb8"
+    },
+    "art/explore/explore-cultivator-paper-retina-jog-W-0-3bd3f1b1c290.webp": {
+      "bytes": 811172,
+      "sha256": "3bd3f1b1c2907856d3d1ec90bd6dff26e54b6620b0fd41f1a6c564fbf4d2c938"
+    },
+    "art/explore/explore-cultivator-paper-retina-run-E-0-3d7efadf64aa.webp": {
+      "bytes": 668446,
+      "sha256": "3d7efadf64aa49bf4e279584889645c5120f04d1368eb346da9b9ae6f2d04d5a"
+    },
+    "art/explore/explore-cultivator-paper-retina-run-N-0-4e6f4c32de94.webp": {
+      "bytes": 679632,
+      "sha256": "4e6f4c32de94e154ed1225a72db7f0c911d928b011fe6b2045b9545aa83cb080"
+    },
+    "art/explore/explore-cultivator-paper-retina-run-N-1-b2b71678e10f.webp": {
+      "bytes": 74110,
+      "sha256": "b2b71678e10f23d26048f7096d6651cfec3a1e7fc326701c180b1b5f18ddf0d5"
+    },
+    "art/explore/explore-cultivator-paper-retina-run-NE-0-9a1d7c697523.webp": {
+      "bytes": 757212,
+      "sha256": "9a1d7c69752325eb6fb9f3a662c30e235fbd659d8b351e0097a57e97e5b26e80"
+    },
+    "art/explore/explore-cultivator-paper-retina-run-NW-0-42d59ec0c7a9.webp": {
+      "bytes": 779426,
+      "sha256": "42d59ec0c7a972fb75578194f82e9a2a7daa2edaaa00f683145beb6b7dddfdc2"
+    },
+    "art/explore/explore-cultivator-paper-retina-run-S-0-5cf3c5a39908.webp": {
+      "bytes": 773540,
+      "sha256": "5cf3c5a39908d7bad0db5d66f7d5d8c722c3b44215af0bcca06bc39e4f7a0ac3"
+    },
+    "art/explore/explore-cultivator-paper-retina-run-SE-0-5bc1cae27e29.webp": {
+      "bytes": 882978,
+      "sha256": "5bc1cae27e297b0505d98243dbaa9b915b5a9db54bc18af567a34a68b6ca7f6b"
+    },
+    "art/explore/explore-cultivator-paper-retina-run-SW-0-0d4a45a87ebf.webp": {
+      "bytes": 780010,
+      "sha256": "0d4a45a87ebf270d5e96c8255ba069db347f4a8fc52ea3bb825067c1e4340c02"
+    },
+    "art/explore/explore-cultivator-paper-retina-run-W-0-607f02acc6a0.webp": {
+      "bytes": 763400,
+      "sha256": "607f02acc6a0b7776af7bee0da131bf31bd4b51a9f9ddda455f92d3d6a07cd0f"
+    },
+    "art/explore/explore-cultivator-paper-retina-sprint-E-0-81e5f122cb2c.webp": {
+      "bytes": 480048,
+      "sha256": "81e5f122cb2c7f0be584826ba23d2c5eef9ea373b6ce4ea57e72e3b3677ee069"
+    },
+    "art/explore/explore-cultivator-paper-retina-sprint-N-0-985332b97b2a.webp": {
+      "bytes": 520994,
+      "sha256": "985332b97b2a8e00a12c7c12bef2749c82127b91c6bd02100bf8973eb39d2ab7"
+    },
+    "art/explore/explore-cultivator-paper-retina-sprint-NE-0-45fdf1c351ca.webp": {
+      "bytes": 540974,
+      "sha256": "45fdf1c351cae4f1784a71a8b83df19b95ef1d3ae0eac21de155e67ac7700bff"
+    },
+    "art/explore/explore-cultivator-paper-retina-sprint-NW-0-e5444ace6c4c.webp": {
+      "bytes": 556856,
+      "sha256": "e5444ace6c4ca13e8161726e9458f0d30e081e1186ca11c1dc7e2c0e4fbe6c14"
+    },
+    "art/explore/explore-cultivator-paper-retina-sprint-S-0-99b0cdd7a474.webp": {
+      "bytes": 529546,
+      "sha256": "99b0cdd7a474f9bb6146894e55db3b364ee3432abd4e4af796adca6b384dbf25"
+    },
+    "art/explore/explore-cultivator-paper-retina-sprint-SE-0-abd2869ccf2c.webp": {
+      "bytes": 618808,
+      "sha256": "abd2869ccf2ccb6c6ec772d754cd641a523619ca838f3f33c1dd42d57d7500d3"
+    },
+    "art/explore/explore-cultivator-paper-retina-sprint-SW-0-133ddb0f29da.webp": {
+      "bytes": 534124,
+      "sha256": "133ddb0f29dac82cac980e0f80c0a26ac4c8d14bd8fa3ea4d2fad16f6060382f"
+    },
+    "art/explore/explore-cultivator-paper-retina-sprint-W-0-9505c0489132.webp": {
+      "bytes": 546086,
+      "sha256": "9505c048913216af528fae20b18d08b4b69f93be9fa9fad2afd081a8dc6a74ab"
+    },
+    "art/explore/explore-cultivator-paper-retina-walk-E-0-6e4fce8f3459.webp": {
+      "bytes": 949666,
+      "sha256": "6e4fce8f3459412f765b6bf7679efd0bdf80332977b8d304fa6e09cf435c699a"
+    },
+    "art/explore/explore-cultivator-paper-retina-walk-E-1-76d9a503431c.webp": {
+      "bytes": 32588,
+      "sha256": "76d9a503431ca8e2c52dc23df0d64b285e0add1f1f906871566459feff381bef"
+    },
+    "art/explore/explore-cultivator-paper-retina-walk-N-0-2cb27ac4fc59.webp": {
+      "bytes": 737202,
+      "sha256": "2cb27ac4fc59ecf9fa17aab903fa6b33a9eec1703a3b80ecda5c684daaa74928"
+    },
+    "art/explore/explore-cultivator-paper-retina-walk-N-1-e138d8cec37a.webp": {
+      "bytes": 564300,
+      "sha256": "e138d8cec37ae72e1f29625b0d4c976661b395f1eac826120e644a744cb38c34"
+    },
+    "art/explore/explore-cultivator-paper-retina-walk-NE-0-b574f65cb1f9.webp": {
+      "bytes": 763176,
+      "sha256": "b574f65cb1f961a0e719c8b860847f3f2dc293df56255d63dfc6f5733a4d5e79"
+    },
+    "art/explore/explore-cultivator-paper-retina-walk-NE-1-30f2ef6765a4.webp": {
+      "bytes": 395984,
+      "sha256": "30f2ef6765a4cae63133b92186e55d1ea521c9e5556f9deba72613a7c518e118"
+    },
+    "art/explore/explore-cultivator-paper-retina-walk-NW-0-999821de1874.webp": {
+      "bytes": 1001612,
+      "sha256": "999821de1874f917d3aba993b8bb1a8541524524c2f8ca33f60afccd00244c49"
+    },
+    "art/explore/explore-cultivator-paper-retina-walk-NW-1-fee2cae2cd09.webp": {
+      "bytes": 274344,
+      "sha256": "fee2cae2cd09c1731a8fbd20d8c4abcc0664854e75732663bcef27ca7831aa76"
+    },
+    "art/explore/explore-cultivator-paper-retina-walk-S-0-f18affa9389c.webp": {
+      "bytes": 858880,
+      "sha256": "f18affa9389c81aa51e7437706a372f6b6fa97913bbdc5a61fb1ae3be2837331"
+    },
+    "art/explore/explore-cultivator-paper-retina-walk-S-1-5ec120c8fea0.webp": {
+      "bytes": 446268,
+      "sha256": "5ec120c8fea08739b9fb50710880206ab3271973cf2c27d2e1f295e2675a35af"
+    },
+    "art/explore/explore-cultivator-paper-retina-walk-SE-0-cc59bdb0381e.webp": {
+      "bytes": 818296,
+      "sha256": "cc59bdb0381e2b14cd43e06b618bda5c8ed19e0a37faaf50da51fe714b65f96a"
+    },
+    "art/explore/explore-cultivator-paper-retina-walk-SE-1-1a1b72f09989.webp": {
+      "bytes": 627942,
+      "sha256": "1a1b72f09989e39f93a7cdfe79945a9586cbfff0d55609038f66cf3ce4ff8d0d"
+    },
+    "art/explore/explore-cultivator-paper-retina-walk-SW-0-77325278a447.webp": {
+      "bytes": 739624,
+      "sha256": "77325278a4471950af6d3b0f824abaf06ad1a13382476802712cd8bcf34d4d3f"
+    },
+    "art/explore/explore-cultivator-paper-retina-walk-SW-1-7f9de8053ec5.webp": {
+      "bytes": 571156,
+      "sha256": "7f9de8053ec51a8725b5ab6ee8c1e07ee15c5624b407fb324a232d7a02562daf"
+    },
+    "art/explore/explore-cultivator-paper-retina-walk-W-0-d48d472210b8.webp": {
+      "bytes": 991622,
+      "sha256": "d48d472210b899732621a1118c9b1c4314531e38892740502b285b8d81f9ada5"
+    },
+    "art/explore/explore-cultivator-paper-retina-walk-W-1-6e69b1029e46.webp": {
+      "bytes": 143560,
+      "sha256": "6e69b1029e462afe8dc6e69e8824ed6eb823706bf8e7bb04f35672ec8a295803"
+    },
+    "art/explore/explore-cultivator-v5paper-0-311d5033fc10.webp": {
+      "bytes": 4892974,
+      "sha256": "311d5033fc1048c68dc11ad875f647a40185c2531b22656514b43d7a9060bdbf"
+    },
+    "art/explore/explore-cultivator-v5paper-1-6b0dda87d87b.webp": {
+      "bytes": 4626588,
+      "sha256": "6b0dda87d87beecdd11516cb01aad6eef97863042238ffaaaf0e7eb852b8e657"
+    },
+    "art/explore/explore-cultivator-v5paper-2-548c668f7fa1.webp": {
+      "bytes": 695746,
+      "sha256": "548c668f7fa1d71f2df903ba9c4bed468aab9b5a99f872ff1be694967be515dc"
+    },
+    "art/explore/explore-paper-fallback-0-66b6e868fcf7.webp": {
+      "bytes": 176094,
+      "sha256": "66b6e868fcf71dbff946229ef2803b417682b13019b033778a5f354a54ee1755"
+    },
+    "art/explore/explore-shadow-v5-paper-0-745d726a0ef1.webp": {
+      "bytes": 157288,
+      "sha256": "745d726a0ef1a5959067833aad42db507e8db488c33e5812fbc8f587a09c70a9"
+    },
+    "art/explore/explore-shadow-v5-paper-1-a7c4d70c868b.webp": {
+      "bytes": 157086,
+      "sha256": "a7c4d70c868ba86d3d16359947125e6af62fd0ba3b6c8ef90bd972a2f447bd36"
+    },
+    "art/explore/explore-shadow-v5-paper-2-56677e83c2bf.webp": {
+      "bytes": 215850,
+      "sha256": "56677e83c2bf4bc8a19635d45a1ae367e6e79070a7c185fcc7063c2857bbbe52"
+    },
+    "art/explore/explore-shadow-v5-paper-3-c46be5606536.webp": {
+      "bytes": 211420,
+      "sha256": "c46be5606536b1d85030925f619048bb4cf24f1e340f7f5bb6a028707bd7d032"
+    },
+    "art/explore/explore-shadow-v5-paper-4-393bea5ae5d4.webp": {
+      "bytes": 137410,
+      "sha256": "393bea5ae5d43043567c8ac5bbdb6616004ee3b25fb8953108363ff8c0b2e18a"
+    },
+    "art/explore/explore-tiger-paper-retina-attack-E-0-2a326a989f60.webp": {
+      "bytes": 957896,
+      "sha256": "2a326a989f60dfc007d402b2e30b892fd1426572408c1b1b5c5c318174dc172a"
+    },
+    "art/explore/explore-tiger-paper-retina-attack-E-1-31d810d48478.webp": {
+      "bytes": 976402,
+      "sha256": "31d810d48478226e502781854f150cbfbfb81f0aff34d1d0475791d24723d654"
+    },
+    "art/explore/explore-tiger-paper-retina-attack-N-0-b8377fc55dfc.webp": {
+      "bytes": 1219008,
+      "sha256": "b8377fc55dfc4deb1eb3154c2cf0e42763c5518072d2f684418e0b5c3435371f"
+    },
+    "art/explore/explore-tiger-paper-retina-attack-N-1-51455a479463.webp": {
+      "bytes": 267956,
+      "sha256": "51455a47946344d30474c52c84e4ca54f06583f1ef72c7eccf8e6a41cefa9ede"
+    },
+    "art/explore/explore-tiger-paper-retina-attack-NE-0-46fdfa84fc15.webp": {
+      "bytes": 686502,
+      "sha256": "46fdfa84fc15e631d9b07432d1fbe414e173fabc8abaade305fbc15c55b617d6"
+    },
+    "art/explore/explore-tiger-paper-retina-attack-NE-1-e2a960192d57.webp": {
+      "bytes": 1125914,
+      "sha256": "e2a960192d57c89c1790e93a18d3ea1ded61a4ad3f889786f03bacb16aaf37c6"
+    },
+    "art/explore/explore-tiger-paper-retina-attack-NE-2-5ffdeb2fd534.webp": {
+      "bytes": 345058,
+      "sha256": "5ffdeb2fd534a55638f2aa0c90a38af8fe86eea64179df4baaec8aa1d52c2bea"
+    },
+    "art/explore/explore-tiger-paper-retina-attack-S-0-71ef6720f519.webp": {
+      "bytes": 1131020,
+      "sha256": "71ef6720f519fc88d74e39d66b0c2b086c1dc9d51162fbd042eb02d793d3027d"
+    },
+    "art/explore/explore-tiger-paper-retina-attack-S-1-8f59bf5da9f8.webp": {
+      "bytes": 480396,
+      "sha256": "8f59bf5da9f8823e325b69fa9cc1fa8874e82927cb31df7dc0a45829ebc38c4b"
+    },
+    "art/explore/explore-tiger-paper-retina-attack-SE-0-98dcdef6a4fb.webp": {
+      "bytes": 803760,
+      "sha256": "98dcdef6a4fb90810be5f54bfefa62647a21693b37e517189ac6ce107ff590ff"
+    },
+    "art/explore/explore-tiger-paper-retina-attack-SE-1-cb97b1265b22.webp": {
+      "bytes": 778982,
+      "sha256": "cb97b1265b2279d3eee25b95c8fb067a44c40c15641e4f3fe1e9dd0850dd6ae9"
+    },
+    "art/explore/explore-tiger-paper-retina-attack-SE-2-50195829184e.webp": {
+      "bytes": 400966,
+      "sha256": "50195829184ed1444409162695cd1a363a287d193e4c73f421790aa924b77433"
+    },
+    "art/explore/explore-tiger-paper-retina-idle-E-0-5414cb207a6f.webp": {
+      "bytes": 941692,
+      "sha256": "5414cb207a6fb759ac41dc196ff80374ff3482652ebf4edebf704e613fbe83cd"
+    },
+    "art/explore/explore-tiger-paper-retina-idle-E-1-ae654f939e9d.webp": {
+      "bytes": 570830,
+      "sha256": "ae654f939e9d01fcd8db891036136c4e787fb72618db6931d42a1c03836dbddf"
+    },
+    "art/explore/explore-tiger-paper-retina-idle-N-0-0a76d816e2e3.webp": {
+      "bytes": 1139032,
+      "sha256": "0a76d816e2e32784ab888854cb10805749681684b77e48d2a85ccf09a979e48a"
+    },
+    "art/explore/explore-tiger-paper-retina-idle-NE-0-4469200a8da9.webp": {
+      "bytes": 867490,
+      "sha256": "4469200a8da9732341a7fa776256e4ae737297bbef26a652919527b039cf37a2"
+    },
+    "art/explore/explore-tiger-paper-retina-idle-NE-1-b5ef1cd1ef9b.webp": {
+      "bytes": 859280,
+      "sha256": "b5ef1cd1ef9b969ed11d2229717a39c9d9d008a5c4ab5465f696c94f27119cb0"
+    },
+    "art/explore/explore-tiger-paper-retina-idle-S-0-f3051228cf7b.webp": {
+      "bytes": 1084682,
+      "sha256": "f3051228cf7b6002c9ba934d62e077f7e0eddd2800fee6fed4e4873ccb6a8397"
+    },
+    "art/explore/explore-tiger-paper-retina-idle-S-1-586b37ca8ac1.webp": {
+      "bytes": 157892,
+      "sha256": "586b37ca8ac1c1cda6f3bffdda2d5985a63adeabc0f1a57e08882a34cb6c49c3"
+    },
+    "art/explore/explore-tiger-paper-retina-idle-SE-0-ef7540cca199.webp": {
+      "bytes": 776154,
+      "sha256": "ef7540cca19968470e2df082cde3eba02d7929cc673529ac438e6f41e2eb2c08"
+    },
+    "art/explore/explore-tiger-paper-retina-idle-SE-1-db43f3f58961.webp": {
+      "bytes": 767022,
+      "sha256": "db43f3f589615f98b4d4215e7a39fd7e74559bf1ef0a2324af243cc1c7119f58"
+    },
+    "art/explore/explore-tiger-paper-retina-jog-E-0-10f316ec48e8.webp": {
+      "bytes": 983768,
+      "sha256": "10f316ec48e8292458ef2c3e565808ee498a1f2e1339cab4db29586fe0172de5"
+    },
+    "art/explore/explore-tiger-paper-retina-jog-E-1-af5fc3420881.webp": {
+      "bytes": 314652,
+      "sha256": "af5fc3420881ecb0caee4196962ea68a3c0b84b46235d3729a213a086ef55ff0"
+    },
+    "art/explore/explore-tiger-paper-retina-jog-N-0-c99ded926117.webp": {
+      "bytes": 978780,
+      "sha256": "c99ded9261170f5e91cfa31a239238b75b6faa8b158e50c6cc7cf7ffcf254258"
+    },
+    "art/explore/explore-tiger-paper-retina-jog-NE-0-049f4077f807.webp": {
+      "bytes": 852920,
+      "sha256": "049f4077f807e4413d207f4fb5a09a7be201c51dec2e3beb11e614208c6ca5ad"
+    },
+    "art/explore/explore-tiger-paper-retina-jog-NE-1-13b1178a3748.webp": {
+      "bytes": 570586,
+      "sha256": "13b1178a37483a6d2d4fd450168f87a63f5218601f110016ad50ffa52260914f"
+    },
+    "art/explore/explore-tiger-paper-retina-jog-S-0-375c32438084.webp": {
+      "bytes": 1084014,
+      "sha256": "375c3243808479405373805f8e99be1e8dc3350b27df97c082e4439c9bf0c85f"
+    },
+    "art/explore/explore-tiger-paper-retina-jog-SE-0-ede9e9b6a28f.webp": {
+      "bytes": 790752,
+      "sha256": "ede9e9b6a28fe95d5cf8bb582c40d7782335e136aa7e0cfd07c2c55145bfc307"
+    },
+    "art/explore/explore-tiger-paper-retina-jog-SE-1-35c6099433a4.webp": {
+      "bytes": 514030,
+      "sha256": "35c6099433a4af84f26539ed91cb6e48d130f23b305696a68d94cb2c4b18e39d"
+    },
+    "art/explore/explore-tiger-paper-retina-run-E-0-5d09e215839d.webp": {
+      "bytes": 950442,
+      "sha256": "5d09e215839d6a6cfd19b763524be5adf8c31a6c8a1525d8b3c39e2b2d8962cd"
+    },
+    "art/explore/explore-tiger-paper-retina-run-E-1-50a1b2f8744f.webp": {
+      "bytes": 326566,
+      "sha256": "50a1b2f8744fccb83e026e445df50b34ae425e9c0a179ecff086e01c16ed7ea9"
+    },
+    "art/explore/explore-tiger-paper-retina-run-N-0-6ac80192ebd3.webp": {
+      "bytes": 978184,
+      "sha256": "6ac80192ebd3417c54125d440e4069bf4b43044197feaefeba7594cd91d14f82"
+    },
+    "art/explore/explore-tiger-paper-retina-run-NE-0-6444748764ee.webp": {
+      "bytes": 861400,
+      "sha256": "6444748764eef5f937b20b40c4042d7f477e7b6622d0398ae6e691b72a564aa2"
+    },
+    "art/explore/explore-tiger-paper-retina-run-NE-1-a14be07c5807.webp": {
+      "bytes": 553980,
+      "sha256": "a14be07c58073bceb5e4bc5b9312a91b2b5c4c176536647344e73e4f98524474"
+    },
+    "art/explore/explore-tiger-paper-retina-run-S-0-99307df60c7c.webp": {
+      "bytes": 1081102,
+      "sha256": "99307df60c7cb38dcae30e752737f2159ceb2d5fb10a9146865a9b6220587d59"
+    },
+    "art/explore/explore-tiger-paper-retina-run-SE-0-f1df025ef59d.webp": {
+      "bytes": 772748,
+      "sha256": "f1df025ef59d2e47c92af4a1bb7b0411429ccc7ce25c8e92454285a8b0baf12d"
+    },
+    "art/explore/explore-tiger-paper-retina-run-SE-1-813ece8eb6d0.webp": {
+      "bytes": 507046,
+      "sha256": "813ece8eb6d019a1312e3e0d12aac6275753a254b277b27a50182e605ae8a349"
+    },
+    "art/explore/explore-tiger-paper-retina-sprint-E-0-9f0b14af294f.webp": {
+      "bytes": 955278,
+      "sha256": "9f0b14af294f21d8a1df475eaed30aeee2f5ee8482035bfe23d52acde3290f2e"
+    },
+    "art/explore/explore-tiger-paper-retina-sprint-E-1-76c5b7a88f13.webp": {
+      "bytes": 313472,
+      "sha256": "76c5b7a88f1356516ce625e6224babae5acad3c281c8b30ebc9f7f735491cb27"
+    },
+    "art/explore/explore-tiger-paper-retina-sprint-N-0-af493450b0a1.webp": {
+      "bytes": 977042,
+      "sha256": "af493450b0a1cf3ca826364b5233fa5dcff428af333fb1dffe2ed290804b5129"
+    },
+    "art/explore/explore-tiger-paper-retina-sprint-NE-0-fa94a3ab22da.webp": {
+      "bytes": 857658,
+      "sha256": "fa94a3ab22da4f1fd85a063e5d869807c7d7214857d6f0f0f8622e3872c8e8e3"
+    },
+    "art/explore/explore-tiger-paper-retina-sprint-NE-1-3be2b1c26894.webp": {
+      "bytes": 548450,
+      "sha256": "3be2b1c268943a859519b1ef14a733847c4927dc8560bab1a4294c7202692517"
+    },
+    "art/explore/explore-tiger-paper-retina-sprint-S-0-40ad03085df7.webp": {
+      "bytes": 1078026,
+      "sha256": "40ad03085df77e820775f136224a16b538f108a6ba0a6355cc2c026f98083009"
+    },
+    "art/explore/explore-tiger-paper-retina-sprint-SE-0-99035d3883d0.webp": {
+      "bytes": 767946,
+      "sha256": "99035d3883d02d5e593fcf0dea74190171be6d077c5efa2870943207a2be97e6"
+    },
+    "art/explore/explore-tiger-paper-retina-sprint-SE-1-c80582869e05.webp": {
+      "bytes": 500006,
+      "sha256": "c80582869e05d7f278016e1a02b42667f7575ffab17deab5b4d4a67cb558bb91"
+    },
+    "art/explore/explore-tiger-paper-retina-walk-E-0-667e99693739.webp": {
+      "bytes": 976752,
+      "sha256": "667e99693739d113177dae60382d8c190a6992d37e3c1b976a2faf0e045952e4"
+    },
+    "art/explore/explore-tiger-paper-retina-walk-E-1-a3c35fba68f3.webp": {
+      "bytes": 578602,
+      "sha256": "a3c35fba68f3268625d3115c8e61427a8403ae97fa4fe8e61424d39a72cce229"
+    },
+    "art/explore/explore-tiger-paper-retina-walk-N-0-5bc8b483eaa0.webp": {
+      "bytes": 1126614,
+      "sha256": "5bc8b483eaa0ce53a9f428a5d706ade151f9209d80a93c1a0b87e7de9de6aacc"
+    },
+    "art/explore/explore-tiger-paper-retina-walk-N-1-b74638dc260c.webp": {
+      "bytes": 49538,
+      "sha256": "b74638dc260c36bbc7d3bc07541e13e89c7c2c960ef4ad232b775fc673753763"
+    },
+    "art/explore/explore-tiger-paper-retina-walk-NE-0-f7834a47d6b7.webp": {
+      "bytes": 861280,
+      "sha256": "f7834a47d6b7ce693edf37d8c2622f48ebcf7cd7aac64d2fe4e707ff38e86bec"
+    },
+    "art/explore/explore-tiger-paper-retina-walk-NE-1-049e457ca26d.webp": {
+      "bytes": 859980,
+      "sha256": "049e457ca26d10c000362fa7c988931a70be619f94f783534253cc6646dc47b4"
+    },
+    "art/explore/explore-tiger-paper-retina-walk-S-0-b1c6f547c6c8.webp": {
+      "bytes": 1133690,
+      "sha256": "b1c6f547c6c869589de1c6efcec782a289c6034224a93760aea102ba8bc9df16"
+    },
+    "art/explore/explore-tiger-paper-retina-walk-S-1-e16c2f6f195a.webp": {
+      "bytes": 161112,
+      "sha256": "e16c2f6f195a3f6e678c646a5a6da8af58981e738165aabb69496505d47a4013"
+    },
+    "art/explore/explore-tiger-paper-retina-walk-SE-0-a3516641fc82.webp": {
+      "bytes": 787254,
+      "sha256": "a3516641fc82d34972e122d8bc79d9ead04d49b2140bafb7bf8e13885e59abbe"
+    },
+    "art/explore/explore-tiger-paper-retina-walk-SE-1-b1ad67aa67d9.webp": {
+      "bytes": 782226,
+      "sha256": "b1ad67aa67d906fce72cf7f1b87846a1f3ac8f51756befcc924a547c4571eb42"
+    },
+    "art/explore/explore-tiger-v5paper-0-b03a42c8663b.webp": {
+      "bytes": 5360566,
+      "sha256": "b03a42c8663b4431038f33ee859b1d9f1fba257d3806917871c04276a98b4265"
+    },
+    "art/explore/explore-tiger-v5paper-1-62cebe61df6a.webp": {
+      "bytes": 1792874,
+      "sha256": "62cebe61df6af2813bf820e71b30eab14d2e9b9fc2cd142667b9f7d1b34133ba"
+    },
+    "art/explore/explore-wolf-paper-retina-attack-E-0-947bb329cfdf.webp": {
+      "bytes": 708478,
+      "sha256": "947bb329cfdf103ec4c4700552a721cdc61e92dd758888db5151d6e9c5b34ef6"
+    },
+    "art/explore/explore-wolf-paper-retina-attack-E-1-a99049d88e2d.webp": {
+      "bytes": 142716,
+      "sha256": "a99049d88e2d3fafb0a7c6c59da6d24198ee1b0b511395ac07be8e4be418a4ae"
+    },
+    "art/explore/explore-wolf-paper-retina-attack-N-0-b6d98eb977f2.webp": {
+      "bytes": 457244,
+      "sha256": "b6d98eb977f2122e9b12ac4907129800a90e776e616509d4d6eea0da8fb8c7c3"
+    },
+    "art/explore/explore-wolf-paper-retina-attack-NE-0-75f45b09a4e7.webp": {
+      "bytes": 700364,
+      "sha256": "75f45b09a4e7ccbc33285d6b6d08c5c5b217f6803c8d9ccf4cc4d0f2387d96fe"
+    },
+    "art/explore/explore-wolf-paper-retina-attack-S-0-6662260f851c.webp": {
+      "bytes": 519004,
+      "sha256": "6662260f851c87d45b33ba67d38993b0f7ac98d78d4602f3181849a6ef326d83"
+    },
+    "art/explore/explore-wolf-paper-retina-attack-SE-0-edbd2fd1a182.webp": {
+      "bytes": 855202,
+      "sha256": "edbd2fd1a18247cf2c6f2a5b5a94092d986cad82dcf3f1b3a43f2ec53cddc191"
+    },
+    "art/explore/explore-wolf-paper-retina-idle-E-0-136d0a341438.webp": {
+      "bytes": 562204,
+      "sha256": "136d0a34143872c58a0e24442d2ed676cf4dba9fe304ecb1a4cc56c0c7a24516"
+    },
+    "art/explore/explore-wolf-paper-retina-idle-N-0-50b2cc648f13.webp": {
+      "bytes": 299030,
+      "sha256": "50b2cc648f13088e936376ff2ec9648d982bea58ccd4481fff18cad712e7a5eb"
+    },
+    "art/explore/explore-wolf-paper-retina-idle-NE-0-d127fb5f4faf.webp": {
+      "bytes": 460646,
+      "sha256": "d127fb5f4faf59f93455a6f9a87a6632e0aa95d48de54022adf6426a63bad568"
+    },
+    "art/explore/explore-wolf-paper-retina-idle-S-0-61fa8a6b7717.webp": {
+      "bytes": 344564,
+      "sha256": "61fa8a6b7717c4a64e5649c9d6ec58d30e2c19ae8c31385bea328589c4129fdd"
+    },
+    "art/explore/explore-wolf-paper-retina-idle-SE-0-4bc535776da1.webp": {
+      "bytes": 564214,
+      "sha256": "4bc535776da19f41338cbd12999fec04c4d7008c8c7798b5bbe444e99a5e36c1"
+    },
+    "art/explore/explore-wolf-paper-retina-jog-E-0-6fd7667275cf.webp": {
+      "bytes": 708810,
+      "sha256": "6fd7667275cf199689aeb1e1403e402d2b96b9c0127afc3bfe0f5b15313f643d"
+    },
+    "art/explore/explore-wolf-paper-retina-jog-E-1-30bd94cfdc85.webp": {
+      "bytes": 46716,
+      "sha256": "30bd94cfdc85179155ac730343d84466287b2de4ef799a608791105d1361c680"
+    },
+    "art/explore/explore-wolf-paper-retina-jog-N-0-9360025d1aa5.webp": {
+      "bytes": 407554,
+      "sha256": "9360025d1aa55ebe2901e3d41ae12636b5fb8ba8db2b13ba6c7ea905d283b5d5"
+    },
+    "art/explore/explore-wolf-paper-retina-jog-NE-0-abb9c72bcd13.webp": {
+      "bytes": 621114,
+      "sha256": "abb9c72bcd138c375155913374507f370876294ed10f109526305d8ec65ecb53"
+    },
+    "art/explore/explore-wolf-paper-retina-jog-S-0-fb163afeb17c.webp": {
+      "bytes": 459102,
+      "sha256": "fb163afeb17c68b02214666061569bdba629bea2cc11ce150f5912fc4c6a8acb"
+    },
+    "art/explore/explore-wolf-paper-retina-jog-SE-0-f9dd92c86af5.webp": {
+      "bytes": 759636,
+      "sha256": "f9dd92c86af567efbc041cdbde9fa3e0a14a3eabd6db7617d630f3fee36b26a4"
+    },
+    "art/explore/explore-wolf-paper-retina-run-E-0-3c0d6ba2f88a.webp": {
+      "bytes": 706562,
+      "sha256": "3c0d6ba2f88a5a6a646837dd2b7c95c02df337caa279416f07d3ea8cc761a9e9"
+    },
+    "art/explore/explore-wolf-paper-retina-run-E-1-01fef46125f4.webp": {
+      "bytes": 46776,
+      "sha256": "01fef46125f440fea3b94ff5015b0c50797afb8884881eba2fd4c9d7a92123e8"
+    },
+    "art/explore/explore-wolf-paper-retina-run-N-0-5708e19d249d.webp": {
+      "bytes": 402954,
+      "sha256": "5708e19d249df8bb36f9df434d7b1706119f9b8b5b3fd8f4658f9dd030ab1451"
+    },
+    "art/explore/explore-wolf-paper-retina-run-NE-0-aa35b0d5a757.webp": {
+      "bytes": 620406,
+      "sha256": "aa35b0d5a7571c313f610dc80b5cc7285b5e1557c9a7b97b2601e0df2408758e"
+    },
+    "art/explore/explore-wolf-paper-retina-run-S-0-7ececce473d7.webp": {
+      "bytes": 459710,
+      "sha256": "7ececce473d7817b501626059a4fba63d84708e5b2377e57e0f9aacda1cbaae3"
+    },
+    "art/explore/explore-wolf-paper-retina-run-SE-0-5247c98c9418.webp": {
+      "bytes": 757022,
+      "sha256": "5247c98c94187569fa5ce2145f7295e63b8920d323eab3144f4cbd9763cb355a"
+    },
+    "art/explore/explore-wolf-paper-retina-sprint-E-0-9e929048af4a.webp": {
+      "bytes": 703558,
+      "sha256": "9e929048af4a0d4310824a66e4ec6e5c86f027d63dabf4f21d83fd1c2f214a4b"
+    },
+    "art/explore/explore-wolf-paper-retina-sprint-E-1-623cb1928383.webp": {
+      "bytes": 139308,
+      "sha256": "623cb1928383752e6ad9286d9dd30a77ae26ba5a5c642465a4900a68955b330f"
+    },
+    "art/explore/explore-wolf-paper-retina-sprint-N-0-2beae94b031b.webp": {
+      "bytes": 450974,
+      "sha256": "2beae94b031bfc28146f925438f265add2665b6d6f08b0b0943f3a5d033265a4"
+    },
+    "art/explore/explore-wolf-paper-retina-sprint-NE-0-3d80fa838e2c.webp": {
+      "bytes": 693732,
+      "sha256": "3d80fa838e2cda0675f72f4b116c5703897beb946190e7906eef982697b25df1"
+    },
+    "art/explore/explore-wolf-paper-retina-sprint-S-0-12041cc1be3b.webp": {
+      "bytes": 515924,
+      "sha256": "12041cc1be3b411cf244dfa0e27c33d2cb37a1bc544c4fa98b77107d17ed46bf"
+    },
+    "art/explore/explore-wolf-paper-retina-sprint-SE-0-fc8d19edd49e.webp": {
+      "bytes": 846328,
+      "sha256": "fc8d19edd49e4679b626871c864c3a4e8b28f67ab71e3a50c17d294d1a59f78a"
+    },
+    "art/explore/explore-wolf-paper-retina-walk-E-0-9caf91cc6ed8.webp": {
+      "bytes": 711110,
+      "sha256": "9caf91cc6ed82cf3c34ac474a512a545027885d3bcfcfd158289bd8532ccd789"
+    },
+    "art/explore/explore-wolf-paper-retina-walk-E-1-18b413628a58.webp": {
+      "bytes": 46116,
+      "sha256": "18b413628a5868cd89c9b729d8f7425026707f9c2884f439337da595f1d69f06"
+    },
+    "art/explore/explore-wolf-paper-retina-walk-N-0-6df3b1167cca.webp": {
+      "bytes": 408616,
+      "sha256": "6df3b1167ccae1aef660611190c30a36980490cb602b2e3274b1b1c49160ad38"
+    },
+    "art/explore/explore-wolf-paper-retina-walk-NE-0-a000b3a76596.webp": {
+      "bytes": 624200,
+      "sha256": "a000b3a76596129128b13228b2045c508173e94fd1eded7c2757f3d312f61baa"
+    },
+    "art/explore/explore-wolf-paper-retina-walk-S-0-c86f99909e1d.webp": {
+      "bytes": 461850,
+      "sha256": "c86f99909e1dafb81520d0c239e4f65122f227603f7ededc234fa75588109693"
+    },
+    "art/explore/explore-wolf-paper-retina-walk-SE-0-6e892c2263b9.webp": {
+      "bytes": 764250,
+      "sha256": "6e892c2263b9203ae83909d3aab8e7248ba6e310a267386dbc69aed94030b579"
+    },
+    "art/explore/explore-wolf-v5paper-0-bc6f58af9bc2.webp": {
+      "bytes": 3160116,
+      "sha256": "bc6f58af9bc2859987aac4fc7197fcefd64723213f6c9aa078a02fdcee40282b"
     },
     "art/hud/bottom-rail.webp": {
       "bytes": 337078,
@@ -121,13 +933,13 @@
       "bytes": 4164,
       "sha256": "c8867d07996622f4989a945fa7ef4076f883062def92b2e90032d165c2b45611"
     },
+    "assets/index-7BEkFrem.js": {
+      "bytes": 2310189,
+      "sha256": "241dab6972c1f3cb83edf896651634c34e5f9d4485765886b4f9a88e34bb90ae"
+    },
     "assets/index-DPJhxSL6.css": {
       "bytes": 50349,
       "sha256": "8970b978884e4c6cf8afb485f7a1a4418887624dad8509c91cc83378e1229af2"
-    },
-    "assets/index-Dz_bXdi9.js": {
-      "bytes": 999370,
-      "sha256": "83240c424220e21dc2801de5b94b2a280ef17ab32530a6a20bb61d854b6c2d1c"
     },
     "assets/three.module-Dcbj-bkz.js": {
       "bytes": 704691,
@@ -147,7 +959,7 @@
     },
     "index.html": {
       "bytes": 9910,
-      "sha256": "fd78ceb3bf6ed5adc0ae05ea1c29dfab8cfc2fdbbd9cb99c7e39081d37e9d35a"
+      "sha256": "d7b2333440e3573664479b0f5fdf4db4fd20aefa52951260816b64bebb70586d"
     },
     "third-party/three-LICENSE.txt": {
       "bytes": 1081,
